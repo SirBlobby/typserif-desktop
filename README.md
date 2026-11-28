@@ -12,8 +12,11 @@
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-5-ff3e00?logo=svelte)](https://kit.svelte.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/gRsKdTYj7A)
 
 A desktop editor for Typst. Your documents stay as plain files on your own drive, and can optionally sync to a [TypstDrive](https://github.com/SirBlobby/TypstDrive.git) server so the same notes open on any device.
+
+Questions and ideas are welcome on the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A).
 
 The Typst compiler, the `tinymist` language server and `pandoc` are built into the app, so there is nothing extra to install to write, check and export documents.
 
