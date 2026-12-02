@@ -1,6 +1,6 @@
 use chrono::Datelike;
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use typst::diag::{FileError, FileResult};
 use typst::format::Format;
@@ -14,10 +14,13 @@ use typst_kit::packages::SystemPackages;
 
 use crate::fonts::shared_fonts;
 
+pub type SourceCache = Arc<Mutex<HashMap<FileId, Source>>>;
+
 pub struct ProjectWorld {
     library: typst::utils::LazyHash<Library>,
     main: FileId,
-    files: HashMap<String, Vec<u8>>,
+    files: HashMap<String, Bytes>,
+    sources: SourceCache,
     book: typst::utils::LazyHash<FontBook>,
     fonts: Vec<Font>,
     packages: SystemPackages,
@@ -68,6 +71,11 @@ fn custom_fonts(name: &str, data: &[u8]) -> Vec<Font> {
 
 impl ProjectWorld {
     pub fn new(entrypoint: String, files: HashMap<String, Vec<u8>>, enable_html: bool) -> Self {
+        let files = files.into_iter().map(|(name, data)| (name, Bytes::new(data))).collect();
+        Self::with_sources(entrypoint, files, enable_html, SourceCache::default())
+    }
+
+    pub fn with_sources(entrypoint: String, files: HashMap<String, Bytes>, enable_html: bool, sources: SourceCache) -> Self {
         let main = project_file_id(&entrypoint)
             .unwrap_or_else(|| project_file_id("main.typ").expect("main.typ is a valid path"));
 
@@ -76,7 +84,9 @@ impl ProjectWorld {
 
         let mut fonts = Vec::new();
 
-        for (name, data) in &files {
+        let mut sorted_files: Vec<_> = files.iter().collect();
+        sorted_files.sort_by_key(|(name, _)| *name);
+        for (name, data) in sorted_files {
             let lower = name.to_lowercase();
             if [".ttf", ".otf", ".ttc", ".otc"]
                 .iter()
@@ -102,13 +112,14 @@ impl ProjectWorld {
             library: typst::utils::LazyHash::new(library),
             main,
             files,
+            sources,
             book: typst::utils::LazyHash::new(book),
             fonts,
             packages,
         }
     }
 
-    fn load_bytes(&self, id: FileId) -> FileResult<Vec<u8>> {
+    fn load_bytes(&self, id: FileId) -> FileResult<Bytes> {
         let path = normalize_path(id.vpath().get_without_slash());
 
         if let VirtualRoot::Package(package) = id.root() {
@@ -116,7 +127,7 @@ impl ProjectWorld {
                 .packages
                 .obtain(package)
                 .map_err(|e| FileError::Other(Some(e.to_string().into())))?;
-            return root.load(id.vpath()).map(|bytes| bytes.to_vec());
+            return root.load(id.vpath());
         }
 
         self.files
@@ -148,14 +159,21 @@ impl World for ProjectWorld {
     fn source(&self, id: FileId) -> FileResult<Source> {
         let data = self.load_bytes(id)?;
         let text = std::str::from_utf8(&data)
-            .map_err(|_| FileError::InvalidUtf8)?
-            .to_owned();
-        Ok(Source::new(id, text))
+            .map_err(|_| FileError::InvalidUtf8)?;
+        let mut sources = self.sources.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(source) = sources.get_mut(&id) {
+            if source.text() != text {
+                source.replace(text);
+            }
+            return Ok(source.clone());
+        }
+        let source = Source::new(id, text.to_owned());
+        sources.insert(id, source.clone());
+        Ok(source)
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {
-        let data = self.load_bytes(id)?;
-        Ok(Bytes::new(data))
+        self.load_bytes(id)
     }
 
     fn font(&self, index: usize) -> Option<Font> {

@@ -46,7 +46,7 @@ fn extract_frame_text(frame: &Frame, text: &mut String) {
     }
 }
 
-fn extract_stats(document: &PagedDocument) -> DocumentStats {
+pub(crate) fn extract_stats(document: &PagedDocument) -> DocumentStats {
     let mut text = String::new();
     for page in document.pages() {
         extract_frame_text(&page.frame, &mut text);

@@ -62,10 +62,6 @@ export interface PagePoint {
 
 export type ClickTarget = { kind: "source"; path: string; offset: number } | ({ kind: "page" } & PagePoint);
 
-export interface CompileFailure {
-  diagnostics: Diagnostic[];
-}
-
 export interface Account {
   user_id: string;
   username: string;
@@ -215,26 +211,11 @@ export const renameTargetEntry = (path: string, from: string, to: string) =>
 export const deleteTargetEntries = (path: string, files: string[]) =>
   invoke<string>("delete_target_entries", { path, files });
 
-export const compileTarget = (
-  path: string,
-  entrypoint?: string,
-  overrides?: Record<string, string>,
-) => invoke<CompileResult>("compile_target", { path, entrypoint, overrides });
+export const liveCursor = (seq: number, file: string, offset: number) =>
+  invoke<PagePoint[]>("live_cursor", { seq, file, offset });
 
-export const syncCursor = (
-  path: string,
-  file: string,
-  offset: number,
-  entrypoint?: string,
-  overrides?: Record<string, string>,
-) => invoke<PagePoint[]>("sync_cursor", { path, entrypoint, overrides, file, offset });
-
-export const syncClick = (
-  path: string,
-  point: PagePoint,
-  entrypoint?: string,
-  overrides?: Record<string, string>,
-) => invoke<ClickTarget | null>("sync_click", { path, entrypoint, overrides, ...point });
+export const liveClick = (seq: number, point: PagePoint) =>
+  invoke<ClickTarget | null>("live_click", { seq, page: point.page, x: point.x, y: point.y });
 
 export const exportTarget = (
   path: string,
@@ -598,14 +579,6 @@ export const cloudResolveConflicts = (
 
 export function errorMessage(error: unknown): string {
   if (typeof error === "string") return error;
-  if (error && typeof error === "object" && "diagnostics" in error) {
-    const failure = error as CompileFailure;
-    return failure.diagnostics.map((d) => d.message).join("; ");
-  }
   if (error instanceof Error) return error.message;
   return String(error);
-}
-
-export function isCompileFailure(error: unknown): error is CompileFailure {
-  return Boolean(error && typeof error === "object" && "diagnostics" in error);
 }

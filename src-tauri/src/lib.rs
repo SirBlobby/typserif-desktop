@@ -7,6 +7,7 @@ mod diagnostics;
 mod fonts;
 mod github;
 mod latex;
+mod live;
 mod local_packages;
 mod lsp;
 mod pandoc;
@@ -34,8 +35,7 @@ use tauri::{AppHandle, Manager, State};
 
 use assets::Asset;
 use db::Store;
-use diagnostics::Diagnostic;
-use compiler::CompileResult;
+use live::LiveState;
 use lsp::{LspHandle, LspState};
 use ws::WsState;
 use sync::{Account, ProjectSummary, SyncReport};
@@ -44,17 +44,6 @@ use workspace::{
     read_target_files, resolve_target, save_settings, workspace_path, BrowseEntry,
     FileEntry, ProjectMeta, Settings, NEW_PROJECT_MAIN,
 };
-
-#[derive(Serialize)]
-pub struct CompileFailure {
-    pub diagnostics: Vec<Diagnostic>,
-}
-
-fn failure(message: String) -> CompileFailure {
-    CompileFailure {
-        diagnostics: vec![Diagnostic::error(message)],
-    }
-}
 
 fn cloud_credentials(app: &AppHandle, store: &Store) -> Result<(String, String), String> {
     let settings = load_settings(app, store)?;
@@ -503,21 +492,6 @@ fn set_target_entrypoint(
     let mut meta = store.meta(&path)?;
     meta.entrypoint = entrypoint;
     store.save_meta(&path, &meta)
-}
-
-#[tauri::command(async)]
-fn compile_target(
-    app: AppHandle,
-    store: State<'_, Store>,
-    path: String,
-    entrypoint: Option<String>,
-    overrides: Option<std::collections::HashMap<String, String>>,
-) -> Result<CompileResult, CompileFailure> {
-    let (entrypoint, files) =
-        workspace::target_compile_input(&app, &store, &path, entrypoint, overrides).map_err(failure)?;
-
-    compiler::compile_to_svg(entrypoint, files)
-        .map_err(|diagnostics| CompileFailure { diagnostics })
 }
 
 #[tauri::command(async)]
@@ -1508,6 +1482,7 @@ pub fn run() {
             Ok(())
         })
         .manage(LspState::default())
+        .manage(LiveState::default())
         .manage(WsState::default())
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
@@ -1572,9 +1547,11 @@ pub fn run() {
             citations::commands::citation_sync_create,
             citations::commands::citation_sync_run,
             citations::commands::citation_sync_delete,
-            compile_target,
-            preview_sync::sync_cursor,
-            preview_sync::sync_click,
+            live::commands::live_open,
+            live::commands::live_compile,
+            live::commands::live_close,
+            live::commands::live_cursor,
+            live::commands::live_click,
             export_target,
             set_folder_color,
             shortcuts::list_shortcuts,

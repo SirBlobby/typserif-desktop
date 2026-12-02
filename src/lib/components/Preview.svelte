@@ -3,6 +3,7 @@
   import { untrack } from "svelte";
   import type { CompileResult, Diagnostic, PagePoint } from "#lib/ts/api";
   import ErrorBar from "#lib/components/ErrorBar.svelte";
+  import { trackVisible } from "#lib/ts/preview/viewport";
   import { PreviewPageCache } from "#lib/ts/preview-pages";
 
   type JumpTarget = PagePoint & { seq: number };
@@ -104,10 +105,11 @@
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
           <div
             data-page={index + 1}
+            use:trackVisible={index + 1}
             onclick={(event) => pageClick(event, index + 1)}
             class="preview-page relative w-full overflow-hidden rounded-sm bg-white shadow-lg ring-1 ring-black/5"
             class:sized={page.size !== null}
-            style={page.size ? `aspect-ratio: ${page.size.width} / ${page.size.height};` : ""}
+            style={page.size ? `aspect-ratio: ${page.size.width} / ${page.size.height};` : page.svg ? "" : "aspect-ratio: 210 / 297;"}
           >
             {@html page.svg}
             {#if marker?.page === index + 1}

@@ -28,6 +28,7 @@ export class PreviewPageCache {
   prepare(rawPages: string[]): PreparedPage[] {
     const nextPrepared = new Map<string, PreparedPage>();
     const pages = rawPages.map((raw) => {
+      if (!raw) return { svg: "", size: null };
       let page = nextPrepared.get(raw) ?? this.prepared.get(raw);
       if (!page) {
         const svg = safeSvg(raw);

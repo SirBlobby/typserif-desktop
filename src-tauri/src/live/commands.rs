@@ -1,0 +1,55 @@
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use tauri::ipc::Channel;
+use tauri::{AppHandle, State};
+
+use super::messages::{LiveMessage, LiveRequest};
+use super::session::{Compiled, Session};
+use crate::preview_sync::{self, ClickTarget, PagePoint};
+
+#[derive(Default)]
+pub struct LiveState(Mutex<Option<Session>>);
+
+impl LiveState {
+    fn session(&self) -> MutexGuard<'_, Option<Session>> {
+        self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn compiled(&self, seq: u64) -> Option<Arc<Compiled>> {
+        self.session().as_ref()?.compiled(seq)
+    }
+}
+
+#[tauri::command]
+pub fn live_open(app: AppHandle, state: State<'_, LiveState>, path: String, channel: Channel<LiveMessage>) -> Result<(), String> {
+    let session = Session::start(app, path, channel).map_err(|error| error.to_string())?;
+    *state.session() = Some(session);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn live_compile(state: State<'_, LiveState>, request: LiveRequest) -> Result<(), String> {
+    match state.session().as_ref() {
+        Some(session) => session.request(request),
+        None => Err("The preview is not open".to_string()),
+    }
+}
+
+#[tauri::command]
+pub fn live_close(state: State<'_, LiveState>) {
+    *state.session() = None;
+}
+
+#[tauri::command(async)]
+pub fn live_cursor(state: State<'_, LiveState>, seq: u64, file: String, offset: usize) -> Vec<PagePoint> {
+    state
+        .compiled(seq)
+        .map(|compiled| preview_sync::cursor_positions(&compiled.world, &compiled.document, &file, offset))
+        .unwrap_or_default()
+}
+
+#[tauri::command(async)]
+pub fn live_click(state: State<'_, LiveState>, seq: u64, page: usize, x: f64, y: f64) -> Option<ClickTarget> {
+    let compiled = state.compiled(seq)?;
+    preview_sync::click_target(&compiled.world, &compiled.document, page, x, y)
+}

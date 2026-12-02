@@ -6,37 +6,46 @@ export interface CompileInput {
   targetPath: string;
   activePath: string | null;
   editorContent: string;
-  entrypoint?: string;
-  overrides?: Record<string, string>;
 }
 
-let lastCompileInput: CompileInput | null = null;
+const sentInputs = new Map<number, CompileInput>();
+let shown: { seq: number; input: CompileInput } | null = null;
 
-export function recordCompileInput(input: CompileInput) {
-  lastCompileInput = input;
+export function resetPreviewSync() {
+  sentInputs.clear();
+  shown = null;
 }
 
-function matchingCompileInput(): CompileInput | null {
-  if (!app.target || !lastCompileInput) return null;
+export function recordSentInput(seq: number, input: CompileInput) {
+  sentInputs.set(seq, input);
+}
+
+export function recordShownResult(seq: number) {
+  const input = sentInputs.get(seq);
+  if (input) shown = { seq, input };
+  for (const sent of sentInputs.keys()) {
+    if (sent <= seq) sentInputs.delete(sent);
+  }
+}
+
+function shownSeq(): number | null {
+  if (!app.target || !shown) return null;
+  const { input, seq } = shown;
   const unchanged =
-    lastCompileInput.targetPath === app.target.path &&
-    lastCompileInput.activePath === app.activePath &&
-    lastCompileInput.editorContent === app.editorContent;
-  return unchanged ? lastCompileInput : null;
+    input.targetPath === app.target.path &&
+    input.activePath === app.activePath &&
+    input.editorContent === app.editorContent;
+  return unchanged ? seq : null;
 }
 
 export async function previewPointForCursor(offset: number): Promise<PagePoint | null> {
-  if (!app.activePath || !/\.typ$/i.test(app.activePath)) return null;
-  const input = matchingCompileInput();
-  if (!input) return null;
-  const positions = await api
-    .syncCursor(input.targetPath, app.activePath, offset, input.entrypoint, input.overrides)
-    .catch(() => []);
+  const seq = shownSeq();
+  if (seq === null || !app.activePath || !/\.typ$/i.test(app.activePath)) return null;
+  const positions = await api.liveCursor(seq, app.activePath, offset).catch(() => []);
   return positions[0] ?? null;
 }
 
 export async function sourceForPreviewClick(point: PagePoint): Promise<ClickTarget | null> {
-  const input = matchingCompileInput();
-  if (!input) return null;
-  return api.syncClick(input.targetPath, point, input.entrypoint, input.overrides).catch(() => null);
+  const seq = shownSeq();
+  return seq === null ? null : api.liveClick(seq, point).catch(() => null);
 }

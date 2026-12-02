@@ -11,7 +11,8 @@ import { clearCloudSpaces, refreshCloudSpaces } from "./cloud-spaces";
 import { library } from "./library.svelte";
 import { editorTabs } from "./editor/tabs.svelte";
 import type { CollabSession } from "./yjs-client";
-import { recordCompileInput, type CompileInput } from "./preview-sync.svelte";
+import { LivePreview } from "./preview/live-preview";
+import { recordSentInput, recordShownResult, resetPreviewSync } from "./preview-sync.svelte";
 import type {
   Account,
   BrowseEntry,
@@ -591,6 +592,7 @@ export async function openTarget(path: string) {
     app.compiled = null;
     app.diagnostics = [];
     app.lspStatus = "off";
+    openLivePreview(path);
     clearMessages();
 
     app.documentLink = target.standalone
@@ -617,6 +619,7 @@ export async function closeTarget() {
   cancelAutosave();
   if (app.dirty) await saveActiveFile();
   closeLiveSession();
+  closeLivePreview();
   app.view = "files";
   app.target = null;
   app.activePath = null;
@@ -694,58 +697,54 @@ function liveOverrides(): Record<string, string> | undefined {
   return { [app.activePath]: app.editorContent };
 }
 
-let compileRunning = false;
-let compileQueued = false;
+let livePreview: LivePreview | null = null;
+
+function openLivePreview(path: string) {
+  livePreview?.detach();
+  resetPreviewSync();
+  app.compiling = false;
+  const preview: LivePreview = new LivePreview(path, {
+    onresult(result, seq) {
+      app.compiled = result;
+      app.diagnostics = result.diagnostics;
+      recordShownResult(seq);
+      if (preview.isLatest(seq)) app.compiling = false;
+    },
+    onfailed(diagnostics, seq) {
+      app.diagnostics = diagnostics;
+      if (preview.isLatest(seq)) app.compiling = false;
+    },
+  });
+  livePreview = preview;
+}
+
+function closeLivePreview() {
+  livePreview?.close();
+  livePreview = null;
+  resetPreviewSync();
+  app.compiling = false;
+}
 
 export async function compile() {
-  if (!app.target) return;
+  if (!app.target || !livePreview) return;
 
-  if (compileRunning) {
-    compileQueued = true;
-    return;
-  }
-
-  compileRunning = true;
+  const isSource = app.activePath !== null && /\.(typ|tex)$/i.test(app.activePath);
+  const { seq, finished } = livePreview.compile({
+    entrypoint: isSource && app.activePath ? app.activePath : undefined,
+    overrides: liveOverrides(),
+  });
+  recordSentInput(seq, { targetPath: app.target.path, activePath: app.activePath, editorContent: app.editorContent });
   app.compiling = true;
 
   try {
-    const previewFile =
-      app.activePath && /\.(typ|tex)$/i.test(app.activePath)
-        ? app.activePath
-        : undefined;
-    const compileInput: CompileInput = {
-      targetPath: app.target.path,
-      activePath: app.activePath,
-      editorContent: app.editorContent,
-      entrypoint: previewFile,
-      overrides: liveOverrides(),
-    };
-    const result = await api.compileTarget(
-      compileInput.targetPath,
-      compileInput.entrypoint,
-      compileInput.overrides,
-    );
-    app.compiled = result;
-    app.diagnostics = result.diagnostics;
-    recordCompileInput(compileInput);
+    await finished;
   } catch (error) {
-    if (api.isCompileFailure(error)) {
-      app.diagnostics = error.diagnostics;
-    } else {
-      setError(error);
-    }
-  } finally {
-    compileRunning = false;
     app.compiling = false;
-
-    if (compileQueued) {
-      compileQueued = false;
-      await compile();
-    }
+    setError(error);
   }
 }
 
-const COMPILE_DEBOUNCE_MS = 400;
+const COMPILE_DEBOUNCE_MS = 100;
 let compileTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function scheduleCompile() {
