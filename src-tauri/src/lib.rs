@@ -29,6 +29,7 @@ mod spaces;
 mod speaker_notes;
 mod sync;
 mod target_entries;
+mod tectonic;
 mod templates;
 mod thumbnails;
 mod tray;
@@ -94,6 +95,7 @@ pub fn run() {
             let settings = load_settings(app.handle(), &store)?;
             app.manage(store);
             server_packages::connect(app.handle());
+            tectonic::connect(app.handle());
             app.state::<BackgroundSync>().set_enabled(app.handle(), settings.background_sync);
             tray::start(app.handle(), settings.keep_in_tray);
             compile_cache::spawn_eviction()?;
@@ -127,6 +129,9 @@ pub fn run() {
             commands::settings::app_info,
             commands::settings::get_settings,
             commands::settings::update_settings,
+            tectonic::commands::latex_engine_status,
+            tectonic::commands::install_latex_engine,
+            tectonic::commands::remove_latex_engine,
             tray::system_options,
             tray::set_keep_in_tray,
             tray::set_launch_at_login,

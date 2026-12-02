@@ -15,11 +15,11 @@ use super::drawing;
 use super::files::ReusedFiles;
 use super::messages::{LiveMessage, LiveRequest};
 use super::saved::{self, SavedPreview};
-use crate::compiler::{extract_stats, svg_options};
+use crate::compiler::{extract_stats, svg_options, DocumentStats};
 use crate::db::Store;
 use crate::diagnostics::{self, Diagnostic};
 use crate::world::{ProjectWorld, SourceCache};
-use crate::{latex, speaker_notes, workspace};
+use crate::{latex, speaker_notes, tectonic, workspace};
 
 const STACK_BYTES: usize = 64 * 1024 * 1024;
 const SAVE_DELAY: Duration = Duration::from_secs(5);
@@ -160,7 +160,11 @@ impl Worker {
         self.show_saved_preview(&entrypoint);
         let opened_file = entrypoint.clone();
         let locatable = !latex::is_latex_file(&entrypoint);
-        let (entrypoint, files) = latex::with_generated_entrypoint(entrypoint, files);
+        let latex_stats = tectonic::source_stats(&entrypoint, &files);
+        let (entrypoint, files) = match tectonic::typst_input(entrypoint, files) {
+            Ok(input) => input,
+            Err(problems) => return self.fail(seq, problems),
+        };
         let world = ProjectWorld::with_sources(entrypoint, self.files.refresh(files), false, self.sources.clone());
         let Warned { output, warnings } = typst::compile::<PagedDocument>(&world);
         let document = match output {
@@ -170,10 +174,15 @@ impl Worker {
         let warnings = diagnostics::collect(&world, locatable, warnings);
         let compiled = Arc::new(Compiled { seq, world, document });
         self.unsaved = Some((opened_file, compiled.clone()));
-        self.deliver(request.visible, locatable, warnings, compiled);
+        let page_count = compiled.document.pages().len();
+        let stats = match latex_stats {
+            Some(stats) => DocumentStats { pages: page_count, ..stats },
+            None => extract_stats(&compiled.document),
+        };
+        self.deliver(request.visible, locatable, warnings, stats, compiled);
     }
 
-    fn deliver(&mut self, visible_pages: Vec<usize>, locatable: bool, diagnostics: Vec<Diagnostic>, compiled: Arc<Compiled>) {
+    fn deliver(&mut self, visible_pages: Vec<usize>, locatable: bool, diagnostics: Vec<Diagnostic>, stats: DocumentStats, compiled: Arc<Compiled>) {
         let Compiled { seq, world, document } = &*compiled;
         let options = svg_options(document);
         let hashes = drawing::page_hashes(document, &options);
@@ -184,7 +193,6 @@ impl Worker {
         let pages = self.draw(document, &options, &hashes, &order.visible);
         let latest = locatable.then(|| compiled.clone());
         *self.latest.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = latest;
-        let stats = extract_stats(document);
         let _ = self.channel.send(LiveMessage::Update { seq: *seq, hashes: hashes.clone(), pages, stats, diagnostics });
 
         if self.superseded() {

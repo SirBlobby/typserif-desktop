@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import LatexEngineCard from "./LatexEngineCard.svelte";
   import SettingsCard from "./SettingsCard.svelte";
   import SettingsHeader from "./SettingsHeader.svelte";
   import SettingsRow from "./SettingsRow.svelte";
@@ -40,6 +41,7 @@
       </SettingsRow>
     {/if}
   </SettingsCard>
+  <LatexEngineCard />
   {#if problem}
     <p class="text-xs text-[var(--color-danger)]" role="alert">{problem}</p>
   {/if}

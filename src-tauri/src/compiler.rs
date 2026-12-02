@@ -13,6 +13,7 @@ use typst_svg::{SvgFormat, SvgOptions};
 use crate::diagnostics::{self, Diagnostic};
 use crate::latex;
 use crate::speaker_notes::{self, Note};
+use crate::tectonic;
 use crate::world::ProjectWorld;
 
 const PAGE_GAP_PT: f64 = 10.0;
@@ -111,10 +112,22 @@ pub fn compile_to_svg(
     }
 }
 
+fn exported_world(
+    entrypoint: String,
+    files: HashMap<String, Vec<u8>>,
+) -> Result<(ProjectWorld, bool), Vec<Diagnostic>> {
+    let generated = latex::is_latex_file(&entrypoint);
+    let (entrypoint, files) = tectonic::typst_input(entrypoint, files)?;
+    Ok((ProjectWorld::new(entrypoint, files, false), !generated))
+}
+
 pub fn export_pdf(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
 ) -> Result<Vec<u8>, Vec<Diagnostic>> {
+    if tectonic::handles(&entrypoint) {
+        return tectonic::compile_to_pdf(&entrypoint, &files);
+    }
     let (world, locatable) = prepared_world(entrypoint, files, false);
 
     match typst::compile::<PagedDocument>(&world) {
@@ -135,7 +148,7 @@ pub fn export_png(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
 ) -> Result<Vec<u8>, Vec<Diagnostic>> {
-    let (world, locatable) = prepared_world(entrypoint, files, false);
+    let (world, locatable) = exported_world(entrypoint, files)?;
 
     match typst::compile::<PagedDocument>(&world) {
         Warned {
@@ -159,7 +172,7 @@ pub fn export_svg(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
 ) -> Result<Vec<u8>, Vec<Diagnostic>> {
-    let (world, locatable) = prepared_world(entrypoint, files, false);
+    let (world, locatable) = exported_world(entrypoint, files)?;
 
     match typst::compile::<PagedDocument>(&world) {
         Warned {

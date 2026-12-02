@@ -43,7 +43,7 @@ pub fn latex_to_typst(source: &str) -> String {
     typst
 }
 
-fn split_document(source: &str) -> (&str, &str) {
+pub fn split_document(source: &str) -> (&str, &str) {
     const BEGIN: &str = "\\begin{document}";
     const END: &str = "\\end{document}";
     let Some(begin_index) = source.find(BEGIN) else {
@@ -133,7 +133,7 @@ fn braced_argument(text: &str) -> Option<String> {
     None
 }
 
-fn strip_comments(latex: &str) -> String {
+pub fn strip_comments(latex: &str) -> String {
     latex
         .lines()
         .map(|line| {
