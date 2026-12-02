@@ -1,4 +1,5 @@
 mod archive;
+pub mod dropped;
 
 use std::path::Path;
 

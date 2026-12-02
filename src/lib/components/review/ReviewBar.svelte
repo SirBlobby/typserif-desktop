@@ -1,9 +1,10 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { app } from "#lib/ts/state.svelte";
-  import { editorViewStore, hasVersionHistory, reviewSessionStore } from "#lib/ts/review/session";
+  import { editorViewStore, reviewSessionStore } from "#lib/ts/review/session";
   import { historyOpenStore, reviewPanelOpenStore } from "#lib/ts/review/client";
   import { startCommentOnSelection } from "#lib/ts/review/comments";
+  import { saveProjectVersion } from "#lib/ts/review/project-versions";
   import { saveVersion } from "#lib/ts/review/versions";
   import CollaboratorAvatars from "./CollaboratorAvatars.svelte";
   import EditingModeSwitch from "./EditingModeSwitch.svelte";
@@ -23,14 +24,14 @@
 
   let canEdit = $derived($reviewSessionStore?.role === "owner" || $reviewSessionStore?.role === "editor");
   let canComment = $derived(!!$reviewSessionStore && $reviewSessionStore.role !== "viewer");
-  let showVersions = $derived(hasVersionHistory($reviewSessionStore));
+  let showVersions = $derived($reviewSessionStore?.scope.kind === "document" || canEdit);
 
   async function handleSaveVersion() {
     const session = $reviewSessionStore;
     if (!session || saveStatus === "saving") return;
     saveStatus = "saving";
     try {
-      const result = await saveVersion(session.scope.id);
+      const result = await (session.scope.kind === "project" ? saveProjectVersion(session.scope.id) : saveVersion(session.scope.id));
       saveStatus = result.created ? "saved" : "unchanged";
     } catch {
       saveStatus = "error";
@@ -65,7 +66,7 @@
     {#if canEdit && showVersions}
       <button
         class="btn btn-ghost {saveStatus === 'error' ? 'text-[var(--color-danger)]' : ''}"
-        title="Save a version of this document"
+        title="Save a version"
         disabled={saveStatus === "saving"}
         onclick={handleSaveVersion}
       >

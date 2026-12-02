@@ -20,9 +20,11 @@ type SyncAction = "sync" | "push" | "pull";
 
 const LIVE_CONNECT_TIMEOUT_MS = 10000;
 const PUSH_AFTER_SAVE_MS = 2000;
+const CLOUD_REFRESH_DELAY_MS = 500;
 
 let pendingSession: CollabSession | null = null;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
+let cloudRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 let syncTimer: ReturnType<typeof setInterval> | null = null;
 
 function isLinkedTarget() {
@@ -71,9 +73,16 @@ function handleDeviceEvent(event: DeviceEvent) {
 
   if (matchesOpenTarget) {
     autoSync();
-  } else if (app.scope === "cloud") {
-    refreshCloud();
+  } else {
+    scheduleCloudRefresh();
   }
+}
+
+function scheduleCloudRefresh() {
+  clearTimeout(cloudRefreshTimer);
+  cloudRefreshTimer = setTimeout(() => {
+    if (app.view === "files" && app.scope === "cloud") refreshCloud();
+  }, CLOUD_REFRESH_DELAY_MS);
 }
 
 async function showBackgroundResult(result: BackgroundSyncResult) {

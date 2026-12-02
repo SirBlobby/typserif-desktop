@@ -57,6 +57,8 @@ export interface CloudHandlers {
   openFile: (fileId: string, name: string) => void;
   renameFile: (file: CloudFile) => void;
   deleteFile: (fileId: string) => void;
+  isStarred: (kind: "document" | "project", id: string) => boolean;
+  toggleStar: (kind: "document" | "project", id: string) => void;
 }
 
 export function formatShortDate(value: string | null) {
@@ -71,6 +73,16 @@ export function formatShortDate(value: string | null) {
 
 function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function starAction(kind: "document" | "project", id: string, handlers: CloudHandlers): MenuAction {
+  const starred = handlers.isStarred(kind, id);
+  return {
+    label: starred ? "Remove from starred" : "Add to starred",
+    icon: starred ? "mdi:star" : "mdi:star-outline",
+    color: "text-amber-500",
+    run: () => handlers.toggleStar(kind, id),
+  };
 }
 
 export function folderEntry(folder: CloudFolder, handlers: CloudHandlers): CloudEntry {
@@ -109,6 +121,7 @@ export function projectEntry(
       ? { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: open }
       : { label: "Download to this device", icon: "mdi:download", color: "text-teal-500", run: open },
   ];
+  actions.push(starAction("project", project.id, handlers));
   if (project.role === "owner") {
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteProject(project.id) });
   }
@@ -147,6 +160,7 @@ export function documentEntry(
   if (linked) {
     actions.push({ label: "Remove from this device", icon: "mdi:minus-circle-outline", color: "text-orange-500", run: () => handlers.removeDownload(linked.path) });
   }
+  actions.push(starAction("document", document.id, handlers));
   if (document.role === "owner") {
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteDocument(document.id) });
   }

@@ -1,5 +1,5 @@
 import type { EditorView } from "@codemirror/view";
-import { undo, redo } from "@codemirror/commands";
+import { redoInFile, undoInFile } from "#lib/ts/editor/undo-history";
 
 export function insertText(view: EditorView | null, text: string) {
   if (!view) return;
@@ -91,13 +91,13 @@ export function prefixLines(
 
 export function undoEdit(view: EditorView | null) {
   if (!view) return;
-  undo(view);
+  undoInFile(view);
   view.focus();
 }
 
 export function redoEdit(view: EditorView | null) {
   if (!view) return;
-  redo(view);
+  redoInFile(view);
   view.focus();
 }
 

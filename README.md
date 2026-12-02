@@ -85,13 +85,18 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Editor tools**: Find and search and replace, `Ctrl+/` to comment out lines, and quick insert for images, tables, project files, symbols and emoji.
 - **Commands**: Type `/` in the editor, or press `/` with text selected, to insert, format, export or change the view.
 - **Markdown files**: `.md` files in a project get a toolbar and a preview with the project's images. Images from other websites are not loaded.
-- **Type in the preview**: In **Preview only**, click a word on a page and type there. Text that comes from code opens in a small editor instead.
+- **Type in the preview**: In **Preview only**, click a page and write there. Select text by dragging to format it from a small bar, press `/` for commands, and edit simple tables and images from a bar at the bottom. Comments and other people's cursors in the open file show on the page. Text that comes from code opens in a small editor instead.
 - **Preview window**: Choose **View > Preview in its own window** to move the preview to another screen.
 - **Error bar**: Errors show below the preview with the file, line, code and hints. Click one to jump to it.
-- **ZIP import**: Choose **New document > From ZIP** to turn a `.zip` archive into a project.
-- **Tabs**: Keep several project files open. Each tab remembers its cursor and scroll position, and tabs reopen with the project.
+- **ZIP import**: Choose **New document > From ZIP** to turn a `.zip` archive into a project. In a project, drop a `.zip` file on a folder to unpack it there. Existing files are kept.
+- **Tabs**: Keep several project files open. Each tab remembers its cursor and scroll position, and tabs reopen with the project. Drag tabs to reorder them. Undo history is kept when you switch files.
+- **Find files and text**: `Ctrl+P` opens a file by name, or a command after `/`. `Ctrl+Shift+F` searches the text of every file in a project.
+- **Outline**: Jump to any heading from the outline panel.
+- **Shortcuts**: Press `F1` to see every keyboard shortcut.
 - **Search**: Search the open folder and its subfolders from the title bar (`Ctrl+F`), with filters such as `type:image`, `modified:week`, `is:pending` or `larger:5mb`. `doc:` searches the text inside local documents and projects.
 - **Starred and recent**: Star folders, projects and documents to keep them in the sidebar, next to the ones you opened last.
+- **Cloud search and storage**: In the cloud view, search names across the whole drive, or the text inside cloud documents with `doc:`. The sidebar shows how much storage is used.
+- **Cloud stars and trash**: Cloud stars are the same as on the web. Restore deleted cloud items from **Trash**, or delete them for good.
 - **Editor settings**: Word wrap, indent size, closing brackets, tabs, preview sync, error bar, font, font size, spell checking, line numbers and a minimap with three sizes.
 - **Review**: For cloud documents and projects open live, see who else is editing with their profile pictures, comment on text, reply and resolve threads, suggest edits that others accept or reject, save versions and browse, compare and restore version history.
 - **Export**: PDF, PNG, SVG, HTML and the source file, plus Word, LaTeX, Markdown and HTML through `pandoc`. LaTeX files are read as LaTeX by `pandoc`. Word, LaTeX, Markdown and HTML files can also be converted into Typst documents.
@@ -221,7 +226,7 @@ When a cloud document or project is open with live collaboration, the bar above 
 
 - Select text and press `Ctrl+Alt+M`, or use the comment button, to comment on it. Hover over highlighted text to preview a comment, and click it to open the thread, reply or resolve it.
 - In **Suggesting** mode your edits become suggestions. Owners and editors accept or reject them from the **Suggestions** tab. People shared a document with the suggester role are always in suggesting mode.
-- **Version history** (documents only) lists every version with who edited and when. Compare a version with the one before it or with the current document, name it, or restore it.
+- **Version history** works for documents and whole projects. For a project, pick a file to see what changed in it. Restoring a project syncs your local changes first. It lists every version with who edited and when. Compare a version with the one before it or with the current document, name it, or restore it.
 
 These features need a Typserif server that supports them. Versions are also saved automatically when you leave a document after editing it.
 
@@ -339,7 +344,7 @@ The Windows installers embed the WebView2 bootstrapper and run it when the runti
 
 macOS builds are unsigned. Gatekeeper blocks unsigned apps on first launch, so open the app once with right-click then **Open**, or run `xattr -dr com.apple.quarantine /Applications/typserif-desktop.app` after installing.
 
-On Linux the app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` and `__NV_DISABLE_EXPLICIT_SYNC=1` at startup unless they are already set. This avoids blank windows and `Error 71` crashes with some GPU drivers, most often NVIDIA. If rendering still fails on an AMD GPU with a newer WebKitGTK, try starting the app with `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1`. Prefer the `.deb`, `.rpm` or Arch package over the AppImage, because those use your system's WebKitGTK, which matches your graphics drivers.
+On Linux with the NVIDIA driver, the app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` and `__NV_DISABLE_EXPLICIT_SYNC=1` at startup unless they are already set. This avoids blank windows and `Error 71` crashes. If you see either with another GPU, start the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`. If rendering still fails on an AMD GPU with a newer WebKitGTK, try starting the app with `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1`. Prefer the `.deb`, `.rpm` or Arch package over the AppImage, because those use your system's WebKitGTK, which matches your graphics drivers.
 
 ### Release builds
 

@@ -19,10 +19,6 @@ export interface ReviewSession {
 export const reviewSessionStore = writable<ReviewSession | null>(null);
 export const editorViewStore = writable<EditorView | null>(null);
 
-export function hasVersionHistory(session: ReviewSession | null) {
-  return session?.scope.kind === "document";
-}
-
 export function formatTimestamp(value: string) {
   const normalized = value.includes("T") || value.endsWith("Z") ? value : value.replace(" ", "T") + "Z";
   const date = new Date(normalized);

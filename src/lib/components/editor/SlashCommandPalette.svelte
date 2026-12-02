@@ -2,6 +2,7 @@
   import Icon from "@iconify/svelte";
   import type { EditorView } from "@codemirror/view";
   import { hotkeyText } from "#lib/ts/hotkeys";
+  import { menuAnchor } from "#lib/ts/preview/hidden-source";
   import { focusOnMount } from "#lib/ts/focus-on-mount";
   import {
     closeSlash,
@@ -29,7 +30,7 @@
 
   let position = $derived.by(() => {
     if (!session || !view) return null;
-    const coordinates = view.coordsAtPos(Math.min(session.from, view.state.doc.length));
+    const coordinates = menuAnchor(view, session.from);
     if (!coordinates) return null;
     const left = Math.max(EDGE_GAP, Math.min(coordinates.left, window.innerWidth - PALETTE_WIDTH - EDGE_GAP));
     const roomBelow = window.innerHeight - coordinates.bottom;

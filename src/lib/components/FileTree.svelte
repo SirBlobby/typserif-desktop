@@ -114,6 +114,8 @@
     null,
   );
   let dragging = $state<string | null>(null);
+  let hoveredFolder = $state<string | null>(null);
+  const highlightedFolder = $derived(dropTarget ?? (dragging ? hoveredFolder : null));
   let anchorPath = $state<string | null>(null);
 
   function flattenVisible(nodes: TreeNode[]): TreeNode[] {
@@ -224,7 +226,7 @@
 
 {#snippet branch(nodes: TreeNode[], depth: number)}
   {#each nodes as node (node.path)}
-    <div>
+    <div class={node.isDir && highlightedFolder === node.path ? "rounded-md bg-[var(--color-accent-soft)] ring-1 ring-inset ring-[var(--color-accent)]" : ""}>
       <div
         data-tree-row
         data-tree-path={node.path}
@@ -238,10 +240,7 @@
           ? 'bg-[var(--color-accent-soft)] font-medium text-[var(--color-accent)]'
           : selected.has(node.path)
             ? 'bg-[var(--color-surface-sunken)]'
-            : 'text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)]/70'}
-          {dropTarget === node.path
-          ? 'ring-1 ring-inset ring-[var(--color-accent)]'
-          : ''}"
+            : 'text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)]/70'}"
         style="padding-left: {depth * 14 + 6}px"
         onclick={(event) => handleRowClick(event, node)}
         oncontextmenu={(event) => openMenu(event, node)}
@@ -254,11 +253,13 @@
           dragging = null;
         }}
         ondragover={(event) => {
-          if (!dragging || !node.isDir) return;
+          if (!dragging) return;
+          hoveredFolder = node.isDir ? node.path : parentOf(node.path);
           event.preventDefault();
         }}
         ondrop={(event) => {
           event.preventDefault();
+          event.stopPropagation();
           const source = dragging ?? event.dataTransfer?.getData("text/plain");
           dragging = null;
           if (!source) return;
@@ -363,7 +364,9 @@
       }
     }}
     ondragover={(event) => {
-      if (dragging) event.preventDefault();
+      if (!dragging) return;
+      event.preventDefault();
+      if (!(event.target as HTMLElement).closest("[data-tree-row]")) hoveredFolder = null;
     }}
     ondrop={(event) => {
       event.preventDefault();

@@ -1,9 +1,11 @@
 mod assets;
 mod citations;
+mod cloud_library;
 mod compile_cache;
 mod compiler;
 mod db;
 mod diagnostics;
+mod find_in_files;
 mod fonts;
 mod git;
 mod latex;
@@ -11,6 +13,8 @@ mod linked_sync;
 mod live;
 mod local_packages;
 mod lsp;
+mod page_marks;
+mod page_text;
 mod pandoc;
 mod preview_caret;
 mod preview_sync;
@@ -126,7 +130,7 @@ fn update_settings(
     Ok(settings)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn browse_workspace(app: AppHandle, store: State<'_, Store>, path: String) -> Result<Vec<BrowseEntry>, String> {
     browse(&app, &store, &path)
 }
@@ -324,7 +328,7 @@ fn move_entry(
     Ok(target_path)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn duplicate_entry(
     app: AppHandle,
     store: State<'_, Store>,
@@ -415,7 +419,7 @@ pub struct TargetInfo {
     pub files: Vec<FileEntry>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn target_info(app: AppHandle, store: State<'_, Store>, path: String) -> Result<TargetInfo, String> {
     let target = resolve_target(&app, &store, &path)?;
 
@@ -571,7 +575,7 @@ fn thumbnail(app: AppHandle, store: State<'_, Store>, path: String) -> Result<th
     thumbnails::thumbnail(&app, &store, &path)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn read_image(
     app: AppHandle,
     store: State<'_, Store>,
@@ -585,17 +589,17 @@ fn clear_thumbnails(store: State<'_, Store>) -> Result<(), String> {
     store.clear_thumbnails()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_cloud_cache(store: State<'_, Store>, key: String) -> Result<Option<String>, String> {
     store.cloud_cache(&key)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn save_cloud_cache(store: State<'_, Store>, key: String, payload: String) -> Result<(), String> {
     store.save_cloud_cache(&key, &payload)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_assets(app: AppHandle, store: State<'_, Store>) -> Result<Vec<Asset>, String> {
     assets::list_assets(&app, &store)
 }
@@ -622,7 +626,7 @@ fn resource_kind(name: &str) -> String {
     .to_string()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_resources(
     app: AppHandle,
     store: State<'_, Store>,
@@ -681,7 +685,7 @@ fn list_resources(
     Ok(resources)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_font_families(app: AppHandle, store: State<'_, Store>, path: Option<String>) -> Result<Vec<String>, String> {
     let files = match path {
         Some(path) if !path.is_empty() => {
@@ -694,7 +698,7 @@ fn list_font_families(app: AppHandle, store: State<'_, Store>, path: Option<Stri
     Ok(assets::font_families(&files))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn import_assets(app: AppHandle, store: State<'_, Store>, sources: Vec<String>) -> Result<Vec<String>, String> {
     let destination = assets::assets_dir(&app, &store)?;
     assets::import_files(&sources, &destination)
@@ -705,7 +709,7 @@ fn delete_asset(app: AppHandle, store: State<'_, Store>, name: String) -> Result
     assets::delete_asset(&app, &store, &name)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn import_into_target(
     app: AppHandle,
     store: State<'_, Store>,
@@ -716,7 +720,7 @@ fn import_into_target(
     assets::import_paths(&sources, &target.root)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn pandoc_version() -> Option<String> {
     pandoc::version()
 }
@@ -737,7 +741,7 @@ fn pandoc_import(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn import_into_folder(
     app: AppHandle,
     store: State<'_, Store>,
@@ -1404,8 +1408,10 @@ pub fn run() {
             create_document_entry,
             create_project_entry,
             zip_import::import_zip_project,
+            zip_import::dropped::import_dropped,
             search::search_entries,
             search::search_text,
+            find_in_files::find_in_files,
             rename_entry,
             move_entry,
             duplicate_entry,
@@ -1461,6 +1467,7 @@ pub fn run() {
             live::commands::live_cursor,
             live::commands::live_click,
             live::commands::live_caret,
+            live::commands::live_marks,
             export_target,
             set_folder_color,
             shortcuts::list_shortcuts,
@@ -1516,6 +1523,14 @@ pub fn run() {
             cloud_delete_document,
             linked_sync::commands::cloud_sync_document,
             cloud_review_request,
+            cloud_library::cloud_stars,
+            cloud_library::cloud_set_star,
+            cloud_library::cloud_trash,
+            cloud_library::cloud_restore_trash_entry,
+            cloud_library::cloud_delete_trash_entry,
+            cloud_library::cloud_empty_trash,
+            cloud_library::cloud_search_text,
+            cloud_library::cloud_storage,
             cloud_sign_in_url,
             cloud_user_avatar,
             cloud_room_id,

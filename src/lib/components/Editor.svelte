@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   import { EditorView, keymap, highlightActiveLine, drawSelection } from "@codemirror/view";
-  import { EditorState, Compartment, type Extension } from "@codemirror/state";
+  import { EditorSelection, EditorState, Compartment, type Extension } from "@codemirror/state";
   import { searchKeymap } from "@codemirror/search";
   import { defaultKeymap, history, indentWithTab } from "@codemirror/commands";
   import {
@@ -20,12 +20,15 @@
   import { editorTheme } from "#lib/ts/editor-theme";
   import { LspBridge } from "#lib/ts/lsp";
   import { filePathFromUri, ProjectWorkspace } from "#lib/ts/editor/lsp-workspace";
+  import { documentationTooltips } from "#lib/ts/editor/lsp/hover-tooltips";
   import { sanitizeHtml } from "#lib/ts/editor/markdown-preview";
+  import { tooltipsInWorkArea } from "#lib/ts/editor/tooltip-space";
   import { lineCommentKeymap } from "#lib/ts/editor/line-comments";
   import { searchExtensions } from "#lib/ts/editor/search";
   import { editorSettingsStore } from "#lib/ts/editor/settings";
   import { editorPreferenceExtensions } from "#lib/ts/editor/preferences";
   import { rememberPosition, rememberedPosition } from "#lib/ts/editor/view-positions";
+  import { historyFields, rememberedHistory, rememberHistory } from "#lib/ts/editor/undo-history";
   import { loadEditorFont } from "#lib/ts/editor/fonts";
   import { app } from "#lib/ts/state.svelte";
   import { slashCommands } from "#lib/ts/editor/slash/slash-extension";
@@ -73,6 +76,7 @@
   const preferencesSlot = new Compartment();
   const extraSlot = new Compartment();
   const slashSlot = new Compartment();
+  const historySlot = new Compartment();
   let unsubscribePreferences: (() => void) | null = null;
 
   const bridge = new LspBridge();
@@ -107,7 +111,7 @@
       const client = new LSPClient({
         rootUri: handle.root_uri,
         timeout: 10000,
-        extensions: languageServerExtensions(),
+        extensions: [...languageServerExtensions(), documentationTooltips],
         sanitizeHTML: sanitizeHtml,
         workspace: (owner) => new ProjectWorkspace(owner, handle.root_uri, async (path) => (await onopenfile?.(path)) ?? null),
       }).connect(bridge.transport);
@@ -136,42 +140,41 @@
   onMount(() => {
     positionKey = `${targetPath}/${filePath}`;
     const position = rememberedPosition(positionKey);
-    view = new EditorView({
-      parent: host,
-      scrollTo: position?.scroll,
-      state: EditorState.create({
-        doc: content,
-        selection: { anchor: Math.min(position?.cursor ?? 0, content.length) },
-        extensions: [
-          preferencesSlot.of([]),
-          lintGutter(),
-          history(),
-          bracketMatching(),
-          indentOnInput(),
-          drawSelection(),
-          highlightActiveLine(),
-          languageSlot.of(isTypst ? typst_lezer().language : dataFileLanguage(fileKind)),
-          lspSlot.of([]),
-          themeSlot.of(editorTheme(app.theme === "dark", app.colorTheme)),
-          collabSlot.of([]),
-          extraSlot.of([]),
-          slashSlot.of([]),
-          ...searchExtensions(),
-          ...(isTypst
-            ? [autocompletion({ override: [typstCompletions, languageServerCompletions] })]
-            : []),
-          keymap.of([
-            ...lineCommentKeymap(commentMarkerFor(fileKind)),
-            ...searchKeymap,
-            ...defaultKeymap,
-            indentWithTab,
-          ]),
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) onchange(update.state.doc.toString());
-          }),
-        ],
+    const savedHistory = rememberedHistory(positionKey, content);
+    const selection = EditorSelection.single(Math.min(position?.cursor ?? 0, content.length));
+    const editorExtensions: Extension = [
+      preferencesSlot.of([]),
+      lintGutter(),
+      tooltipsInWorkArea,
+      historySlot.of(history()),
+      bracketMatching(),
+      indentOnInput(),
+      drawSelection(),
+      highlightActiveLine(),
+      languageSlot.of(isTypst ? typst_lezer().language : dataFileLanguage(fileKind)),
+      lspSlot.of([]),
+      themeSlot.of(editorTheme(app.theme === "dark", app.colorTheme)),
+      collabSlot.of([]),
+      extraSlot.of([]),
+      slashSlot.of([]),
+      ...searchExtensions(),
+      ...(isTypst
+        ? [autocompletion({ override: [typstCompletions, languageServerCompletions] })]
+        : []),
+      keymap.of([
+        ...lineCommentKeymap(commentMarkerFor(fileKind)),
+        ...searchKeymap,
+        ...defaultKeymap,
+        indentWithTab,
+      ]),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) onchange(update.state.doc.toString());
       }),
-    });
+    ];
+    const state = savedHistory
+      ? EditorState.fromJSON({ doc: content, selection: selection.toJSON(), history: savedHistory }, { extensions: editorExtensions }, historyFields)
+      : EditorState.create({ doc: content, selection, extensions: editorExtensions });
+    view = new EditorView({ parent: host, scrollTo: position?.scroll, state });
 
     if (isLatex) {
       loadLatexLanguage()
@@ -193,7 +196,10 @@
 
   onDestroy(() => {
     unsubscribePreferences?.();
-    if (view) rememberPosition(positionKey, view);
+    if (view) {
+      rememberPosition(positionKey, view);
+      rememberHistory(positionKey, view.state);
+    }
     onready?.(null);
     bridge.stop();
     view?.destroy();
@@ -219,12 +225,10 @@
         const unchanged = current.state.doc.toString() === sharedText;
         current.dispatch({
           changes: unchanged ? undefined : { from: 0, to: current.state.doc.length, insert: sharedText },
-          effects: collabSlot.reconfigure([
-            yCollab(next.text, next.awareness),
-          ]),
+          effects: [historySlot.reconfigure([]), collabSlot.reconfigure(yCollab(next.text, next.awareness))],
         });
       } else {
-        current.dispatch({ effects: collabSlot.reconfigure([]) });
+        current.dispatch({ effects: [collabSlot.reconfigure([]), historySlot.reconfigure(history())] });
       }
       boundCollab = next;
     });

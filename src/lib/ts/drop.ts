@@ -65,7 +65,7 @@ export function dropMessage(destination: DropDestination, paths: string[]): stri
 }
 
 async function dropIntoProject(projectPath: string, folder: string | null, paths: string[]) {
-  const imported = await api.importIntoFolder(
+  const imported = await api.importDropped(
     folder ? `${projectPath}/${folder}` : projectPath,
     paths,
   );

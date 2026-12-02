@@ -1,6 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import { openSearchPanel } from "@codemirror/search";
 import { insertText, wrapSelection } from "#lib/ts/editor-actions";
+import { typstFigure } from "./captions";
 
 export function insertBlock(view: EditorView, block: string) {
   const selection = view.state.selection.main;
@@ -38,7 +39,7 @@ export function insertQuote(view: EditorView) {
   wrapSelection(view, "#quote(block: true)[", "]", "Quote");
 }
 
-export function buildTable(rowCount: number, columnCount: number, withHeader: boolean) {
+export function buildTable(rowCount: number, columnCount: number, withHeader: boolean, caption?: string) {
   const row = (label: string, rowNumber: number) =>
     "  " + Array.from({ length: columnCount }, (_, column) => `[${label} ${rowNumber}.${column + 1}]`).join(", ") + ",";
   const lines = [`#table(`, `  columns: ${columnCount},`];
@@ -49,7 +50,8 @@ export function buildTable(rowCount: number, columnCount: number, withHeader: bo
     lines.push(row("Cell", rowNumber));
   }
   lines.push(")");
-  return lines.join('\n');
+  const table = lines.join('\n');
+  return caption ? typstFigure(table, caption) : table;
 }
 
 export function openFind(view: EditorView) {

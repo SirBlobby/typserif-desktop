@@ -50,6 +50,15 @@ class EditorTabs {
     return this.paths[Math.min(position, this.paths.length - 1)] ?? null;
   }
 
+  reorder(draggedPath: string, targetPath: string) {
+    const targetPosition = this.paths.indexOf(targetPath);
+    if (targetPosition < 0 || !this.paths.includes(draggedPath)) return;
+    const reordered = this.paths.filter((tab) => tab !== draggedPath);
+    reordered.splice(targetPosition, 0, draggedPath);
+    this.paths = reordered;
+    this.save();
+  }
+
   rename(renamed: (path: string) => string | null) {
     this.paths = this.paths.map((tab) => renamed(tab) ?? tab);
     this.active = renamed(this.active) ?? this.active;

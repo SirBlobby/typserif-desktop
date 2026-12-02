@@ -11,6 +11,7 @@
   import SuggestionHighlights from "./SuggestionHighlights.svelte";
   import SuggestionComposer from "./SuggestionComposer.svelte";
   import HistoryModal from "./HistoryModal.svelte";
+  import ProjectHistoryModal from "./ProjectHistoryModal.svelte";
 
   let { view, title }: { view: EditorView | null; title: string } = $props();
 
@@ -69,7 +70,9 @@
     <CommentHighlights />
     <SuggestionHighlights />
     <SuggestionComposer scope={$reviewSessionStore.scope} />
-    {#if $historyOpenStore}
+    {#if $historyOpenStore && $reviewSessionStore.scope.kind === "project"}
+      <ProjectHistoryModal {title} onClose={() => historyOpenStore.set(false)} />
+    {:else if $historyOpenStore}
       <HistoryModal {title} onClose={() => historyOpenStore.set(false)} />
     {/if}
   {/key}

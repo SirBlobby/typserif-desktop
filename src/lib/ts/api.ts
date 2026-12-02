@@ -65,6 +65,26 @@ export interface Caret extends PagePoint {
   height: number;
 }
 
+export interface SelectionBox extends PagePoint {
+  width: number;
+  height: number;
+}
+
+export interface MarkRequest {
+  id: string;
+  from: number;
+  to: number;
+  caret?: number;
+}
+
+export interface MarkPosition {
+  id: string;
+  caret: Caret | null;
+  boxes: SelectionBox[];
+}
+
+export type ClickSearch = "nearest" | "above" | "below";
+
 export type ClickTarget = { kind: "source"; path: string; offset: number; editable: boolean } | ({ kind: "page" } & PagePoint);
 
 export interface Account {
@@ -183,6 +203,16 @@ export const searchEntries = (folder: string) =>
 export const searchText = (folder: string, query: string) =>
   invoke<TextMatch[]>("search_text", { folder, query });
 
+export interface FileMatch {
+  file: string;
+  line: string;
+  line_number: number;
+  offset: number;
+}
+
+export const findInFiles = (path: string, query: string) =>
+  invoke<FileMatch[]>("find_in_files", { path, query });
+
 export const moveEntry = (path: string, destination: string) =>
   invoke<string>("move_entry", { path, destination });
 
@@ -222,8 +252,11 @@ export const liveCursor = (seq: number, file: string, offset: number) =>
 export const liveCaret = (seq: number, file: string, offset: number) =>
   invoke<Caret | null>("live_caret", { seq, file, offset });
 
-export const liveClick = (seq: number, point: PagePoint) =>
-  invoke<ClickTarget | null>("live_click", { seq, page: point.page, x: point.x, y: point.y });
+export const liveClick = (seq: number, point: PagePoint, search?: ClickSearch) =>
+  invoke<ClickTarget | null>("live_click", { seq, page: point.page, x: point.x, y: point.y, search: search ?? null });
+
+export const liveMarks = (seq: number, file: string, marks: MarkRequest[]) =>
+  invoke<MarkPosition[]>("live_marks", { seq, file, marks });
 
 export const exportTarget = (
   path: string,
@@ -312,6 +345,60 @@ export const deleteAsset = (name: string) =>
 
 export const importIntoTarget = (path: string, sources: string[]) =>
   invoke<string[]>("import_into_target", { path, sources });
+
+export interface CloudStars {
+  documents: { id: string; title: string }[];
+  projects: { id: string; name: string }[];
+}
+
+export interface TrashEntry {
+  id: string;
+  kind: string;
+  name: string;
+  original_folder_name: string | null;
+  deleted_at: string;
+  deleted_by_name: string | null;
+  expires_at: string | null;
+}
+
+export interface TrashListing {
+  retention_days: number;
+  items: TrashEntry[];
+}
+
+export interface CloudTextMatch {
+  id: string;
+  title: string;
+  shared: boolean;
+  match_count: number;
+  snippet: string;
+}
+
+export interface CloudStorage {
+  total_size_bytes: number;
+  quota_bytes: number;
+}
+
+export const cloudSearchText = (query: string, sharedOnly: boolean) =>
+  invoke<CloudTextMatch[]>("cloud_search_text", { query, sharedOnly });
+
+export const cloudStorage = () => invoke<CloudStorage>("cloud_storage");
+
+export const cloudStars = () => invoke<CloudStars>("cloud_stars");
+
+export const cloudSetStar = (kind: string, id: string, starred: boolean) =>
+  invoke<void>("cloud_set_star", { kind, id, starred });
+
+export const cloudTrash = () => invoke<TrashListing>("cloud_trash");
+
+export const cloudRestoreTrashEntry = (id: string) => invoke<void>("cloud_restore_trash_entry", { id });
+
+export const cloudDeleteTrashEntry = (id: string) => invoke<void>("cloud_delete_trash_entry", { id });
+
+export const cloudEmptyTrash = () => invoke<{ deleted: number }>("cloud_empty_trash");
+
+export const importDropped = (parent: string, sources: string[]) =>
+  invoke<string[]>("import_dropped", { parent, sources });
 
 export const importIntoFolder = (parent: string, sources: string[]) =>
   invoke<string[]>("import_into_folder", { parent, sources });

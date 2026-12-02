@@ -6,6 +6,7 @@ use typst::World;
 use typst_ide::Jump;
 use typst_layout::PagedDocument;
 
+use crate::page_text::{nearest_text_point, ClickSearch};
 use crate::preview_caret::is_editable_markup;
 use crate::world::{project_file_id, project_path, ProjectWorld};
 
@@ -67,4 +68,26 @@ pub fn click_target(world: &ProjectWorld, document: &PagedDocument, page: usize,
         Jump::Position(target) => page_point(document, &target).map(ClickTarget::Page),
         Jump::Url(_) => None,
     }
+}
+
+pub fn click_target_near(world: &ProjectWorld, document: &PagedDocument, page: usize, x: f64, y: f64, search: ClickSearch) -> Option<ClickTarget> {
+    if search == ClickSearch::Nearest {
+        if let Some(target) = click_target(world, document, page, x, y) {
+            return Some(target);
+        }
+    }
+    let target_on = |page: usize, x: f64, y: f64| {
+        let frame = &document.pages().get(page.checked_sub(1)?)?.frame;
+        let size = frame.size();
+        if size.x <= Abs::zero() || size.y <= Abs::zero() {
+            return None;
+        }
+        let point = nearest_text_point(frame, Point::new(size.x * x, size.y * y), search)?;
+        click_target(world, document, page, point.x / size.x, point.y / size.y)
+    };
+    target_on(page, x, y).or_else(|| match search {
+        ClickSearch::Nearest => None,
+        ClickSearch::Above => target_on(page.checked_sub(1)?, x, 2.0),
+        ClickSearch::Below => target_on(page.checked_add(1)?, x, -1.0),
+    })
 }

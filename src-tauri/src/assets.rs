@@ -112,7 +112,7 @@ pub fn font_families(files: &HashMap<String, Vec<u8>>) -> Vec<String> {
     families.into_iter().collect()
 }
 
-fn unique_destination(dir: &Path, name: &str) -> PathBuf {
+pub fn unique_destination(dir: &Path, name: &str) -> PathBuf {
     let candidate = dir.join(name);
     if !candidate.exists() {
         return candidate;

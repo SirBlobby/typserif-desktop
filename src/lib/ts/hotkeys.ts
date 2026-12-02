@@ -26,6 +26,9 @@ export interface HotkeyDef {
 
 export const HOTKEY_DEFS: HotkeyDef[] = [
   { id: "search", group: "Files", label: "Search", defaultKeys: "command+f,ctrl+f" },
+  { id: "goToFile", group: "Files", label: "Go to file or command", defaultKeys: "command+p,ctrl+p" },
+  { id: "findInFiles", group: "Files", label: "Find in Files", defaultKeys: "command+shift+f,ctrl+shift+f" },
+  { id: "showShortcuts", group: "Files", label: "Show keyboard shortcuts", defaultKeys: "f1" },
   { id: "save", group: "Editor", label: "Save and compile", defaultKeys: "command+s,ctrl+s" },
   { id: "undo", group: "Editor", label: "Undo", defaultKeys: "command+z,ctrl+z" },
   {

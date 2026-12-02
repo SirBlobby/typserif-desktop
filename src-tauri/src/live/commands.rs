@@ -5,6 +5,8 @@ use tauri::{AppHandle, State};
 
 use super::messages::{LiveMessage, LiveRequest};
 use super::session::{Compiled, Session};
+use crate::page_marks::{self, MarkPosition, MarkRequest};
+use crate::page_text::ClickSearch;
 use crate::preview_caret::{self, Caret};
 use crate::preview_sync::{self, ClickTarget, PagePoint};
 
@@ -56,7 +58,18 @@ pub fn live_caret(state: State<'_, LiveState>, seq: u64, file: String, offset: u
 }
 
 #[tauri::command(async)]
-pub fn live_click(state: State<'_, LiveState>, seq: u64, page: usize, x: f64, y: f64) -> Option<ClickTarget> {
+pub fn live_click(state: State<'_, LiveState>, seq: u64, page: usize, x: f64, y: f64, search: Option<ClickSearch>) -> Option<ClickTarget> {
     let compiled = state.compiled(seq)?;
-    preview_sync::click_target(&compiled.world, &compiled.document, page, x, y)
+    match search {
+        Some(search) => preview_sync::click_target_near(&compiled.world, &compiled.document, page, x, y, search),
+        None => preview_sync::click_target(&compiled.world, &compiled.document, page, x, y),
+    }
+}
+
+#[tauri::command(async)]
+pub fn live_marks(state: State<'_, LiveState>, seq: u64, file: String, marks: Vec<MarkRequest>) -> Vec<MarkPosition> {
+    state
+        .compiled(seq)
+        .map(|compiled| page_marks::mark_positions(&compiled.world, &compiled.document, &file, marks))
+        .unwrap_or_default()
 }

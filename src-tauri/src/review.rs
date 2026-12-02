@@ -5,7 +5,9 @@ use std::io::Read;
 const REQUEST_TIMEOUT_SECS: u64 = 30;
 const ALLOWED_PREFIXES: [&str; 5] = ["/documents/", "/comments/", "/suggestions/", "/project-comments/", "/project-suggestions/"];
 const PROJECT_PREFIX: &str = "/projects/";
-const PROJECT_REVIEW_ENDINGS: [&str; 2] = ["/comments", "/suggestions"];
+const PROJECT_REVIEW_ENDINGS: [&str; 3] = ["/comments", "/suggestions", "/versions"];
+const PROJECT_VERSIONS_PART: &str = "/versions/";
+const PROJECT_CURRENT_FILES_ENDING: &str = "/current-files";
 const PROJECT_MANIFEST_ENDING: &str = "/manifest";
 const ALLOWED_METHODS: [&str; 5] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const MAX_AVATAR_BYTES: u64 = 4 * 1024 * 1024;
@@ -36,7 +38,9 @@ fn is_project_review_path(method: &str, path: &str) -> bool {
     }
     let is_review = PROJECT_REVIEW_ENDINGS.iter().any(|ending| path.ends_with(ending));
     let is_manifest = method == "GET" && path.ends_with(PROJECT_MANIFEST_ENDING);
-    is_review || is_manifest
+    let is_version = path.contains(PROJECT_VERSIONS_PART);
+    let is_current_files = method == "GET" && path.ends_with(PROJECT_CURRENT_FILES_ENDING);
+    is_review || is_manifest || is_version || is_current_files
 }
 
 fn check_request(method: &str, path: &str) -> Result<(), String> {

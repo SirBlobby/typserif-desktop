@@ -11,7 +11,7 @@
 
   const scope = $derived<SearchScope>(app.scope === "cloud" ? "cloud" : "local");
   const suggestions = $derived(focused ? searchSuggestions(driveSearch.text, scope) : []);
-  const place = $derived(scope === "cloud" ? "this cloud folder" : app.currentDir ? "this folder" : "your workspace");
+  const place = $derived(scope === "cloud" ? (app.cloudFolder === "shared" ? "items shared with you" : "your whole cloud drive") : app.currentDir ? "this folder" : "your workspace");
 
   $effect(() => {
     app.scope;

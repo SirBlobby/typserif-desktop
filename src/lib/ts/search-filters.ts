@@ -99,7 +99,7 @@ const searchFilters: SearchFilter[] = [
     key: TEXT_FILTER,
     icon: "ph:text-align-left",
     description: "Text inside documents, then press Enter",
-    scopes: ["local"],
+    scopes: BOTH_SCOPES,
     allowsSpaces: true,
     matches: () => true,
   },

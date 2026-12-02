@@ -30,12 +30,15 @@
   import { driveSearch } from "#lib/ts/drive-search.svelte";
   import type { CreateOption } from "#lib/ts/menu-actions";
   import { teamIcon } from "#lib/ts/team-icons";
+  import { cloudSearch } from "#lib/ts/cloud-search.svelte";
+  import { cloudStars } from "#lib/ts/cloud-stars.svelte";
   import { activeCloudSpace, canChangeActiveSpace } from "#lib/ts/cloud-spaces";
   import { readStoredPreference, writeStoredPreference } from "#lib/ts/view-filters";
   import ActionMenu from "../drive/ActionMenu.svelte";
   import DriveHeader from "../drive/DriveHeader.svelte";
   import EmptyState from "../drive/EmptyState.svelte";
   import FilterBar from "../drive/FilterBar.svelte";
+  import CloudTextMatches from "../search/CloudTextMatches.svelte";
   import CloudListView from "./CloudListView.svelte";
   import CloudRowCard from "./CloudRowCard.svelte";
   import SectionTitle from "../drive/SectionTitle.svelte";
@@ -111,6 +114,8 @@
     openFile: (fileId, name) => onopenfile(fileId, name),
     renameFile: (file) => onrenamefile(file),
     deleteFile: (fileId) => ondeletefile(fileId),
+    isStarred: (kind, id) => cloudStars.has(kind, id),
+    toggleStar: (kind, id) => cloudStars.toggle(kind, id),
   };
 
   const inShared = $derived(app.cloudFolder === "shared");
@@ -134,11 +139,37 @@
     { label: "Folder", description: "Organize your files", icon: "mdi:folder-plus", color: "text-yellow-500", run: () => onnewcloudfolder() },
   ];
 
+  const searchingDrive = $derived(driveSearch.active && driveSearch.documentText === null && !inShared && app.account !== null);
+  const shown = $derived(
+    (searchingDrive ? cloudSearch.index : null) ?? {
+      folders: app.cloudFolders,
+      projects: app.cloudProjects,
+      documents: app.cloudDocuments,
+      files: app.cloudFiles,
+    },
+  );
+
+  $effect(() => {
+    void app.cloudSpace;
+    void app.cloudFolders;
+    void app.cloudDocuments;
+    void app.cloudFiles;
+    if (!searchingDrive) return;
+    untrack(() => cloudSearch.load());
+    return () => cloudSearch.clear();
+  });
+
+  async function openTextMatch(documentId: string, name: string) {
+    const linked = linkedDocument(documentId);
+    if (linked) await openTarget(linked.path);
+    else ondownloaddocument(documentId, name);
+  }
+
   const allEntries = $derived([
-    ...app.cloudFolders.map((folder) => folderEntry(folder, handlers)),
-    ...app.cloudProjects.map((project) => projectEntry(project, linkedProject(project.id), handlers)),
-    ...app.cloudDocuments.map((document) => documentEntry(document, linkedDocument(document.id), handlers)),
-    ...app.cloudFiles.map((file) => fileEntry(file, handlers)),
+    ...shown.folders.map((folder) => folderEntry(folder, handlers)),
+    ...shown.projects.map((project) => projectEntry(project, linkedProject(project.id), handlers)),
+    ...shown.documents.map((document) => documentEntry(document, linkedDocument(document.id), handlers)),
+    ...shown.files.map((file) => fileEntry(file, handlers)),
   ]);
 
   const visibleEntries = $derived(
@@ -162,7 +193,7 @@
     (async () => {
       for (const path of pendingPaths) {
         if (cancelled) return;
-        if (thumbnails[path]) continue;
+        if (untrack(() => thumbnails[path])) continue;
         try {
           const result = await api.thumbnail(path);
           if (!cancelled) thumbnails[path] = result;
@@ -287,7 +318,13 @@
       </div>
     {/if}
 
-    {#if allEntries.length === 0 && app.cloudLoading}
+    {#if searchingDrive && cloudSearch.incomplete}
+      <p class="mb-4 text-xs text-[var(--color-ink-muted)]">Some folders could not be read, so results may be missing.</p>
+    {/if}
+
+    {#if driveSearch.documentText !== null}
+      <CloudTextMatches query={driveSearch.documentText} sharedOnly={inShared} onopen={openTextMatch} />
+    {:else if visibleEntries.length === 0 && (app.cloudLoading || (searchingDrive && cloudSearch.loading))}
       <div class="flex min-h-[45vh] items-center justify-center text-[var(--color-ink-muted)]">
         <Icon icon="ph:circle-notch" class="animate-spin text-2xl" />
       </div>

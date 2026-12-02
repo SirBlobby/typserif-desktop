@@ -8,7 +8,7 @@ import { activeSuggestionStore } from "./suggestions";
 import { commentMarks } from "./comment-marks";
 import { suggestionMarks } from "./suggestion-marks";
 
-function openThread(commentId: string) {
+export function openThread(commentId: string) {
   activeThreadStore.set(commentId);
   reviewPanelOpenStore.set(true);
 }

@@ -8,9 +8,10 @@
   let hoveredRows = $state(3);
   let hoveredColumns = $state(3);
   let withHeader = $state(true);
+  let caption = $state("");
 
   function insert(rowCount: number, columnCount: number) {
-    onInsert(buildTable(rowCount, columnCount, withHeader));
+    onInsert(buildTable(rowCount, columnCount, withHeader, caption.trim() || undefined));
   }
 </script>
 
@@ -35,5 +36,6 @@
       <input type="checkbox" bind:checked={withHeader} class="rounded border-[var(--color-line)]" />
       Add a header row
     </label>
+    <input bind:value={caption} placeholder="Caption (optional)" aria-label="Caption" class="field" />
   </div>
 </Modal>

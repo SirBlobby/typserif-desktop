@@ -6,9 +6,39 @@
     active: string | null;
     onselect: (path: string) => void;
     onclose: (path: string) => void;
+    onreorder: (draggedPath: string, targetPath: string) => void;
   }
 
-  let { tabs, active, onselect, onclose }: Props = $props();
+  let { tabs, active, onselect, onclose, onreorder }: Props = $props();
+
+  const TAB_DRAG_TYPE = "application/x-typserif-tab";
+
+  let draggedPath = $state<string | null>(null);
+  let dragOverPath = $state<string | null>(null);
+
+  function startDrag(event: DragEvent, path: string) {
+    if (!event.dataTransfer) return;
+    draggedPath = path;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData(TAB_DRAG_TYPE, path);
+  }
+
+  function dragOver(event: DragEvent, path: string) {
+    if (!draggedPath || draggedPath === path) return;
+    event.preventDefault();
+    dragOverPath = path;
+  }
+
+  function drop(event: DragEvent, path: string) {
+    event.preventDefault();
+    if (draggedPath && draggedPath !== path) onreorder(draggedPath, path);
+    endDrag();
+  }
+
+  function endDrag() {
+    draggedPath = null;
+    dragOverPath = null;
+  }
 
   function fileName(path: string) {
     return path.split("/").pop() ?? path;
@@ -27,7 +57,13 @@
       <div
         class="group flex shrink-0 items-center border-r border-[var(--color-line)] text-xs {path === active
           ? 'bg-[var(--color-editor)] text-[var(--color-ink)]'
-          : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}"
+          : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'} {path === draggedPath ? 'opacity-40' : ''} {path === dragOverPath ? 'border-l-2 border-l-[var(--color-accent)]' : ''}"
+        draggable="true"
+        ondragstart={(event) => startDrag(event, path)}
+        ondragover={(event) => dragOver(event, path)}
+        ondragleave={() => dragOverPath === path && (dragOverPath = null)}
+        ondrop={(event) => drop(event, path)}
+        ondragend={endDrag}
         role="presentation"
         onauxclick={(event) => closeOnMiddleClick(event, path)}
       >

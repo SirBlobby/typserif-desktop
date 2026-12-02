@@ -1,7 +1,10 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { untrack } from "svelte";
-  import type { Caret, CompileResult, Diagnostic, PagePoint } from "#lib/ts/api";
+  import type { Caret, CompileResult, Diagnostic, PagePoint, SelectionBox } from "#lib/ts/api";
+  import PageMarkOverlay from "#lib/components/editor/PageMarkOverlay.svelte";
+  import type { PageMark } from "#lib/ts/preview/page-marks.svelte";
+  import type { PageGesture } from "#lib/ts/preview/preview-typing.svelte";
   import ErrorBar from "#lib/components/ErrorBar.svelte";
   import { trackVisible } from "#lib/ts/preview/viewport";
   import { PreviewPageCache } from "#lib/ts/preview-pages";
@@ -14,11 +17,15 @@
     compiling: boolean;
     jumpTo?: JumpTarget | null;
     caret?: Caret | null;
-    onpageclick?: (point: PagePoint) => void;
+    selection?: SelectionBox[];
+    marks?: PageMark[];
+    onpageclick?: (point: PagePoint, gesture: PageGesture) => void;
+    onpagedrag?: (start: PagePoint, end: PagePoint) => void;
+    oncommentclick?: (threadId: string) => void;
     onopenerror?: (error: Diagnostic) => void;
   }
 
-  let { compiled, diagnostics, compiling, jumpTo = null, caret = null, onpageclick, onopenerror }: Props = $props();
+  let { compiled, diagnostics, compiling, jumpTo = null, caret = null, selection = [], marks = [], onpageclick, onpagedrag, oncommentclick, onopenerror }: Props = $props();
 
   const MARKER_DURATION_MS = 900;
   const pageCache = new PreviewPageCache();
@@ -50,13 +57,64 @@
     markerTimer = setTimeout(() => (marker = null), MARKER_DURATION_MS);
   }
 
-  function pageClick(event: MouseEvent, page: number) {
+  const DRAG_DISTANCE = 4;
+  let dragStart: { point: PagePoint; clientX: number; clientY: number } | null = null;
+  let dragged = false;
+  let caretElement = $state<HTMLElement | null>(null);
+  let caretPosition = $derived(caret ? `${caret.page}:${caret.x}:${caret.y}` : "");
+
+  $effect(() => {
+    if (caretPosition) caretElement?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+
+  function pointOnPage(event: MouseEvent, element: Element): PagePoint {
+    const rect = element.getBoundingClientRect();
+    return {
+      page: Number((element as HTMLElement).dataset.page),
+      x: (event.clientX - rect.left) / rect.width,
+      y: (event.clientY - rect.top) / rect.height
+    };
+  }
+
+  function startDrag(event: MouseEvent) {
+    dragged = false;
+    if (!onpagedrag || event.button !== 0 || (event.target as Element).closest("a")) return;
+    event.preventDefault();
+    dragStart = { point: pointOnPage(event, event.currentTarget as Element), clientX: event.clientX, clientY: event.clientY };
+  }
+
+  function drag(event: MouseEvent) {
+    if (!dragStart || !onpagedrag) return;
+    if (!dragged && Math.hypot(event.clientX - dragStart.clientX, event.clientY - dragStart.clientY) < DRAG_DISTANCE) return;
+    const pageElement = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-page]");
+    if (!pageElement || !viewport.contains(pageElement)) return;
+    dragged = true;
+    onpagedrag(dragStart.point, pointOnPage(event, pageElement));
+  }
+
+  function commentAt(point: PagePoint): string | null {
+    for (const mark of marks) {
+      if (mark.kind !== "comment") continue;
+      const isInside = mark.boxes.some(
+        (box) => box.page === point.page && point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height
+      );
+      if (isInside) return mark.threadId;
+    }
+    return null;
+  }
+
+  function pageClick(event: MouseEvent) {
+    if (dragged) return;
     if (!onpageclick || !window.getSelection()?.isCollapsed) return;
     if ((event.target as Element).closest("a")) return;
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    onpageclick({ page, x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height });
+    const point = pointOnPage(event, event.currentTarget as Element);
+    const threadId = event.detail === 1 && !event.shiftKey ? commentAt(point) : null;
+    if (threadId) oncommentclick?.(threadId);
+    onpageclick(point, { extend: event.shiftKey, clicks: event.detail });
   }
 </script>
+
+<svelte:window onmousemove={drag} onmouseup={() => (dragStart = null)} />
 
 <div class="flex h-full flex-col bg-[var(--color-canvas)]">
   <div
@@ -96,7 +154,7 @@
     </button>
   </div>
 
-  <div bind:this={viewport} class="scroll-thin flex-1 overflow-auto px-8 py-6">
+  <div bind:this={viewport} data-preview-viewport class="scroll-thin flex-1 overflow-auto px-8 py-6">
     {#if pages.length > 0}
       <div
         class="mx-auto flex flex-col items-center gap-6"
@@ -107,14 +165,26 @@
           <div
             data-page={index + 1}
             use:trackVisible={index + 1}
-            onclick={(event) => pageClick(event, index + 1)}
+            onmousedown={startDrag}
+            onclick={pageClick}
             class="preview-page relative w-full overflow-hidden rounded-sm bg-white shadow-lg ring-1 ring-black/5"
             class:sized={page.size !== null}
+            class:cursor-text={onpagedrag !== undefined}
             style={page.size ? `aspect-ratio: ${page.size.width} / ${page.size.height};` : page.svg ? "" : "aspect-ratio: 210 / 297;"}
           >
             {@html page.svg}
+            <PageMarkOverlay {marks} page={index + 1} />
+            {#each selection as box}
+              {#if box.page === index + 1}
+                <span
+                  class="typing-selection"
+                  style="left: {box.x * 100}%; top: {box.y * 100}%; width: {box.width * 100}%; height: {box.height * 100}%;"
+                ></span>
+              {/if}
+            {/each}
             {#if caret?.page === index + 1}
               <span
+                bind:this={caretElement}
                 class="typing-caret"
                 class:warning={errors.length > 0}
                 style="left: {caret.x * 100}%; top: {caret.y * 100}%; height: {caret.height * 100}%;"
@@ -148,7 +218,14 @@
     content-visibility: auto;
   }
 
+  .typing-selection {
+    position: absolute;
+    background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    pointer-events: none;
+  }
+
   .typing-caret {
+    scroll-margin: 4rem;
     position: absolute;
     width: 2px;
     margin-left: -1px;

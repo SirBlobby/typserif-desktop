@@ -3,6 +3,7 @@
   import Icon from "@iconify/svelte";
   import Modal from "#lib/components/Modal.svelte";
   import { focusOnMount } from "#lib/ts/focus-on-mount";
+  import { typstFigure } from "#lib/ts/editor/captions";
   import * as api from "#lib/ts/api";
   import type { Resource } from "#lib/ts/api";
 
@@ -18,6 +19,7 @@
   let loadError = $state("");
   let searchQuery = $state("");
   let width = $state("100%");
+  let caption = $state("");
 
   let visibleImages = $derived(
     images.filter((image) => image.reference.toLowerCase().includes(searchQuery.trim().toLowerCase())),
@@ -25,7 +27,8 @@
 
   function insert(image: Resource) {
     const widthArgument = width.trim() ? `, width: ${width.trim()}` : "";
-    onInsert(`#image("${image.reference}"${widthArgument})`);
+    const code = `#image("${image.reference}"${widthArgument})`;
+    onInsert(caption.trim() ? typstFigure(code, caption.trim()) : code);
   }
 
   async function loadPreviews() {
@@ -73,6 +76,7 @@
         />
       </label>
     </div>
+    <input bind:value={caption} placeholder="Caption (optional)" aria-label="Caption" class="field" />
 
     {#if loading}
       <p class="flex items-center gap-2 text-sm text-[var(--color-ink-muted)]"><Icon icon="ph:circle-notch" class="animate-spin" /> Loading images...</p>

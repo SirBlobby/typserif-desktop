@@ -11,6 +11,7 @@
 
   import FileViewer from "#lib/components/FileViewer.svelte";
   import CloudView from "#lib/components/cloud/CloudView.svelte";
+  import TrashView from "#lib/components/cloud/TrashView.svelte";
   import FileTree from "#lib/components/FileTree.svelte";
   import NewFileModal from "#lib/components/NewFileModal.svelte";
   import BrowserSidebar from "#lib/components/BrowserSidebar.svelte";
@@ -45,9 +46,10 @@
   import PresentationMode from "#lib/components/PresentationMode.svelte";
   import type { PresentationLayout } from "#lib/ts/presentation-sync";
   import { cursorClickSync, revealOffset } from "#lib/ts/editor-preview-sync";
-  import { caretFollower, CODE_TEXT_MESSAGE, hiddenSourceClass, PreviewTyping, sourcePopupClass } from "#lib/ts/preview/preview-typing.svelte";
+  import { caretFollower, CODE_TEXT_MESSAGE, PreviewTyping, type PageGesture } from "#lib/ts/preview/preview-typing.svelte";
+  import { hiddenSourceClass, sourcePopupClass } from "#lib/ts/preview/hidden-source";
   import SourcePopupHeader from "#lib/components/editor/SourcePopupHeader.svelte";
-  import { previewPointForCursor, sourceForPreviewClick } from "#lib/ts/preview-sync.svelte";
+  import { previewPointForCursor, isPreviewCurrent, sourceForPreviewClick } from "#lib/ts/preview-sync.svelte";
   import PageSettingsModal from "#lib/components/PageSettingsModal.svelte";
   import CitationsModal from "#lib/components/citations/CitationsModal.svelte";
   import EditorContextMenu from "#lib/components/editor/EditorContextMenu.svelte";
@@ -56,7 +58,19 @@
   import PlainFileBar from "#lib/components/editor/PlainFileBar.svelte";
   import SlashCommandPalette from "#lib/components/editor/SlashCommandPalette.svelte";
   import { buildPageActions, registerPageActions } from "#lib/ts/editor/slash/page-actions";
-  import { editorFileKind, fileKindLabel } from "#lib/ts/editor/file-kind";
+  import { commentMarkerFor, editorFileKind, fileKindLabel } from "#lib/ts/editor/file-kind";
+  import FileSwitcher from "#lib/components/palette/FileSwitcher.svelte";
+  import FindInFiles from "#lib/components/palette/FindInFiles.svelte";
+  import ShortcutsPanel from "#lib/components/ShortcutsPanel.svelte";
+  import { PageMarks } from "#lib/ts/preview/page-marks.svelte";
+  import { previewTypingKeys } from "#lib/ts/preview/typing-keys";
+  import { startsImageCall } from "#lib/ts/editor/image-edit";
+  import { startCommentOnSelection } from "#lib/ts/review/comments";
+  import { reviewSessionStore } from "#lib/ts/review/session";
+  import PageMarkTracker from "#lib/components/editor/PageMarkTracker.svelte";
+  import PageObjectBar from "#lib/components/editor/PageObjectBar.svelte";
+  import SelectionFormatBar from "#lib/components/editor/SelectionFormatBar.svelte";
+  import OutlinePanel from "#lib/components/editor/OutlinePanel.svelte";
   import EditorTabBar from "#lib/components/editor/EditorTabBar.svelte";
   import { editorTabs } from "#lib/ts/editor/tabs.svelte";
   import { editorSettingsStore } from "#lib/ts/editor/settings";
@@ -66,7 +80,7 @@
   import ReviewLayer from "#lib/components/review/ReviewLayer.svelte";
   import ReviewBar from "#lib/components/review/ReviewBar.svelte";
   import ReviewPanel from "#lib/components/review/ReviewPanel.svelte";
-  import { reviewExtensions } from "#lib/ts/review/extensions";
+  import { openThread, reviewExtensions } from "#lib/ts/review/extensions";
 
   import type { EditorView } from "@codemirror/view";
   import { insertText, redoEdit, undoEdit } from "#lib/ts/editor-actions";
@@ -133,7 +147,10 @@
     | { kind: "rename-file"; path: string }
     | { kind: "delete-file"; paths: string[] }
     | { kind: "login" }
-    | { kind: "settings"; section?: "citations" }
+    | { kind: "settings"; section?: "citations" | "hotkeys" }
+    | { kind: "go-to-file" }
+    | { kind: "find-in-files" }
+    | { kind: "shortcuts" }
     | { kind: "citations" }
     | { kind: "assets" }
     | { kind: "page-settings" }
@@ -150,7 +167,11 @@
   );
   const fileKind = $derived(editorFileKind(app.activePath ?? ""));
   const codeVisible = $derived(!typingInPreview || typing.popup !== null);
-  const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
+  const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret), previewTypingKeys((view, direction, extend) => typing.moveVertically(view, direction, extend))];
+  const pageMarks = new PageMarks();
+  const commentOnSelection = $derived(
+    $reviewSessionStore && $reviewSessionStore.role !== "viewer" ? () => startCommentOnSelection(editorView, $reviewSessionStore?.text ?? null) : null,
+  );
   let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
   let pendingSelection = $state<{ path: string; offset: number } | null>(null);
   let presentationLayout = $state<PresentationLayout | null>(null);
@@ -183,13 +204,18 @@
     if (point) jumpPreviewTo(point);
   }
 
-  async function syncCursorToPreview(point: PagePoint) {
-    const target = await sourceForPreviewClick(point);
+  async function syncCursorToPreview(point: PagePoint, gesture?: PageGesture) {
+    typing.imageSelected = false;
+    const target = await sourceForPreviewClick(point, typingInPreview ? "nearest" : undefined);
+    if (typingInPreview && !target && isPreviewCurrent()) typing.focusEnd();
     if (target?.kind === "page") jumpPreviewTo(target);
     if (target?.kind !== "source" || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
+    if (typingInPreview && gesture && typing.applyGesture(target, gesture)) return;
     pendingSelection = { path: target.path, offset: target.offset };
-    if (typingInPreview && !target.editable) typing.openPopup({ reason: "code", message: CODE_TEXT_MESSAGE });
     if (target.path !== app.activePath) await openFile(target.path, { keepPreview: typingInPreview });
+    if (!typingInPreview || target.editable) return;
+    if (startsImageCall(app.editorContent, target.offset)) typing.imageSelected = true;
+    else typing.openPopup({ reason: "code", message: CODE_TEXT_MESSAGE });
   }
 
   function openProjectLink(path: string) {
@@ -200,6 +226,17 @@
     if (path !== app.activePath) await openFile(path);
     await tick();
     return path === app.activePath ? editorView : null;
+  }
+
+  async function openFindInFiles() {
+    if (!app.target || app.target.standalone) return;
+    if (app.dirty) await saveActiveFile();
+    dialog = { kind: "find-in-files" };
+  }
+
+  async function revealMatch(match: api.FileMatch) {
+    pendingSelection = { path: match.file, offset: match.offset };
+    if (match.file !== app.activePath) await openFile(match.file, { keepPreview: typingInPreview });
   }
 
   async function openError(error: Diagnostic) {
@@ -680,8 +717,8 @@
       .elementFromPoint(x, y)
       ?.closest("[data-tree-path]") as HTMLElement | null;
     if (!element) return null;
-    if (element.dataset.treeDir !== "true") return null;
-    return element.dataset.treePath ?? "";
+    const path = element.dataset.treePath ?? "";
+    return element.dataset.treeDir === "true" ? path : path.slice(0, Math.max(0, path.lastIndexOf("/")));
   }
 
   function showDropOverlay(paths: string[]) {
@@ -726,6 +763,18 @@
       if (app.view !== "files" || !searchBar) return;
       event.preventDefault();
       searchBar.focus();
+    });
+    registerHotkey("goToFile", (event) => {
+      event.preventDefault();
+      if (app.view === "editor" && dialog.kind === "none") dialog = { kind: "go-to-file" };
+    });
+    registerHotkey("findInFiles", (event) => {
+      event.preventDefault();
+      if (app.view === "editor" && dialog.kind === "none") openFindInFiles();
+    });
+    registerHotkey("showShortcuts", (event) => {
+      event.preventDefault();
+      if (dialog.kind === "none") dialog = { kind: "shortcuts" };
     });
     registerHotkey("save", (event) => {
       event.preventDefault();
@@ -962,6 +1011,10 @@
       {/if}
     {/if}
 
+    <button class="icon-btn" onclick={() => (dialog = { kind: "shortcuts" })} aria-label="Keyboard shortcuts" title="Keyboard shortcuts">
+      <Icon icon="ph:keyboard" />
+    </button>
+
     <button
       class="icon-btn"
       onclick={() => (dialog = { kind: "settings" })}
@@ -1041,7 +1094,7 @@
 
   <div class="flex min-h-0 flex-1">
     {#if app.view === "files"}
-      <BrowserSidebar onsettings={() => (dialog = { kind: "settings" })} onsignin={() => (dialog = { kind: "login" })} />
+      <BrowserSidebar oncloneproject={(id, name) => (dialog = { kind: "clone-cloud-project", id, name })} onsettings={() => (dialog = { kind: "settings" })} onsignin={() => (dialog = { kind: "login" })} />
       <div class="min-w-0 flex-1">
         {#if app.scope === "local"}
           <FileViewer
@@ -1064,6 +1117,8 @@
           />
         {:else if app.scope === "packages"}
           <PackagesView />
+        {:else if app.scope === "trash" && app.account}
+          <TrashView />
         {:else if app.scope === "templates"}
           <TemplatesView oncreate={createTemplateEntry} />
         {:else}
@@ -1145,6 +1200,9 @@
             onnewfolder={(parent) => (dialog = { kind: "new-subfolder", parent })}
             onimport={(parent) => importFiles(parent)}
           />
+          {#if app.activePath && /\.(typ|tex|md|markdown)$/i.test(app.activePath)}
+            <OutlinePanel content={app.editorContent} filePath={app.activePath} onjump={(offset) => editorView && revealOffset(editorView, offset)} />
+          {/if}
         </div>
       {/if}
 
@@ -1160,7 +1218,7 @@
             <SourcePopupHeader popup={typing.popup} onclose={() => typing.closePopup()} />
           {/if}
           {#if !typingInPreview && !app.target?.standalone && $editorSettingsStore.multipleTabs}
-            <EditorTabBar tabs={editorTabs.paths} active={app.activePath} onselect={openFile} onclose={closeTab} />
+            <EditorTabBar tabs={editorTabs.paths} active={app.activePath} onselect={openFile} onclose={closeTab} onreorder={(dragged, target) => editorTabs.reorder(dragged, target)} />
           {/if}
           {#if app.activePath && activeFile?.is_text}
             {#if !typingInPreview}
@@ -1253,6 +1311,10 @@
                 compiling={app.compiling}
                 {jumpTo}
                 caret={typingInPreview ? typing.caret : null}
+                selection={typingInPreview ? typing.selection : []}
+                marks={typingInPreview ? pageMarks.shown : []}
+                onpagedrag={typingInPreview ? (start, end) => typing.selectBetween(start, end) : undefined}
+                oncommentclick={openThread}
                 onpageclick={syncCursorToPreview}
                 onopenerror={viewMode === "preview" && !typingInPreview ? undefined : openError}
               />
@@ -1274,11 +1336,33 @@
 
         <EditorContextMenu view={editorView} />
         <SlashCommandPalette view={editorView} />
+        {#if typingInPreview && app.collab}
+          <PageMarkTracker marks={pageMarks} source={{ doc: app.collab.doc, text: app.collab.text, awareness: app.collab.provider.awareness }} />
+        {/if}
+        {#if typingInPreview && !typing.popup}
+          <PageObjectBar {typing} view={editorView} />
+          <SelectionFormatBar selection={typing.selection} view={editorView} oncomment={commentOnSelection} />
+        {/if}
         <ReviewPanel />
       </div>
     {/if}
   </div>
 </div>
+
+{#if dialog.kind === "go-to-file" && app.target}
+  <FileSwitcher
+    files={app.target.files}
+    openTabs={editorTabs.paths}
+    commands={editorView ? { fileKind, context: { commentMarker: commentMarkerFor(fileKind) } } : null}
+    view={editorView}
+    onopen={openFile}
+    onclose={close}
+  />
+{:else if dialog.kind === "find-in-files" && app.target}
+  <FindInFiles targetPath={app.target.path} onreveal={revealMatch} onclose={close} />
+{:else if dialog.kind === "shortcuts"}
+  <ShortcutsPanel onclose={close} oncustomize={() => (dialog = { kind: "settings", section: "hotkeys" })} />
+{/if}
 
 {#if presentationLayout && app.compiled}
   <PresentationMode
@@ -1299,7 +1383,7 @@
 
 {#if dropLabel}
   <div
-    class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[var(--backdrop)] p-8 backdrop-blur-[2px]"
+    class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[var(--backdrop)] p-8"
   >
     <div
       class="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[var(--color-accent)] bg-[var(--color-surface-raised)] px-12 py-9 shadow-2xl"

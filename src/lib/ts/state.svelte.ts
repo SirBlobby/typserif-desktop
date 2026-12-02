@@ -30,7 +30,7 @@ import type {
   TargetInfo,
 } from "./api";
 
-export type Scope = "local" | "cloud" | "packages" | "templates";
+export type Scope = "local" | "cloud" | "packages" | "templates" | "trash";
 export type View = "files" | "editor";
 export type LspStatus = "off" | "starting" | "on" | "unavailable";
 export type ThemePreference = "light" | "dark" | "system";
@@ -283,7 +283,7 @@ function accentSoft(hex: string, dark: boolean): string {
   const [r, g, b] = hexToRgb(hex);
   const [h, s] = rgbToHsl(r, g, b);
   return dark
-    ? hslToHex(h, Math.min(s, 55), 18)
+    ? hslToHex(h, Math.min(s, 55), 22)
     : hslToHex(h, Math.min(s, 70), 92);
 }
 
@@ -407,13 +407,18 @@ export async function bootstrap() {
   }
 }
 
+let lastBrowseRequest = 0;
+
 export async function browseTo(path: string) {
+  const request = ++lastBrowseRequest;
   try {
-    app.entries = await api.browseWorkspace(path);
+    const entries = await api.browseWorkspace(path);
+    if (request !== lastBrowseRequest) return;
+    app.entries = entries;
     app.currentDir = path;
     clearMessages();
   } catch (error) {
-    setError(error);
+    if (request === lastBrowseRequest) setError(error);
   }
 }
 
@@ -638,8 +643,11 @@ export async function closeTarget() {
 
 export async function refreshTarget() {
   if (!app.target) return;
+  const path = app.target.path;
   try {
-    app.target = await api.targetInfo(app.target.path);
+    const target = await api.targetInfo(path);
+    if (app.target?.path !== path) return;
+    app.target = target;
     editorTabs.keepExisting(app.target.files.map((file) => file.path));
   } catch (error) {
     setError(error);
