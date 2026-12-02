@@ -1,0 +1,64 @@
+import DOMPurify from "dompurify";
+import { Marked } from "marked";
+
+export type ImageResolver = (href: string) => string | null;
+
+const EXTERNAL_LINK = /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i;
+const LOCAL_IMAGE = /^(?:blob:|data:image\/)/i;
+const REMOTE_IMAGE_NOTE = "Only images in this project are shown";
+
+const SANITIZER_OPTIONS = {
+  USE_PROFILES: { html: true },
+  FORBID_TAGS: ["style", "form", "input", "button", "picture", "source", "video", "audio", "track"],
+  FORBID_ATTR: ["style", "srcset", "poster", "background"],
+};
+
+let hooksAdded = false;
+
+function addSanitizerHooks() {
+  if (hooksAdded) return;
+  DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+    if (node.tagName === "IMG" && !LOCAL_IMAGE.test(node.getAttribute("src") ?? "")) {
+      node.removeAttribute("src");
+      node.setAttribute("title", REMOTE_IMAGE_NOTE);
+    }
+  });
+  hooksAdded = true;
+}
+
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+export function resolveRelativePath(fromFile: string, href: string): string | null {
+  if (!href || EXTERNAL_LINK.test(href)) return null;
+  const parts = fromFile.split("/").slice(0, -1);
+  for (const segment of decodePath(href.split(/[?#]/)[0]).split("/")) {
+    if (segment === "" || segment === ".") continue;
+    if (segment === "..") {
+      if (parts.length === 0) return null;
+      parts.pop();
+    } else {
+      parts.push(segment);
+    }
+  }
+  return parts.join("/");
+}
+
+export function renderMarkdown(source: string, resolveImage: ImageResolver): string {
+  addSanitizerHooks();
+  const parser = new Marked({
+    gfm: true,
+    async: false,
+    walkTokens(token) {
+      if (token.type !== "image") return;
+      const resolved = resolveImage(token.href);
+      if (resolved) token.href = resolved;
+    },
+  });
+  return DOMPurify.sanitize(parser.parse(source, { async: false }), SANITIZER_OPTIONS);
+}

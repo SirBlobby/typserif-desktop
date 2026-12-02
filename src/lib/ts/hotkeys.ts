@@ -160,3 +160,13 @@ export function comboFromEvent(event: KeyboardEvent): string | null {
 
   return parts.join("+");
 }
+
+export function hotkeyText(id: string): string {
+  const combos = keysFor(id).split(",").filter(Boolean);
+  const isMac = navigator.platform.startsWith("Mac");
+  const combo = combos.find((keys) => keys.startsWith("command") === isMac) ?? combos[0] ?? "";
+  return combo
+    .split("+")
+    .map((key) => (key === "command" ? "Cmd" : key.charAt(0).toUpperCase() + key.slice(1)))
+    .join("+");
+}

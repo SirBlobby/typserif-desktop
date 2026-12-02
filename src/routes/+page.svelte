@@ -50,6 +50,13 @@
   import { previewPointForCursor, sourceForPreviewClick } from "#lib/ts/preview-sync.svelte";
   import PageSettingsModal from "#lib/components/PageSettingsModal.svelte";
   import CitationsModal from "#lib/components/citations/CitationsModal.svelte";
+  import EditorContextMenu from "#lib/components/editor/EditorContextMenu.svelte";
+  import MarkdownFormattingBar from "#lib/components/editor/MarkdownFormattingBar.svelte";
+  import MarkdownPreview from "#lib/components/editor/MarkdownPreview.svelte";
+  import PlainFileBar from "#lib/components/editor/PlainFileBar.svelte";
+  import SlashCommandPalette from "#lib/components/editor/SlashCommandPalette.svelte";
+  import { buildPageActions, registerPageActions } from "#lib/ts/editor/slash/page-actions";
+  import { editorFileKind, fileKindLabel } from "#lib/ts/editor/file-kind";
   import EditorTabBar from "#lib/components/editor/EditorTabBar.svelte";
   import { editorTabs } from "#lib/ts/editor/tabs.svelte";
   import { editorSettingsStore } from "#lib/ts/editor/settings";
@@ -141,6 +148,7 @@
   const typingInPreview = $derived(
     $editorSettingsStore.typeInPreview && viewMode === "preview" && /\.typ$/i.test(app.activePath ?? ""),
   );
+  const fileKind = $derived(editorFileKind(app.activePath ?? ""));
   const codeVisible = $derived(!typingInPreview || typing.popup !== null);
   const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
   let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
@@ -182,6 +190,10 @@
     pendingSelection = { path: target.path, offset: target.offset };
     if (typingInPreview && !target.editable) typing.openPopup({ reason: "code", message: CODE_TEXT_MESSAGE });
     if (target.path !== app.activePath) await openFile(target.path, { keepPreview: typingInPreview });
+  }
+
+  function openProjectLink(path: string) {
+    if (app.target?.files.some((file) => !file.is_dir && file.path === path)) openFile(path);
   }
 
   async function openFileView(path: string) {
@@ -735,12 +747,26 @@
       registerHotkey(commandId, (event) => {
         event.preventDefault();
         if (app.view !== "editor") return;
-        const language = isLatexPath(app.activePath ?? "") ? "latex" : "typst";
-        runFormattingCommand(editorView, commandId, language);
+        runFormattingCommand(editorView, commandId, fileKind);
       });
     }
 
+    const unregisterPageActions = registerPageActions(
+      buildPageActions({
+        isProject: () => app.target !== null && !app.target.standalone,
+        exportAs,
+        save: saveAndCompile,
+        openAssets: () => (dialog = { kind: "assets" }),
+        openCitations: () => (dialog = { kind: "citations" }),
+        openGit,
+        openPageSettings: () => (dialog = { kind: "page-settings" }),
+        present: () => (presentationLayout = "audience"),
+        openSpeakerView: () => (presentationLayout = "speaker"),
+      }),
+    );
+
     return () => {
+      unregisterPageActions();
       pending.then((unlisten) => unlisten());
       downloads.then((unlisten) => unlisten());
       unregisterAll();
@@ -1138,14 +1164,19 @@
           {/if}
           {#if app.activePath && activeFile?.is_text}
             {#if !typingInPreview}
-              <EditorToolbar
-                view={editorView}
-                language={isLatexPath(app.activePath) ? "latex" : "typst"}
-                disabled={app.activePath.toLowerCase().endsWith(".toml")}
-                onassets={() => (dialog = { kind: "assets" })}
-                onpagesettings={() => (dialog = { kind: "page-settings" })}
-                oncitations={() => (dialog = { kind: "citations" })}
-              />
+              {#if fileKind === "typst" || fileKind === "latex"}
+                <EditorToolbar
+                  view={editorView}
+                  language={isLatexPath(app.activePath) ? "latex" : "typst"}
+                  onassets={() => (dialog = { kind: "assets" })}
+                  onpagesettings={() => (dialog = { kind: "page-settings" })}
+                  oncitations={() => (dialog = { kind: "citations" })}
+                />
+              {:else if fileKind === "markdown"}
+                <MarkdownFormattingBar view={editorView} />
+              {:else}
+                <PlainFileBar view={editorView} label={fileKindLabel(app.activePath)} />
+              {/if}
 
               <div
                 class="flex h-9 shrink-0 items-center gap-2 border-b border-[var(--color-line)] bg-[var(--color-editor)] px-4 text-xs"
@@ -1167,6 +1198,7 @@
                   targetPath={app.target?.path ?? ""}
                   diagnostics={app.diagnostics}
                   extensions={editorExtensions}
+                  slash={codeVisible}
                   collab={app.collab
                     ? { text: app.collab.text, awareness: app.collab.provider.awareness }
                     : null}
@@ -1212,15 +1244,19 @@
 
         {#if viewMode !== "editor"}
           <div class="min-w-0 {viewMode === 'split' ? 'flex-[var(--preview-grow)_1_0%]' : 'flex-1'}">
-            <Preview
-              compiled={app.compiled}
-              diagnostics={app.diagnostics}
-              compiling={app.compiling}
-              {jumpTo}
-              caret={typingInPreview ? typing.caret : null}
-              onpageclick={syncCursorToPreview}
-              onopenerror={viewMode === "preview" && !typingInPreview ? undefined : openError}
-            />
+            {#if fileKind === "markdown" && app.target && app.activePath}
+              <MarkdownPreview content={app.editorContent} filePath={app.activePath} targetPath={app.target.path} onopenfile={openProjectLink} />
+            {:else}
+              <Preview
+                compiled={app.compiled}
+                diagnostics={app.diagnostics}
+                compiling={app.compiling}
+                {jumpTo}
+                caret={typingInPreview ? typing.caret : null}
+                onpageclick={syncCursorToPreview}
+                onopenerror={viewMode === "preview" && !typingInPreview ? undefined : openError}
+              />
+            {/if}
           </div>
         {/if}
 
@@ -1236,6 +1272,8 @@
           />
         {/if}
 
+        <EditorContextMenu view={editorView} />
+        <SlashCommandPalette view={editorView} />
         <ReviewPanel />
       </div>
     {/if}

@@ -27,6 +27,7 @@
   import { rememberPosition, rememberedPosition } from "#lib/ts/editor/view-positions";
   import { loadEditorFont } from "#lib/ts/editor/fonts";
   import { app } from "#lib/ts/state.svelte";
+  import { slashCommands } from "#lib/ts/editor/slash/slash-extension";
   import { editorFileKind, commentMarkerFor, dataFileLanguage } from "#lib/ts/editor/file-kind";
   import type { Diagnostic } from "#lib/ts/api";
 
@@ -38,6 +39,7 @@
     diagnostics?: Diagnostic[];
     collab?: { text: Y.Text; awareness: Awareness } | null;
     extensions?: Extension[];
+    slash?: boolean;
     onchange: (value: string) => void;
     onlspstatus?: (status: "off" | "starting" | "on" | "unavailable") => void;
     onready?: (view: EditorView | null) => void;
@@ -52,6 +54,7 @@
     diagnostics = [],
     collab = null,
     extensions = [],
+    slash = true,
     onchange,
     onlspstatus,
     onready,
@@ -68,6 +71,7 @@
   const collabSlot = new Compartment();
   const preferencesSlot = new Compartment();
   const extraSlot = new Compartment();
+  const slashSlot = new Compartment();
   let unsubscribePreferences: (() => void) | null = null;
 
   const bridge = new LspBridge();
@@ -149,6 +153,7 @@
           themeSlot.of(editorTheme(app.theme === "dark", app.colorTheme)),
           collabSlot.of([]),
           extraSlot.of([]),
+          slashSlot.of([]),
           ...searchExtensions(),
           ...(isTypst
             ? [autocompletion({ override: [typstCompletions, languageServerCompletions] })]
@@ -240,6 +245,13 @@
     const nextExtensions = extensions;
     laterDispatch((current) => {
       current.dispatch({ effects: extraSlot.reconfigure(nextExtensions) });
+    });
+  });
+
+  $effect(() => {
+    const palette = slash ? slashCommands({ fileKind, context: { commentMarker: commentMarkerFor(fileKind) } }) : [];
+    laterDispatch((current) => {
+      current.dispatch({ effects: slashSlot.reconfigure(palette) });
     });
   });
 

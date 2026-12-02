@@ -2,6 +2,7 @@ import {
   snippetCompletion,
   type CompletionContext,
 } from "@codemirror/autocomplete";
+import { isSlashPaletteOpen } from "./editor/slash/slash-extension";
 import { LSPPlugin, serverCompletionSource } from "@codemirror/lsp-client";
 
 const typstOptions = [
@@ -95,17 +96,17 @@ const typstOptions = [
     snippetCompletion("mid(${|})", { label: "mid", type: "function", info: "Mid delimiter (Math)" })
 ];
 
-function isCodeHidden(context: CompletionContext) {
-  return Boolean(context.view?.dom.closest("[data-code-hidden]"));
+function isBlocked(context: CompletionContext) {
+  return isSlashPaletteOpen(context.state) || Boolean(context.view?.dom.closest("[data-code-hidden]"));
 }
 
 export function languageServerCompletions(context: CompletionContext) {
-  if (isCodeHidden(context)) return null;
+  if (isBlocked(context)) return null;
   return serverCompletionSource(context);
 }
 
 export function typstCompletions(context: CompletionContext) {
-  if (isCodeHidden(context) || (context.view && LSPPlugin.get(context.view))) return null;
+  if (isBlocked(context) || (context.view && LSPPlugin.get(context.view))) return null;
   const word = context.matchBefore(/[\w#]*/);
   if (!word || (word.from === word.to && !context.explicit)) return null;
 

@@ -14,8 +14,8 @@ function selectedLines(view: EditorView) {
   return [...lineNumbers].sort((first, second) => first - second).map((lineNumber) => view.state.doc.line(lineNumber));
 }
 
-export function toggleLineComment(view: EditorView, marker: string) {
-  if (view.state.readOnly) return false;
+export function toggleLineComment(view: EditorView, marker: string | null) {
+  if (marker === null || view.state.readOnly) return false;
   const lines = selectedLines(view);
   const contentLines = lines.filter((line) => line.text.trim().length > 0);
   const targetLines = contentLines.length > 0 ? contentLines : lines;
@@ -35,6 +35,6 @@ export function toggleLineComment(view: EditorView, marker: string) {
   return true;
 }
 
-export function lineCommentKeymap(marker: string): KeyBinding[] {
+export function lineCommentKeymap(marker: string | null): KeyBinding[] {
   return [{ key: "Mod-/", run: (view) => toggleLineComment(view, marker), preventDefault: true }];
 }

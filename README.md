@@ -81,8 +81,12 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Single files or projects**: Open a lone `.typ` or `.tex` file, or a project folder with its own `typst.toml`, chapters, bibliography, and assets.
 - **LaTeX**: Create LaTeX documents and projects by picking the language when you create them. LaTeX is converted to Typst with [MiTeX](https://github.com/mitex-rs/mitex), so basic documents, sections, lists, tables, figures and math work, while packages, `\input` and bibliographies do not. `.tex` files get a LaTeX editor, toolbar and keyboard shortcuts, and sync with Typserif LaTeX documents.
 - **Live preview**: The preview recompiles as you type, redraws only the pages that changed with the ones on screen first, and follows whichever file you are editing rather than only the entrypoint. Saving is not required to see changes. The **View** menu shows the editor and preview, the editor only, or the preview only. Drag the line between the editor and preview to resize them, or double-click it to reset. In a Typst file, click the text to scroll the preview there, or click the preview to jump to its source.
-- **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, snippet autocompletion, a formatting toolbar with heading sizes and quotes, page settings, inline diagnostics, Format document (`Shift+Alt+F` or the toolbar), and hover help and richer diagnostics from the bundled `tinymist` language server.
+- **Editor**: Syntax highlighting for Typst, LaTeX, Markdown, BibTeX, YAML and TOML, autocompletion with labels, citations and files from the whole project, go to definition across files (`F12`), a formatting toolbar with heading sizes and quotes, page settings, inline diagnostics, Format document (`Shift+Alt+F` or the toolbar), and hover help and richer diagnostics from the bundled `tinymist` language server.
 - **Editor tools**: Find and search and replace, `Ctrl+/` to comment out lines, and quick insert for images, tables, project files, symbols and emoji.
+- **Commands**: Type `/` in the editor, or press `/` with text selected, to insert, format, export or change the view.
+- **Markdown files**: `.md` files in a project get a toolbar and a preview with the project's images. Images from other websites are not loaded.
+- **Type in the preview**: In **Preview only**, click a word on a page and type there. Text that comes from code opens in a small editor instead.
+- **Preview window**: Choose **View > Preview in its own window** to move the preview to another screen.
 - **Error bar**: Errors show below the preview with the file, line, code and hints. Click one to jump to it.
 - **ZIP import**: Choose **New document > From ZIP** to turn a `.zip` archive into a project.
 - **Tabs**: Keep several project files open. Each tab remembers its cursor and scroll position, and tabs reopen with the project.
@@ -389,6 +393,7 @@ Typserif Desktop is built on the work of many open-source projects and services:
 - [Pandoc](https://pandoc.org/) for converting to and from Word, Markdown, LaTeX and HTML.
 - [Tauri](https://tauri.app/) for the desktop shell, with [SvelteKit](https://svelte.dev/docs/kit), [Svelte](https://svelte.dev/), [Vite](https://vite.dev/) and [Tailwind CSS](https://tailwindcss.com/) for the interface.
 - [CodeMirror](https://codemirror.net/) for the editor, with [codemirror-lang-typst](https://www.npmjs.com/package/codemirror-lang-typst) and [codemirror-lang-latex](https://www.npmjs.com/package/codemirror-lang-latex) for highlighting.
+- [Marked](https://marked.js.org/) and [DOMPurify](https://github.com/cure53/DOMPurify) for Markdown previews.
 - [PDF.js](https://mozilla.github.io/pdf.js/) for PDF previews and [Iconify](https://iconify.design/) for icons.
 - [rusqlite](https://github.com/rusqlite/rusqlite) for local storage and [diffy](https://github.com/bmwill/diffy) for comparing versions.
 - The services behind the citation tools: [doi.org](https://www.doi.org/), [Crossref](https://www.crossref.org/), [DataCite](https://datacite.org/), [arXiv](https://arxiv.org/), the [National Library of Medicine](https://www.ncbi.nlm.nih.gov/) for PubMed and PMC, [Semantic Scholar](https://www.semanticscholar.org/) and [Zotero](https://www.zotero.org/).
