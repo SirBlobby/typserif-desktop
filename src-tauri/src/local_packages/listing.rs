@@ -40,7 +40,7 @@ fn read_version(name: &str, version: &str, folder: &Path) -> LocalPackageVersion
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_local_packages() -> Result<Vec<LocalPackage>, String> {
     let root = packages_root()?;
     let Ok(entries) = std::fs::read_dir(&root) else {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { matchesSearch, type SearchItem, type SearchState } from "#lib/ts/search-filters";
   import Icon from "@iconify/svelte";
   import type { CreateOption } from "#lib/ts/menu-actions";
@@ -194,7 +195,7 @@
     (async () => {
       for (const path of pending) {
         if (cancelled) return;
-        if (thumbs[path]) continue;
+        if (untrack(() => thumbs[path])) continue;
         try {
           const result = await api.thumbnail(path);
           if (!cancelled) thumbs[path] = result;

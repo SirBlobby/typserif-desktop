@@ -54,7 +54,7 @@
 {/snippet}
 
 <div
-  class="fixed inset-0 z-50 flex bg-[var(--backdrop)] p-6 backdrop-blur-[2px]"
+  class="fixed inset-0 z-50 flex bg-[var(--backdrop)] p-6"
   role="presentation"
   onclick={(event) => {
     if (event.target === event.currentTarget) onclose();

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
+  import { pagePicture } from "#lib/ts/thumbnail-image";
 
   interface Props {
     thumbnail: { kind: string; data: string } | null;
@@ -15,34 +16,40 @@
     fallbackClass = "bg-[var(--color-accent-soft)] text-[var(--color-accent)]",
   }: Props = $props();
 
-  function svgDataUrl(svg: string): string {
-    const bytes = new TextEncoder().encode(svg);
-    let binary = "";
-    for (const byte of bytes) binary += String.fromCharCode(byte);
-    return `data:image/svg+xml;base64,${btoa(binary)}`;
-  }
+  let pageSource = $state<string | null>(null);
 
-  const source = $derived(
-    thumbnail?.kind === "svg" ? svgDataUrl(thumbnail.data) : (thumbnail?.data ?? null),
-  );
+  $effect(() => {
+    const svg = thumbnail?.kind === "svg" ? thumbnail.data : null;
+    pageSource = null;
+    if (!svg) return;
+    let cancelled = false;
+    pagePicture(svg).then((url) => {
+      if (!cancelled) pageSource = url;
+    });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  const source = $derived(thumbnail?.kind === "svg" ? pageSource : (thumbnail?.data ?? null));
 </script>
 
 <div
   class="pointer-events-none relative flex h-40 w-full items-center justify-center overflow-hidden border-b border-[var(--color-line)] bg-[var(--color-surface-muted)]"
 >
   {#if thumbnail?.kind === "svg" && source}
-    <div class="flex h-full w-full items-start justify-center bg-white transition-transform duration-300 group-hover:scale-105">
-      <img src={source} alt={name} class="h-auto w-full" draggable="false" />
+    <div class="flex h-full w-full items-start justify-center bg-white">
+      <img src={source} alt={name} class="h-auto w-full" draggable="false" decoding="async" />
     </div>
   {:else if source}
     <img
       src={source}
       alt={name}
-      class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-      draggable="false"
+      class="h-full w-full object-cover"
+      draggable="false" decoding="async"
     />
   {:else}
-    <div class="rounded-xl p-3.5 transition-transform duration-300 group-hover:scale-105 {fallbackClass}">
+    <div class="rounded-xl p-3.5 {fallbackClass}">
       <Icon icon={fallbackIcon} class="text-3xl" />
     </div>
   {/if}

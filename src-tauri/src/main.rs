@@ -2,6 +2,9 @@
 
 #[cfg(target_os = "linux")]
 fn apply_linux_graphics_defaults() {
+    if !std::path::Path::new("/proc/driver/nvidia").exists() {
+        return;
+    }
     let defaults = [
         ("WEBKIT_DISABLE_DMABUF_RENDERER", "1"),
         ("__NV_DISABLE_EXPLICIT_SYNC", "1"),

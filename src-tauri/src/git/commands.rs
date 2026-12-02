@@ -98,7 +98,7 @@ pub fn git_scan_host_key(repo_url: String, use_app_key: bool) -> Result<ScannedH
     ssh::scan_host_key(&RepoUrl::parse_any(&repo_url)?, use_app_key)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn git_link_status(app: AppHandle, store: State<'_, Store>, path: String) -> Result<Option<LinkView>, String> {
     let context = GitContext::load(&app, &store)?;
     Ok(store.git_link(&path)?.map(|link| link.view(&context)))
