@@ -3,6 +3,7 @@ import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
+import { compileBeforeStyles } from "./scripts/compile-before-styles.mjs";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
@@ -15,7 +16,7 @@ const svelteKitOptions = {
 };
 
 export default defineConfig(async () => ({
-  plugins: [tailwindcss(), sveltekit(svelteKitOptions)],
+  plugins: [compileBeforeStyles(), tailwindcss(), sveltekit(svelteKitOptions)],
 
   optimizeDeps: {
     rolldownOptions: {
