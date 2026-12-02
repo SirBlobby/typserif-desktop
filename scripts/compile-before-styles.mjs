@@ -10,7 +10,7 @@ export function compileBeforeStyles() {
       async handler(id) {
         const componentPath = id.slice(0, id.indexOf("?"));
         const isCompiled = this.getModuleInfo(componentPath)?.meta.svelte !== undefined;
-        if (!isCompiled) await this.load({ id: componentPath });
+        if (!isCompiled) await this.environment.transformRequest(componentPath);
         return null;
       },
     },
