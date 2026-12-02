@@ -128,6 +128,7 @@ pub fn run() {
             commands::targets::target_info,
             commands::targets::read_target_file,
             commands::targets::write_target_file,
+            commands::targets::merge_texts,
             commands::targets::set_target_entrypoint,
             target_entries::rename_target_entry,
             target_entries::delete_target_entries,

@@ -1,3 +1,4 @@
+import { rememberWritten, takeOutsideEdit } from "./outside-edits";
 import { accentSoft, readableTextOn } from "./colors";
 import {
   CUSTOM_THEME_NAME,
@@ -661,13 +662,15 @@ export async function closeTab(path: string) {
 
 export async function saveActiveFile() {
   if (!app.target || !app.activePath) return;
+  const target = app.target.path;
+  const file = app.activePath;
   try {
-    await api.writeTargetFile(
-      app.target.path,
-      app.activePath,
-      app.editorContent,
-    );
-    app.dirty = false;
+    await takeOutsideEdit();
+    if (app.target?.path !== target || app.activePath !== file) return;
+    const content = app.editorContent;
+    await api.writeTargetFile(target, file, content);
+    rememberWritten(target, file, content);
+    if (app.activePath === file && app.editorContent === content) app.dirty = false;
     syncAfterSave();
   } catch (error) {
     setError(error);

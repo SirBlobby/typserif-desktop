@@ -97,6 +97,11 @@ pub fn write_target_file(
     std::fs::write(&full, content).map_err(|e| e.to_string())
 }
 
+#[tauri::command(async)]
+pub fn merge_texts(base: String, local: String, other: String) -> Option<String> {
+    diffy::merge(&base, &local, &other).ok()
+}
+
 #[tauri::command]
 pub fn set_target_entrypoint(
     app: AppHandle,
@@ -172,4 +177,20 @@ pub fn render_target_png(
             .collect::<Vec<_>>()
             .join("; ")
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::merge_texts;
+
+    fn merge(local: &str, other: &str) -> Option<String> {
+        merge_texts("one\ntwo\nthree\nfour\nfive\n".to_string(), local.to_string(), other.to_string())
+    }
+
+    #[test]
+    fn separate_changes_are_combined_and_clashes_are_refused() {
+        let local = "ONE\ntwo\nthree\nfour\nfive\n";
+        assert_eq!(merge(local, "one\ntwo\nthree\nfour\nFIVE\n").as_deref(), Some("ONE\ntwo\nthree\nfour\nFIVE\n"));
+        assert_eq!(merge(local, "1\ntwo\nthree\nfour\nfive\n"), None);
+    }
 }

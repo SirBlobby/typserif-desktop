@@ -237,6 +237,9 @@ export const readTargetFile = (path: string, file: string) =>
 export const writeTargetFile = (path: string, file: string, content: string) =>
   invoke<void>("write_target_file", { path, file, content });
 
+export const mergeTexts = (base: string, local: string, other: string) =>
+  invoke<string | null>("merge_texts", { base, local, other });
+
 export const setTargetEntrypoint = (path: string, entrypoint: string) =>
   invoke<void>("set_target_entrypoint", { path, entrypoint });
 

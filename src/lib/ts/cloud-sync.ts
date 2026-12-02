@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import * as api from "./api";
+import { rememberWritten, takeOutsideEdit } from "./outside-edits";
 import type { BackgroundSyncResult, DeviceEvent, SyncReport } from "./api";
 import {
   openCollabSession,
@@ -49,7 +50,9 @@ export async function initWsSync() {
   });
 
   await listen<string>("cloud://open-item-changed", (event) => {
-    if (event.payload === app.target?.path) autoSync();
+    if (event.payload !== app.target?.path) return;
+    if (app.collab) takeOutsideEdit().catch(setError);
+    else autoSync();
   });
 
   await listen<BackgroundSyncResult>("cloud://background-sync", (event) => {
@@ -132,8 +135,10 @@ export async function runSync(
 
     if (app.target?.path !== project) return;
     await refreshTarget();
-    if (app.activePath && !hasLiveSession()) {
-      const payload = await api.readTargetFile(project, app.activePath);
+    const file = app.activePath;
+    if (file && !hasLiveSession()) {
+      const payload = await api.readTargetFile(project, file);
+      if (app.target?.path !== project || app.activePath !== file) return;
       if (app.dirty) {
         if (changedOnDisk(report, project, app.activePath)) {
           setError(`'${app.activePath}' also changed in the cloud. Saving now replaces that version.`);
@@ -221,6 +226,7 @@ function replaceSessionText(session: CollabSession, content: string) {
 
 export async function openLiveSession(file: string, diskContent: string) {
   if (!app.target || !app.account || !app.settings?.device_token) return;
+  rememberWritten(app.target.path, file, diskContent);
 
   let roomId: string | null = null;
   try {
