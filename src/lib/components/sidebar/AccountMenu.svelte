@@ -35,7 +35,7 @@
 <div class="relative" data-account-menu>
   {#if app.account}
     <button
-      class="flex w-full items-center gap-2.5 rounded-lg py-1.5 transition-colors hover:bg-[var(--color-surface-sunken)] {collapsed ? 'justify-center' : 'px-2.5'}"
+      class="flex w-full items-center gap-2 rounded-md py-1 transition-colors hover:bg-[var(--color-surface-sunken)] {collapsed ? 'justify-center' : 'px-2'}"
       title={app.account.username}
       aria-haspopup="menu"
       aria-expanded={open}
@@ -72,7 +72,7 @@
       </div>
     {/if}
   {:else}
-    <button class="btn btn-secondary h-9 w-full {collapsed ? 'px-0' : ''}" title="Connect to a Typserif server" onclick={onsignin}>
+    <button class="btn btn-secondary h-8 w-full {collapsed ? 'px-0' : ''}" title="Connect to a Typserif server" onclick={onsignin}>
       <Icon icon="ph:cloud" class="text-sm" />
       {#if !collapsed}Connect to Typserif{/if}
     </button>

@@ -374,7 +374,7 @@
 
 <Modal title="Settings" icon="ph:gear-six" width="max-w-4xl" {onclose}>
   <div class="-mx-5 -mb-5 -mt-3 flex h-[560px] max-h-[72vh] border-t border-[var(--color-line)]">
-    <nav class="flex w-48 shrink-0 flex-col gap-0.5 border-r border-[var(--color-line)] bg-[var(--color-surface-raised)] p-2">
+    <nav class="flex w-48 shrink-0 flex-col gap-0.5 border-r border-[var(--color-line)] bg-[var(--color-surface)] p-2">
       {#each sections as item}
         <button
           class="flex h-8 items-center gap-2 rounded-md px-2.5 text-[13px] transition

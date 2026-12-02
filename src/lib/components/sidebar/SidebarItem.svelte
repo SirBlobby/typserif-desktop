@@ -20,7 +20,7 @@
   title={title ?? (collapsed ? label : undefined)}
   aria-label={label}
   aria-current={active ? "page" : undefined}
-  class="relative flex h-8.5 w-full items-center gap-2.5 rounded-lg text-[13px] transition-colors {collapsed ? 'justify-center px-0' : 'px-2.5'}
+  class="relative flex h-7.5 w-full items-center gap-2 rounded-md text-[13px] transition-colors {collapsed ? 'justify-center px-0' : 'px-2'}
     {active
     ? 'bg-[var(--color-accent-soft)] font-medium text-[var(--color-ink)]'
     : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]'}"
