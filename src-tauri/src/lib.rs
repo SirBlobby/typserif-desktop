@@ -1,5 +1,6 @@
 mod assets;
 mod citations;
+mod compile_cache;
 mod compiler;
 mod db;
 mod diagnostics;
@@ -504,7 +505,7 @@ fn set_target_entrypoint(
     store.save_meta(&path, &meta)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn compile_target(
     app: AppHandle,
     store: State<'_, Store>,
@@ -562,7 +563,7 @@ fn export_target(
     Ok(destination)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn render_target_png(
     app: AppHandle,
     store: State<'_, Store>,
@@ -580,7 +581,7 @@ fn render_target_png(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn thumbnail(app: AppHandle, store: State<'_, Store>, path: String) -> Result<thumbnails::Thumbnail, String> {
     thumbnails::thumbnail(&app, &store, &path)
 }
@@ -1503,6 +1504,7 @@ pub fn run() {
         .setup(|app| {
             let store = Store::open(&app.handle())?;
             app.manage(store);
+            compile_cache::spawn_eviction()?;
             Ok(())
         })
         .manage(LspState::default())
