@@ -36,12 +36,13 @@ export type LspStatus = "off" | "starting" | "on" | "unavailable";
 export type ThemePreference = "light" | "dark" | "system";
 export type TextScale = "small" | "default" | "large" | "xlarge";
 export type ContrastLevel = "normal" | "high";
-export type ColorTheme = "catppuccin" | "cerberus" | "archlinux";
+export type ColorTheme = "catppuccin" | "cerberus" | "archlinux" | "sandstone";
 
 export const colorThemes: { id: ColorTheme; label: string; accent: string; icon: string }[] = [
   { id: "cerberus", label: "Cerberus", accent: "#4f46e5", icon: "mdi:dog" },
   { id: "catppuccin", label: "Catppuccin", accent: "#1e66f5", icon: "mdi:cat" },
   { id: "archlinux", label: "Arch Linux", accent: "#0a6ea8", icon: "mdi:penguin" },
+  { id: "sandstone", label: "Sandstone", accent: "#7a6a52", icon: "mdi:terrain" },
 ];
 
 interface AppState {

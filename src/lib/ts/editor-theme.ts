@@ -55,6 +55,18 @@ const palettes: Record<ColorTheme, Record<Mode, ThemeColors>> = {
       function: "#d2a8ff", heading: "#1793d1",
     },
   },
+  sandstone: {
+    light: {
+      text: "#222831", cursor: "#7a6a52", keyword: "#9a4f1e",
+      string: "#4f6b2b", number: "#a0522d", comment: "#948979", variable: "#222831",
+      function: "#5a4a35", heading: "#7a6a52",
+    },
+    dark: {
+      text: "#dfd0b8", cursor: "#dfd0b8", keyword: "#d4a373",
+      string: "#a3be8c", number: "#e0b872", comment: "#7d766a", variable: "#dfd0b8",
+      function: "#c9b48f", heading: "#b09f84",
+    },
+  },
 };
 
 const surfaces = {
