@@ -1,6 +1,6 @@
 [package]
 name = "typserif-desktop"
-version = "2.3.1"
+version = "2.4.0"
 description = "A desktop editor for Typst"
 authors = ["SirBlobby"]
 license = "Apache-2.0"
