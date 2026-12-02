@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { previewMode, previewModeOptions, setPreviewMode, type PreviewMode } from "#lib/ts/preview-mode.svelte";
+  import { previewWindow } from "#lib/ts/preview/preview-window.svelte";
 
   let open = $state(false);
 
@@ -15,7 +16,13 @@
 
   function choose(mode: PreviewMode) {
     open = false;
+    previewWindow.open = false;
     setPreviewMode(mode);
+  }
+
+  function openWindow() {
+    open = false;
+    previewWindow.open = true;
   }
 </script>
 
@@ -39,17 +46,24 @@
       {#each previewModeOptions as option (option.value)}
         <button
           role="menuitemradio"
-          aria-checked={previewMode.current === option.value}
+          aria-checked={!previewWindow.open && previewMode.current === option.value}
           class="menu-item"
           onclick={() => choose(option.value)}
         >
           <Icon icon={option.icon} class="text-sm text-[var(--color-ink-muted)]" />
           <span class="flex-1">{option.label}</span>
-          {#if previewMode.current === option.value}
+          {#if !previewWindow.open && previewMode.current === option.value}
             <Icon icon="ph:check" class="text-sm text-[var(--color-accent)]" />
           {/if}
         </button>
       {/each}
+      <button role="menuitemradio" aria-checked={previewWindow.open} class="menu-item" onclick={openWindow}>
+        <Icon icon="ph:arrow-square-out" class="text-sm text-[var(--color-ink-muted)]" />
+        <span class="flex-1">Preview in its own window</span>
+        {#if previewWindow.open}
+          <Icon icon="ph:check" class="text-sm text-[var(--color-accent)]" />
+        {/if}
+      </button>
     </div>
   {/if}
 </div>

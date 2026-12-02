@@ -1494,6 +1494,9 @@ pub fn run() {
                 if let Some(state) = window.app_handle().try_state::<LspState>() {
                     state.stop();
                 }
+                if let Some(preview) = window.app_handle().get_webview_window("preview") {
+                    let _ = preview.close();
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![

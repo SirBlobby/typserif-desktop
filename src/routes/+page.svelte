@@ -37,7 +37,9 @@
   import GitImportModal from "#lib/components/git/GitImportModal.svelte";
   import { createFromTemplate, type TemplateAuthor, type UniverseTemplate } from "#lib/ts/templates";
   import { isLatexPath, languageLabel, sourceExtension, type DocumentLanguage } from "#lib/ts/document-language";
-  import { previewMode, splitRatio } from "#lib/ts/preview-mode.svelte";
+  import { previewMode, splitRatio, type PreviewMode } from "#lib/ts/preview-mode.svelte";
+  import { previewWindow } from "#lib/ts/preview/preview-window.svelte";
+  import PreviewWindowHost from "#lib/components/editor/PreviewWindowHost.svelte";
   import SplitDivider from "#lib/components/SplitDivider.svelte";
   import PresentMenu from "#lib/components/presentation/PresentMenu.svelte";
   import PresentationMode from "#lib/components/PresentationMode.svelte";
@@ -134,9 +136,10 @@
   let createLanguage = $state<DocumentLanguage>("typst");
   let editorView = $state<EditorView | null>(null);
   let searchBar = $state<SearchBar | null>(null);
+  const viewMode = $derived<PreviewMode>(previewWindow.open ? "editor" : previewMode.current);
   const typing = new PreviewTyping(() => editorView);
   const typingInPreview = $derived(
-    $editorSettingsStore.typeInPreview && previewMode.current === "preview" && /\.typ$/i.test(app.activePath ?? ""),
+    $editorSettingsStore.typeInPreview && viewMode === "preview" && /\.typ$/i.test(app.activePath ?? ""),
   );
   const codeVisible = $derived(!typingInPreview || typing.popup !== null);
   const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
@@ -146,8 +149,8 @@
 
   const editorPaneClass = $derived.by(() => {
     if (typingInPreview) return typing.popup ? sourcePopupClass : hiddenSourceClass;
-    if (previewMode.current === "preview") return "hidden min-w-0 flex-col";
-    if (previewMode.current === "split") return "flex min-w-0 flex-col flex-[var(--editor-grow)_1_0%]";
+    if (viewMode === "preview") return "hidden min-w-0 flex-col";
+    if (viewMode === "split") return "flex min-w-0 flex-col flex-[var(--editor-grow)_1_0%]";
     return "flex min-w-0 flex-1 flex-col border-r border-[var(--color-line)]";
   });
 
@@ -167,7 +170,7 @@
   }
 
   async function syncPreviewToCursor(offset: number) {
-    if (typingInPreview || previewMode.current === "editor" || !$editorSettingsStore.previewSync) return;
+    if (typingInPreview || (viewMode === "editor" && !previewWindow.open) || !$editorSettingsStore.previewSync) return;
     const point = await previewPointForCursor(offset);
     if (point) jumpPreviewTo(point);
   }
@@ -1203,12 +1206,12 @@
           {/if}
         </div>
 
-        {#if previewMode.current === "split"}
+        {#if viewMode === "split"}
           <SplitDivider />
         {/if}
 
-        {#if previewMode.current !== "editor"}
-          <div class="min-w-0 {previewMode.current === 'split' ? 'flex-[var(--preview-grow)_1_0%]' : 'flex-1'}">
+        {#if viewMode !== "editor"}
+          <div class="min-w-0 {viewMode === 'split' ? 'flex-[var(--preview-grow)_1_0%]' : 'flex-1'}">
             <Preview
               compiled={app.compiled}
               diagnostics={app.diagnostics}
@@ -1216,9 +1219,21 @@
               {jumpTo}
               caret={typingInPreview ? typing.caret : null}
               onpageclick={syncCursorToPreview}
-              onopenerror={previewMode.current === "preview" && !typingInPreview ? undefined : openError}
+              onopenerror={viewMode === "preview" && !typingInPreview ? undefined : openError}
             />
           </div>
+        {/if}
+
+        {#if previewWindow.open}
+          <PreviewWindowHost
+            title={app.target?.path.split("/").pop() ?? "Preview"}
+            compiled={app.compiled}
+            diagnostics={app.diagnostics}
+            compiling={app.compiling}
+            {jumpTo}
+            onpageclick={syncCursorToPreview}
+            onopenerror={openError}
+          />
         {/if}
 
         <ReviewPanel />

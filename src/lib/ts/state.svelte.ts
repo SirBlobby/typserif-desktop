@@ -359,7 +359,7 @@ export async function refreshShortcuts() {
   }
 }
 
-export async function bootstrap() {
+export function loadAppearance() {
   const storedTheme = localStorage.getItem(THEME_KEY);
   applyTheme(
     storedTheme === "dark" || storedTheme === "light" || storedTheme === "system"
@@ -387,6 +387,10 @@ export async function bootstrap() {
 
   applyReduceMotion(localStorage.getItem(REDUCE_MOTION_KEY) === "true");
   applyContrast(localStorage.getItem(CONTRAST_KEY) === "high" ? "high" : "normal");
+}
+
+export async function bootstrap() {
+  loadAppearance();
 
   try {
     app.settings = await api.getSettings();
