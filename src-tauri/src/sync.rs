@@ -437,6 +437,31 @@ fn write_local(project_dir: &Path, relative: &str, bytes: &[u8]) -> Result<(), S
     std::fs::write(&full, bytes).map_err(|e| e.to_string())
 }
 
+fn write_if_unchanged(full: &Path, expected: Option<&[u8]>, bytes: &[u8]) -> Result<bool, String> {
+    let current = std::fs::read(full).ok();
+    if current.as_deref() != expected {
+        return Ok(false);
+    }
+    if let Some(parent) = full.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(full, bytes).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+fn check_folder_has_files(local_file_count: usize, meta: &ProjectMeta) -> Result<(), String> {
+    if local_file_count == 0 && !meta.base_hashes.is_empty() {
+        return Err("The project folder is empty, so nothing was synced. Check that its drive is connected.".to_string());
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LocalDeletions {
+    Send,
+    Keep,
+}
+
 pub fn pull_project(
     server_url: &str,
     token: &str,
@@ -454,6 +479,7 @@ pub fn pull_project(
     let mut report = SyncReport::default();
 
     let local_files: HashSet<String> = collect_files(project_dir)?.into_iter().collect();
+    check_folder_has_files(local_files.len(), meta)?;
     let mut remote_paths = HashSet::new();
 
     for entry in &manifest.files {
@@ -463,11 +489,14 @@ pub fn pull_project(
         let local_exists = local_files.contains(&entry.path);
 
         if !local_exists {
-            if base.is_some() {
+            if base.as_deref() == Some(entry.hash.as_str()) {
                 continue;
             }
             let remote = pull_file(server_url, token, &cloud_project_id, &entry.path)?;
-            write_local(project_dir, &entry.path, &remote.bytes()?)?;
+            let full = project_file_path(project_dir, &entry.path)?;
+            if !write_if_unchanged(&full, None, &remote.bytes()?)? {
+                continue;
+            }
             meta.base_hashes.insert(entry.path.clone(), remote.hash);
             report.pulled.push(entry.path.clone());
             continue;
@@ -489,7 +518,10 @@ pub fn pull_project(
         let remote_bytes = remote.bytes()?;
 
         if base.as_deref() == Some(local_hash.as_str()) {
-            write_local(project_dir, &entry.path, &remote_bytes)?;
+            let full = project_file_path(project_dir, &entry.path)?;
+            if !write_if_unchanged(&full, Some(&local_bytes), &remote_bytes)? {
+                continue;
+            }
             meta.base_hashes.insert(entry.path.clone(), remote.hash);
             report.pulled.push(entry.path.clone());
             continue;
@@ -514,9 +546,12 @@ pub fn pull_project(
 
         match diffy::merge(&base_text, &local_text, &remote_text) {
             Ok(merged) => {
-                write_local(project_dir, &entry.path, merged.as_bytes())?;
-                meta.base_hashes
-                    .insert(entry.path.clone(), content_hash(merged.as_bytes()));
+                let full = project_file_path(project_dir, &entry.path)?;
+                if !write_if_unchanged(&full, Some(&local_bytes), merged.as_bytes())? {
+                    continue;
+                }
+                store.save_base_snapshot(project, &entry.path, &remote.hash, &remote_bytes)?;
+                meta.base_hashes.insert(entry.path.clone(), remote.hash);
                 report.merged.push(entry.path.clone());
             }
             Err(conflicted) => {
@@ -566,6 +601,7 @@ pub fn push_project(
     project: &str,
     project_dir: &Path,
     meta: &mut ProjectMeta,
+    local_deletions: LocalDeletions,
 ) -> Result<SyncReport, String> {
     let cloud_project_id = meta
         .cloud_project_id
@@ -574,6 +610,7 @@ pub fn push_project(
 
     let mut report = SyncReport::default();
     let local_files = collect_files(project_dir)?;
+    check_folder_has_files(local_files.len(), meta)?;
     let local_set: HashSet<String> = local_files.iter().cloned().collect();
 
     for path in &local_files {
@@ -622,7 +659,7 @@ pub fn push_project(
     let removed: Vec<String> = meta
         .base_hashes
         .keys()
-        .filter(|path| !local_set.contains(*path))
+        .filter(|path| local_deletions == LocalDeletions::Send && !local_set.contains(*path))
         .cloned()
         .collect();
 
@@ -984,7 +1021,9 @@ pub fn sync_document(
     }
 
     if local_hash == link.base_hash {
-        std::fs::write(&full, &remote.content).map_err(|e| e.to_string())?;
+        if !write_if_unchanged(&full, Some(local.as_bytes()), remote.content.as_bytes())? {
+            return Ok(report);
+        }
         store.save_document_link(
             path,
             &link.document_id,
@@ -1037,7 +1076,9 @@ pub fn sync_document(
 
     match diffy::merge(&link.base_content, &local, &remote.content) {
         Ok(merged) => {
-            std::fs::write(&full, &merged).map_err(|e| e.to_string())?;
+            if !write_if_unchanged(&full, Some(local.as_bytes()), merged.as_bytes())? {
+                return Ok(report);
+            }
 
             if editable {
                 match push_document(
@@ -1270,4 +1311,29 @@ pub fn move_account_file(
         .map_err(describe)?
         .into_json::<CloudFile>()
         .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_folder_stops_the_sync_of_a_synced_project() {
+        let mut meta = ProjectMeta::default();
+        assert!(check_folder_has_files(0, &meta).is_ok());
+        meta.base_hashes.insert("main.typ".to_string(), "hash".to_string());
+        assert!(check_folder_has_files(0, &meta).is_err());
+        assert!(check_folder_has_files(1, &meta).is_ok());
+    }
+
+    #[test]
+    fn files_changed_by_another_app_are_not_overwritten() {
+        let file = std::env::temp_dir().join(format!("typserif-desktop-sync-test-{}", std::process::id()));
+        std::fs::write(&file, "edited elsewhere").unwrap();
+        assert!(!write_if_unchanged(&file, Some(b"old"), b"cloud").unwrap());
+        assert!(!write_if_unchanged(&file, None, b"cloud").unwrap());
+        assert!(write_if_unchanged(&file, Some(b"edited elsewhere"), b"cloud").unwrap());
+        assert_eq!(std::fs::read(&file).unwrap(), b"cloud");
+        std::fs::remove_file(&file).unwrap();
+    }
 }

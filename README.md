@@ -209,6 +209,8 @@ Cloud files sync in two ways:
 - **Live**: When you open a cloud document or project file while online, the editor joins the same live session as the web editor. Changes appear on both sides as you type and are saved to your drive in the background.
 - **Background**: When a live session is not available, the app syncs the whole document or project. It syncs when you open it, a few seconds after each save, whenever the server reports a change, and on the timer set in **Settings**. Sync pulls before it pushes.
 
+To edit synced files in another editor, turn on **Settings > Account > Sync changes from other apps**. While the app is running, it then watches every linked project and document, uploads changes a few seconds after they are saved, and downloads cloud changes for all of them. Projects with conflicts wait until you open them. Files deleted outside the app stay in the cloud until you open and sync the project. The file open in a live session is not updated from disk, so edit it in one place at a time. An empty project folder never syncs, in case its drive is disconnected.
+
 Use **Sync** in the editor to run a sync by hand.
 
 Viewer access is read-only: a document shared with the viewer role can be downloaded and read, but pushing changes back is refused.

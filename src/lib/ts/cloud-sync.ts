@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import * as api from "./api";
-import type { DeviceEvent, SyncReport } from "./api";
+import type { BackgroundSyncResult, DeviceEvent, SyncReport } from "./api";
 import {
   openCollabSession,
   closeCollabSession,
@@ -46,6 +46,14 @@ export async function initWsSync() {
     handleDeviceEvent(event.payload);
   });
 
+  await listen<string>("cloud://open-item-changed", (event) => {
+    if (event.payload === app.target?.path) autoSync();
+  });
+
+  await listen<BackgroundSyncResult>("cloud://background-sync", (event) => {
+    showBackgroundResult(event.payload);
+  });
+
   app.wsStatus = await api.cloudWsStatus().catch(() => "offline");
 }
 
@@ -66,6 +74,24 @@ function handleDeviceEvent(event: DeviceEvent) {
   } else if (app.scope === "cloud") {
     refreshCloud();
   }
+}
+
+async function showBackgroundResult(result: BackgroundSyncResult) {
+  if (app.view === "files" && app.scope === "cloud") {
+    await refreshCloud();
+  } else if (app.view === "files" && app.scope === "local") {
+    const folder = app.currentDir;
+    const entries = await api.browseWorkspace(folder).catch(() => null);
+    if (entries && folder === app.currentDir) app.entries = entries;
+  }
+  if (result.conflicts > 0) {
+    setError(`'${result.path}' has ${result.conflicts} sync conflict(s). Open it to resolve them.`);
+  }
+}
+
+function changedOnDisk(report: SyncReport, project: string, file: string) {
+  const replaced = [...report.pulled, ...report.merged];
+  return replaced.includes(file) || replaced.includes(project);
 }
 
 function syncRequest(path: string, isDocument: boolean, action: SyncAction) {
@@ -99,7 +125,11 @@ export async function runSync(
     await refreshTarget();
     if (app.activePath && !hasLiveSession()) {
       const payload = await api.readTargetFile(project, app.activePath);
-      if (payload.is_text && payload.content !== app.editorContent) {
+      if (app.dirty) {
+        if (changedOnDisk(report, project, app.activePath)) {
+          setError(`'${app.activePath}' also changed in the cloud. Saving now replaces that version.`);
+        }
+      } else if (payload.is_text && payload.content !== app.editorContent) {
         app.editorContent = payload.content;
         app.dirty = false;
       }

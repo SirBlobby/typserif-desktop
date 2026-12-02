@@ -8,6 +8,8 @@ use tungstenite::client::IntoClientRequest;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::Message;
 
+use crate::linked_sync::background::BackgroundSync;
+
 pub const STATUS_EVENT: &str = "cloud://ws-status";
 pub const SYNC_EVENT: &str = "cloud://sync-event";
 
@@ -112,6 +114,7 @@ fn connect_and_listen(app: &AppHandle, url: &str, token: &str, generation: u64) 
     configure_read_timeout(socket.get_ref());
 
     app.state::<WsState>().set_status(app, "connected");
+    app.state::<BackgroundSync>().check_everything();
 
     loop {
         if !still_current(app, generation) {
@@ -122,6 +125,7 @@ fn connect_and_listen(app: &AppHandle, url: &str, token: &str, generation: u64) 
         match socket.read() {
             Ok(Message::Text(text)) => {
                 if let Ok(event) = serde_json::from_str::<DeviceEvent>(text.as_str()) {
+                    app.state::<BackgroundSync>().cloud_changed(event.clone());
                     let _ = app.emit(SYNC_EVENT, event);
                 }
             }

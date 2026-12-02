@@ -69,6 +69,8 @@ pub struct Settings {
     pub autosave_seconds: u32,
     #[serde(default)]
     pub sync_seconds: u32,
+    #[serde(default)]
+    pub background_sync: bool,
 }
 
 impl Settings {
@@ -85,6 +87,7 @@ impl Settings {
             account_username: None,
             autosave_seconds: 5,
             sync_seconds: 0,
+            background_sync: false,
         }
     }
 }

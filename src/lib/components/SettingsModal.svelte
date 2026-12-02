@@ -228,6 +228,7 @@
   });
   let autosaveSeconds = $state(untrack(() => app.settings?.autosave_seconds ?? 0));
   let syncSeconds = $state(untrack(() => app.settings?.sync_seconds ?? 0));
+  let backgroundSync = $state(untrack(() => app.settings?.background_sync ?? false));
   let saving = $state(false);
   let info = $state<AppInfo | null>(null);
 
@@ -294,6 +295,7 @@
         serverUrl,
         autosaveSeconds,
         syncSeconds,
+        backgroundSync,
       });
       restartAutoSync();
       await refreshEntries();
@@ -540,6 +542,12 @@
                   <option value={option.value}>{option.label}</option>
                 {/each}
               </select>
+            </SettingsRow>
+            <SettingsRow
+              label="Sync changes from other apps"
+              description="Watches every cloud-linked project and document while the app is running. Files deleted outside the app stay in the cloud until you open and sync the project."
+            >
+              <ToggleSwitch label="Sync changes from other apps" checked={backgroundSync} onchange={(value) => (backgroundSync = value)} />
             </SettingsRow>
           </SettingsCard>
         </div>

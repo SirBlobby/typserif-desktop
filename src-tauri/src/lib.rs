@@ -7,6 +7,7 @@ mod diagnostics;
 mod fonts;
 mod git;
 mod latex;
+mod linked_sync;
 mod live;
 mod local_packages;
 mod lsp;
@@ -30,12 +31,14 @@ mod ws;
 mod zip_import;
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
 use assets::Asset;
 use db::Store;
+use linked_sync::background::BackgroundSync;
+use linked_sync::locks::SyncLocks;
 use live::LiveState;
 use lsp::{LspHandle, LspState};
 use ws::WsState;
@@ -97,6 +100,7 @@ fn update_settings(
     server_url: Option<String>,
     autosave_seconds: Option<u32>,
     sync_seconds: Option<u32>,
+    background_sync: Option<bool>,
 ) -> Result<Settings, String> {
     let mut settings = load_settings(&app, &store)?;
     if let Some(root) = workspace_root {
@@ -114,7 +118,11 @@ fn update_settings(
     if let Some(seconds) = sync_seconds {
         settings.sync_seconds = seconds;
     }
+    if let Some(enabled) = background_sync {
+        settings.background_sync = enabled;
+    }
     save_settings(&store, &settings)?;
+    app.state::<BackgroundSync>().set_enabled(&app, settings.background_sync);
     Ok(settings)
 }
 
@@ -1131,16 +1139,6 @@ fn cloud_download_document(
 }
 
 #[tauri::command(async)]
-fn cloud_sync_document(
-    app: AppHandle,
-    store: State<'_, Store>,
-    path: String,
-) -> Result<SyncReport, String> {
-    let (server_url, token) = cloud_credentials(&app, &store)?;
-    sync::sync_document(&server_url, &token, &app, &store, &path)
-}
-
-#[tauri::command(async)]
 fn cloud_room_id(
     app: AppHandle,
     store: State<'_, Store>,
@@ -1164,26 +1162,6 @@ fn cloud_room_id(
         .into_iter()
         .find(|entry| entry.path == file)
         .map(|entry| format!("project:{}:{}", cloud_project_id, entry.id)))
-}
-
-#[tauri::command(async)]
-fn cloud_resolve_document(
-    app: AppHandle,
-    store: State<'_, Store>,
-    path: String,
-    content: String,
-    server_hash: String,
-) -> Result<(), String> {
-    let (server_url, token) = cloud_credentials(&app, &store)?;
-    sync::resolve_document_conflict(
-        &server_url,
-        &token,
-        &app,
-        &store,
-        &path,
-        &content,
-        &server_hash,
-    )
 }
 
 #[tauri::command(async)]
@@ -1377,28 +1355,6 @@ fn cloud_clone_project(
 }
 
 #[tauri::command(async)]
-fn cloud_link_project(
-    app: AppHandle,
-    store: State<'_, Store>,
-    project: String,
-    cloud_project_id: Option<String>,
-) -> Result<SyncReport, String> {
-    let (server_url, token) = cloud_credentials(&app, &store)?;
-    let (dir, mut meta) = load_project(&app, &store, &project)?;
-
-    let cloud_project_id = match cloud_project_id {
-        Some(id) if !id.trim().is_empty() => id,
-        _ => sync::create_cloud_project(&server_url, &token, &project, None, Some(&meta.entrypoint))?.id,
-    };
-
-    meta.cloud_project_id = Some(cloud_project_id);
-    meta.base_hashes.clear();
-    store.save_meta(&project, &meta)?;
-
-    sync::push_project(&server_url, &token, &store, &project, &dir, &mut meta)
-}
-
-#[tauri::command(async)]
 fn cloud_unlink_project(app: AppHandle, store: State<'_, Store>, project: String) -> Result<(), String> {
     let (dir, mut meta) = load_project(&app, &store, &project)?;
     meta.cloud_project_id = None;
@@ -1406,70 +1362,6 @@ fn cloud_unlink_project(app: AppHandle, store: State<'_, Store>, project: String
     meta.last_synced_at = None;
     let _ = dir;
     store.forget_project(&project)
-}
-
-#[tauri::command(async)]
-fn cloud_push(app: AppHandle, store: State<'_, Store>, project: String) -> Result<SyncReport, String> {
-    let (server_url, token) = cloud_credentials(&app, &store)?;
-    let (dir, mut meta) = load_project(&app, &store, &project)?;
-    sync::push_project(&server_url, &token, &store, &project, &dir, &mut meta)
-}
-
-#[tauri::command(async)]
-fn cloud_pull(app: AppHandle, store: State<'_, Store>, project: String) -> Result<SyncReport, String> {
-    let (server_url, token) = cloud_credentials(&app, &store)?;
-    let (dir, mut meta) = load_project(&app, &store, &project)?;
-    sync::pull_project(&server_url, &token, &store, &project, &dir, &mut meta)
-}
-
-#[tauri::command(async)]
-fn cloud_sync(app: AppHandle, store: State<'_, Store>, project: String) -> Result<SyncReport, String> {
-    let (server_url, token) = cloud_credentials(&app, &store)?;
-    let (dir, mut meta) = load_project(&app, &store, &project)?;
-
-    let mut report = sync::pull_project(&server_url, &token, &store, &project, &dir, &mut meta)?;
-    if !report.conflicts.is_empty() {
-        return Ok(report);
-    }
-
-    let pushed = sync::push_project(&server_url, &token, &store, &project, &dir, &mut meta)?;
-    report.pushed = pushed.pushed;
-    report.deleted_remote = pushed.deleted_remote;
-    report.conflicts = pushed.conflicts;
-
-    Ok(report)
-}
-
-#[derive(Deserialize)]
-pub struct ResolutionRequest {
-    pub path: String,
-    pub content: String,
-    pub server_hash: String,
-}
-
-#[tauri::command(async)]
-fn cloud_resolve_conflicts(
-    app: AppHandle,
-    store: State<'_, Store>,
-    project: String,
-    resolutions: Vec<ResolutionRequest>,
-) -> Result<SyncReport, String> {
-    let (server_url, token) = cloud_credentials(&app, &store)?;
-    let (dir, mut meta) = load_project(&app, &store, &project)?;
-
-    for resolution in &resolutions {
-        sync::resolve_conflict(
-            &store,
-            &project,
-            &dir,
-            &mut meta,
-            &resolution.path,
-            &resolution.content,
-            &resolution.server_hash,
-        )?;
-    }
-
-    sync::push_project(&server_url, &token, &store, &project, &dir, &mut meta)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -1480,7 +1372,9 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
             let store = Store::open(&app.handle())?;
+            let background_sync = load_settings(app.handle(), &store)?.background_sync;
             app.manage(store);
+            app.state::<BackgroundSync>().set_enabled(app.handle(), background_sync);
             compile_cache::spawn_eviction()?;
             let handle = app.handle().clone();
             std::thread::spawn(move || git::context::remove_unused_caches(&handle));
@@ -1489,6 +1383,8 @@ pub fn run() {
         .manage(LspState::default())
         .manage(LiveState::default())
         .manage(WsState::default())
+        .manage(SyncLocks::default())
+        .manage(BackgroundSync::default())
         .on_window_event(|window, event| {
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
                 if let Some(state) = window.app_handle().try_state::<LspState>() {
@@ -1618,12 +1514,12 @@ pub fn run() {
             cloud_move_file,
             cloud_download_document,
             cloud_delete_document,
-            cloud_sync_document,
+            linked_sync::commands::cloud_sync_document,
             cloud_review_request,
             cloud_sign_in_url,
             cloud_user_avatar,
             cloud_room_id,
-            cloud_resolve_document,
+            linked_sync::commands::cloud_resolve_document,
             cloud_document_link,
             cloud_linked_documents,
             cloud_linked_projects,
@@ -1633,12 +1529,13 @@ pub fn run() {
             cloud_new_document,
             cloud_delete_project,
             cloud_clone_project,
-            cloud_link_project,
+            linked_sync::commands::cloud_link_project,
             cloud_unlink_project,
-            cloud_push,
-            cloud_pull,
-            cloud_sync,
-            cloud_resolve_conflicts,
+            linked_sync::commands::cloud_set_open_item,
+            linked_sync::commands::cloud_push,
+            linked_sync::commands::cloud_pull,
+            linked_sync::commands::cloud_sync,
+            linked_sync::commands::cloud_resolve_conflicts,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

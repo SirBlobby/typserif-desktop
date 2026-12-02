@@ -588,6 +588,7 @@ export async function openTarget(path: string) {
   try {
     const target = await api.targetInfo(path);
     app.target = target;
+    api.cloudSetOpenItem(path).catch(() => {});
     library.opened({ path, kind: target.standalone ? "document" : "project" });
     app.view = "editor";
     app.activePath = null;
@@ -626,6 +627,7 @@ export async function closeTarget() {
   closeLivePreview();
   app.view = "files";
   app.target = null;
+  api.cloudSetOpenItem(null).catch(() => {});
   app.activePath = null;
   app.editorContent = "";
   app.compiled = null;

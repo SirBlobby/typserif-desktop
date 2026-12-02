@@ -9,6 +9,7 @@ export interface Settings {
   account_username: string | null;
   autosave_seconds: number;
   sync_seconds: number;
+  background_sync: boolean;
 }
 
 export interface FileEntry {
@@ -332,6 +333,7 @@ export const updateSettings = (changes: {
   serverUrl?: string;
   autosaveSeconds?: number;
   syncSeconds?: number;
+  backgroundSync?: boolean;
 }) => invoke<Settings>("update_settings", changes);
 
 export interface CompatibilityStatus {
@@ -342,6 +344,14 @@ export interface CompatibilityStatus {
   min_desktop_version: string;
   message: string | null;
 }
+
+export interface BackgroundSyncResult {
+  path: string;
+  conflicts: number;
+}
+
+export const cloudSetOpenItem = (path: string | null) =>
+  invoke<void>("cloud_set_open_item", { path });
 
 export const cloudCheckCompatibility = (serverUrl: string) =>
   invoke<CompatibilityStatus>("cloud_check_compatibility", { serverUrl });
