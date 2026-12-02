@@ -50,13 +50,13 @@
 {#each app.shortcuts as shortcut (shortcut.id)}
   {@const active = isActive(shortcut)}
   <div
-    class="group flex h-9 w-full items-center rounded-lg text-[13px] transition-colors
+    class="group flex h-8.5 w-full items-center rounded-lg text-[13px] transition-colors
       {active
       ? 'bg-[var(--color-accent-soft)] font-medium text-[var(--color-ink)]'
       : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]/60 hover:text-[var(--color-ink)]'}"
   >
     <button
-      class="flex h-full min-w-0 flex-1 items-center gap-3 {collapsed ? 'justify-center px-0' : 'pl-3'}"
+      class="flex h-full min-w-0 flex-1 items-center gap-2.5 {collapsed ? 'justify-center px-0' : 'pl-2.5'}"
       title={shortcut.available ? shortcut.path : `${shortcut.path} is not available`}
       aria-label={shortcut.name}
       onclick={() => openShortcut(shortcut)}
@@ -84,8 +84,8 @@
   onclick={addShortcut}
   title={collapsed ? "Add a folder" : undefined}
   aria-label="Add a folder"
-  class="flex h-9 w-full items-center gap-3 rounded-lg text-[13px] text-[var(--color-ink-subtle)] transition-colors hover:bg-[var(--color-surface-sunken)]/60 hover:text-[var(--color-ink)]
-    {collapsed ? 'justify-center px-0' : 'px-3'}"
+  class="flex h-8.5 w-full items-center gap-2.5 rounded-lg text-[13px] text-[var(--color-ink-subtle)] transition-colors hover:bg-[var(--color-surface-sunken)]/60 hover:text-[var(--color-ink)]
+    {collapsed ? 'justify-center px-0' : 'px-2.5'}"
 >
   <Icon icon="ph:plus" class="w-5 shrink-0 text-base" />
   {#if !collapsed}Add folder{/if}

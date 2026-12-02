@@ -35,7 +35,7 @@
 <div class="relative" data-account-menu>
   {#if app.account}
     <button
-      class="flex w-full items-center gap-3 rounded-lg py-2 transition-colors hover:bg-[var(--color-surface-sunken)] {collapsed ? 'justify-center' : 'px-3'}"
+      class="flex w-full items-center gap-2.5 rounded-lg py-1.5 transition-colors hover:bg-[var(--color-surface-sunken)] {collapsed ? 'justify-center' : 'px-2.5'}"
       title={app.account.username}
       aria-haspopup="menu"
       aria-expanded={open}
