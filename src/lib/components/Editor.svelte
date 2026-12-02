@@ -20,6 +20,7 @@
   import { editorTheme } from "#lib/ts/editor-theme";
   import { LspBridge } from "#lib/ts/lsp";
   import { filePathFromUri, ProjectWorkspace } from "#lib/ts/editor/lsp-workspace";
+  import { sanitizeHtml } from "#lib/ts/editor/markdown-preview";
   import { lineCommentKeymap } from "#lib/ts/editor/line-comments";
   import { searchExtensions } from "#lib/ts/editor/search";
   import { editorSettingsStore } from "#lib/ts/editor/settings";
@@ -107,6 +108,7 @@
         rootUri: handle.root_uri,
         timeout: 10000,
         extensions: languageServerExtensions(),
+        sanitizeHTML: sanitizeHtml,
         workspace: (owner) => new ProjectWorkspace(owner, handle.root_uri, async (path) => (await onopenfile?.(path)) ?? null),
       }).connect(bridge.transport);
 

@@ -49,8 +49,12 @@ export function resolveRelativePath(fromFile: string, href: string): string | nu
   return parts.join("/");
 }
 
-export function renderMarkdown(source: string, resolveImage: ImageResolver): string {
+export function sanitizeHtml(html: string): string {
   addSanitizerHooks();
+  return DOMPurify.sanitize(html, SANITIZER_OPTIONS);
+}
+
+export function renderMarkdown(source: string, resolveImage: ImageResolver): string {
   const parser = new Marked({
     gfm: true,
     async: false,
@@ -60,5 +64,5 @@ export function renderMarkdown(source: string, resolveImage: ImageResolver): str
       if (resolved) token.href = resolved;
     },
   });
-  return DOMPurify.sanitize(parser.parse(source, { async: false }), SANITIZER_OPTIONS);
+  return sanitizeHtml(parser.parse(source, { async: false }));
 }
