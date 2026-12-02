@@ -34,7 +34,7 @@
 </script>
 
 <div
-  class="card card-interactive group relative flex cursor-pointer flex-col overflow-hidden
+  class="drive-card group flex flex-col overflow-hidden
     {entry.syncState === 'pending' ? 'border-[var(--color-accent)]/50' : ''}"
   role="button"
   tabindex="0"
@@ -61,19 +61,20 @@
     {/if}
   </div>
 
-  <div class="flex flex-grow flex-col py-3 pl-4 pr-2.5">
+  <div class="flex flex-grow flex-col p-4">
     <div class="flex items-center justify-between gap-1">
-      <h3 class="pointer-events-none truncate text-[13px] font-medium text-[var(--color-ink)]" title={entry.name}>{entry.name}</h3>
+      <h3 class="pointer-events-none truncate text-lg font-semibold text-[var(--color-ink)]" title={entry.name}>{entry.name}</h3>
       <button
-        class="icon-btn icon-btn-sm opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+        class="icon-btn"
         aria-label="{isDocument ? 'Document' : 'File'} actions"
         onclick={openMenuFromButton}
+        onkeydown={(event) => event.stopPropagation()}
       >
-        <Icon icon="ph:dots-three" class="text-base" />
+        <Icon icon="mdi:dots-vertical" class="text-xl" />
       </button>
     </div>
-    <p class="pointer-events-none mt-0.5 flex items-center gap-1 text-[11px] text-[var(--color-ink-muted)]">
-      <Icon icon={isDocument ? "ph:clock" : isFontName(entry.name) ? "ph:text-aa" : "ph:image"} class="text-xs" />
+    <p class="pointer-events-none mt-2 flex items-center gap-1 text-xs text-[var(--color-ink-muted)]">
+      <Icon icon={isDocument ? "mdi:clock-outline" : isFontName(entry.name) ? "mdi:format-font" : "mdi:image-outline"} class="text-sm" />
       {dateLabel}
       {#if entry.detail !== "Document" && isDocument}
         <span class="opacity-60">·</span>

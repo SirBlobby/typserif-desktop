@@ -4,6 +4,7 @@
   import type { BrowseEntry } from "#lib/ts/api";
   import { folderIconStyle } from "#lib/ts/folder-colors";
   import { entryIcon, entryTypeLabel, formatDate, isContainer, sizeLabel } from "#lib/ts/local-entries";
+  import LocalStarButton from "./LocalStarButton.svelte";
   import LocalSyncBadge from "./LocalSyncBadge.svelte";
 
   interface Props {
@@ -11,7 +12,7 @@
     dropTarget: string | null;
     actions: Snippet<[BrowseEntry]>;
     onactivate: (entry: BrowseEntry) => void;
-    oncontextmenu: (event: MouseEvent, path: string) => void;
+    oncontextmenu: (event: MouseEvent, entry: BrowseEntry) => void;
     ondragstart: (event: DragEvent, path: string) => void;
     ondragend: () => void;
     ondragover: (event: DragEvent, path: string) => void;
@@ -41,8 +42,8 @@
   }
 </script>
 
-<div class="card overflow-hidden" role="table" aria-label="Workspace items">
-  <div role="row" class="grid {columns} section-label gap-3 border-b border-[var(--color-line)] px-5 py-3">
+<div class="overflow-hidden rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)]" role="table" aria-label="Workspace items">
+  <div role="row" class="grid {columns} gap-3 border-b border-[var(--color-line)] bg-[var(--color-surface-muted)] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">
     <span role="columnheader">Name</span>
     <span role="columnheader">Type</span>
     <span role="columnheader">Modified</span>
@@ -56,11 +57,11 @@
       role="row"
       tabindex="0"
       draggable="true"
-      class="group grid {columns} cursor-pointer items-center gap-3 border-b border-[var(--color-line)] px-5 py-3 text-[13px] transition-colors last:border-b-0
-        {dropTarget === entry.path ? 'bg-[var(--color-accent-soft)]' : 'hover:bg-[var(--color-surface-sunken)]/60'}"
+      class="group grid {columns} cursor-pointer items-center gap-3 border-b border-[var(--color-line)] px-4 py-2 text-sm transition-colors last:border-b-0
+        {dropTarget === entry.path ? 'bg-[var(--color-accent-soft)]' : 'hover:bg-[var(--color-surface-muted)]'}"
       onclick={() => onactivate(entry)}
       onkeydown={(event) => event.key === "Enter" && onactivate(entry)}
-      oncontextmenu={(event) => oncontextmenu(event, entry.path)}
+      oncontextmenu={(event) => oncontextmenu(event, entry)}
       ondragstart={(event) => ondragstart(event, entry.path)}
       {ondragend}
       ondragover={(event) => container && ondragover(event, entry.path)}
@@ -69,14 +70,15 @@
     >
       <span role="cell" class="flex min-w-0 items-center gap-3">
         {#if entry.kind === "folder"}
-          <Icon icon="ph:folder-fill" class="shrink-0 text-lg" style={folderIconStyle(entry.color)} />
+          <Icon icon="mdi:folder" class="shrink-0 text-xl" style={folderIconStyle(entry.color)} />
         {:else if entry.kind === "project"}
-          <Icon icon="ph:folder-star-fill" class="shrink-0 text-lg text-[var(--color-accent)]" />
+          <Icon icon="mdi:folder-star" class="shrink-0 text-xl text-indigo-500" />
         {:else}
-          <Icon icon={entryIcon(entry)} class="shrink-0 text-lg {iconClass(entry)}" />
+          <Icon icon={entryIcon(entry)} class="shrink-0 text-xl {iconClass(entry)}" />
         {/if}
         <span class="truncate font-medium text-[var(--color-ink)]" title={entry.path}>{entry.name}</span>
         <LocalSyncBadge {entry} />
+        <LocalStarButton {entry} />
       </span>
       <span role="cell" class="truncate text-[var(--color-ink-muted)]">{entryTypeLabel(entry)}</span>
       <span role="cell" class="truncate text-[var(--color-ink-muted)]">{formatDate(entry.modified)}</span>

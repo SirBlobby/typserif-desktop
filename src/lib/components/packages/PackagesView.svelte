@@ -4,7 +4,7 @@
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import PackageCard from "./PackageCard.svelte";
   import ConfirmModal from "../ConfirmModal.svelte";
-  import CloudEmptyState from "../cloud/CloudEmptyState.svelte";
+  import EmptyState from "../drive/EmptyState.svelte";
   import { setError, setStatus } from "#lib/ts/state.svelte";
   import {
     listLocalPackages,
@@ -91,7 +91,7 @@
         <Icon icon="ph:spinner" class="animate-spin" /> Loading packages...
       </p>
     {:else if packages.length === 0}
-      <CloudEmptyState
+      <EmptyState
         icon="ph:package"
         heading="No local packages yet"
         message="Right-click a project with a typst.toml in your workspace and choose Install as @local package."

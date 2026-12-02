@@ -20,6 +20,12 @@
     pointer-events: none;
   }
 
+  .btn-lg {
+    height: 2.375rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.875rem;
+  }
+
   .btn-ghost {
     color: var(--color-ink-muted);
   }
@@ -186,6 +192,26 @@
   .card-interactive:hover {
     border-color: var(--color-line-strong);
     box-shadow: var(--shadow-md);
+  }
+
+  .drive-card {
+    position: relative;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  }
+
+  .drive-card:hover {
+    border-color: var(--color-accent);
+  }
+
+  .drive-card-target {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent-soft);
+    box-shadow: 0 0 0 1px var(--color-accent);
   }
 
   .bar {

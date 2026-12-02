@@ -34,9 +34,9 @@
 </script>
 
 <div
-  class="card group relative flex cursor-pointer flex-row items-center py-3.5 pl-4 pr-3
+  class="drive-card group flex flex-row items-center p-3
     {entry.syncState === 'pending' ? 'border-[var(--color-accent)]/50' : ''}
-    {dropActive ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]' : 'card-interactive'}"
+    {dropActive ? 'drive-card-target' : ''}"
   role="button"
   tabindex="0"
   title={entry.name}
@@ -52,29 +52,30 @@
 >
   {#if isFolder}
     <div
-      class="pointer-events-none mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
+      class="pointer-events-none mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-md"
       style={folderTileStyle(entry.color)}
     >
-      <Icon icon="ph:folder-fill" class="text-xl" style={folderIconStyle(entry.color)} />
+      <Icon icon="mdi:folder" class="text-2xl" style={folderIconStyle(entry.color)} />
     </div>
   {:else}
-    <div class="pointer-events-none mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--color-accent-soft)]">
-      <Icon icon="ph:folder-star-fill" class="text-xl text-[var(--color-accent)]" />
+    <div class="pointer-events-none mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-indigo-500/10">
+      <Icon icon="mdi:folder-star" class="text-2xl text-indigo-500" />
     </div>
   {/if}
   <div class="pointer-events-none min-w-0 flex-1 pr-8">
-    <p class="truncate text-[13px] font-medium text-[var(--color-ink)]">{entry.name}</p>
+    <p class="truncate text-sm font-medium text-[var(--color-ink)]">{entry.name}</p>
     <div class="mt-0.5 flex items-center gap-1.5">
-      <p class="truncate text-[11px] text-[var(--color-ink-muted)]">{entry.detail}</p>
+      <p class="truncate text-xs text-[var(--color-ink-muted)]">{entry.detail}</p>
       <CloudSyncBadge syncState={entry.syncState} />
     </div>
   </div>
 
   <button
-    class="icon-btn icon-btn-sm absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+    class="icon-btn absolute right-2 top-1/2 -translate-y-1/2"
     aria-label="{entry.kind === 'folder' ? 'Folder' : 'Project'} actions"
     onclick={openMenuFromButton}
+    onkeydown={(event) => event.stopPropagation()}
   >
-    <Icon icon="ph:dots-three" class="text-base" />
+    <Icon icon="mdi:dots-vertical" class="text-lg" />
   </button>
 </div>

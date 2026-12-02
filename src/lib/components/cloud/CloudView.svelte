@@ -28,16 +28,17 @@
     setError,
   } from "#lib/ts/state.svelte";
   import { driveSearch } from "#lib/ts/drive-search.svelte";
+  import type { CreateOption } from "#lib/ts/menu-actions";
   import { teamIcon } from "#lib/ts/team-icons";
   import { activeCloudSpace, canChangeActiveSpace } from "#lib/ts/cloud-spaces";
   import { readStoredPreference, writeStoredPreference } from "#lib/ts/view-filters";
-  import CloudActionMenu from "./CloudActionMenu.svelte";
-  import CloudEmptyState from "./CloudEmptyState.svelte";
-  import FilterBar from "../FilterBar.svelte";
-  import CloudHeader from "./CloudHeader.svelte";
+  import ActionMenu from "../drive/ActionMenu.svelte";
+  import DriveHeader from "../drive/DriveHeader.svelte";
+  import EmptyState from "../drive/EmptyState.svelte";
+  import FilterBar from "../drive/FilterBar.svelte";
   import CloudListView from "./CloudListView.svelte";
   import CloudRowCard from "./CloudRowCard.svelte";
-  import CloudSectionTitle from "./CloudSectionTitle.svelte";
+  import SectionTitle from "../drive/SectionTitle.svelte";
   import CloudTileCard from "./CloudTileCard.svelte";
 
   interface Props {
@@ -118,6 +119,21 @@
   const homeLabel = $derived(team?.name ?? "Home");
   const title = $derived(inShared ? "Shared with me" : (folderPath.at(-1)?.name ?? homeLabel));
 
+  const showActions = $derived(!inShared && canChangeActiveSpace());
+  const crumbs = $derived(
+    inShared
+      ? []
+      : [
+          { key: "", label: homeLabel, icon: team ? teamIcon(team) : "mdi:home-outline" },
+          ...folderPath.map((folder) => ({ key: folder.id, label: folder.name })),
+        ],
+  );
+
+  const createOptions: CreateOption[] = [
+    { label: "Project", description: "Multi-file workspace", icon: "mdi:folder-star", color: "text-indigo-500", run: () => onnewcloudproject() },
+    { label: "Folder", description: "Organize your files", icon: "mdi:folder-plus", color: "text-yellow-500", run: () => onnewcloudfolder() },
+  ];
+
   const allEntries = $derived([
     ...app.cloudFolders.map((folder) => folderEntry(folder, handlers)),
     ...app.cloudProjects.map((project) => projectEntry(project, linkedProject(project.id), handlers)),
@@ -183,8 +199,8 @@
     menu = { entry, x, y };
   }
 
-  function navigate(folderId: string | null) {
-    openCloudFolder(folderId ?? (inShared ? "shared" : null));
+  function navigate(folderId: string) {
+    openCloudFolder(folderId || null);
   }
 
   async function moveEntry(entry: CloudEntry, folderId: string | null) {
@@ -228,10 +244,10 @@
   }
 </script>
 
-<div class="scroll-thin h-full overflow-y-auto bg-[var(--color-surface-muted)] px-8 pb-8 pt-7">
+<div class="scroll-thin h-full overflow-y-auto bg-[var(--color-surface-muted)] px-6 py-6 lg:px-10">
   {#if !app.account}
-    <CloudEmptyState
-      icon="ph:cloud-slash"
+    <EmptyState
+      icon="mdi:cloud-off-outline"
       heading="Not connected"
       message="Connect a Typserif account to sync your documents and projects across devices."
     >
@@ -241,23 +257,26 @@
       >
         Sign in
       </button>
-    </CloudEmptyState>
+    </EmptyState>
   {:else}
-    <CloudHeader
+    {#snippet controls()}
+      <FilterBar bind:filters bind:viewMode sortOptions={cloudSortOptions} />
+    {/snippet}
+
+    <DriveHeader
       {title}
-      {folderPath}
-      rootLabel={inShared ? "Shared with me" : homeLabel}
-      rootIcon={inShared ? "ph:users-three" : team ? teamIcon(team) : "ph:cloud"}
-      showActions={!inShared && canChangeActiveSpace()}
+      {crumbs}
+      {showActions}
       loading={app.cloudLoading}
       {dropTarget}
+      uploadLabel="Upload"
+      {createOptions}
+      {controls}
       onnavigate={navigate}
       ondragovercrumb={allowDrop}
       ondragleavecrumb={leaveDrop}
       ondropcrumb={dropOn}
       onnewdocument={onnewclouddocument}
-      onnewproject={onnewcloudproject}
-      onnewfolder={onnewcloudfolder}
       onupload={onuploadfile}
     />
 
@@ -268,21 +287,19 @@
       </div>
     {/if}
 
-    <FilterBar bind:filters bind:viewMode sortOptions={cloudSortOptions} />
-
     {#if allEntries.length === 0 && app.cloudLoading}
       <div class="flex min-h-[45vh] items-center justify-center text-[var(--color-ink-muted)]">
         <Icon icon="ph:circle-notch" class="animate-spin text-2xl" />
       </div>
     {:else if allEntries.length === 0 && inShared}
-      <CloudEmptyState
-        icon="ph:users-three"
+      <EmptyState
+        icon="mdi:account-multiple-outline"
         heading="Nothing shared yet"
         message="Documents and projects other people share with you will appear here."
       />
     {:else if allEntries.length === 0}
-      <CloudEmptyState
-        icon={app.cloudFolder === null ? "ph:file-plus" : "ph:folder-open"}
+      <EmptyState
+        icon={app.cloudFolder === null ? "mdi:text-box-plus-outline" : "mdi:folder-open-outline"}
         heading={app.cloudFolder === null ? "Start your first document" : "This folder is empty"}
         message="Create a document, project or folder, or upload images and fonts to use in your Typst files."
       >
@@ -298,9 +315,9 @@
         >
           New project
         </button>
-      </CloudEmptyState>
+      </EmptyState>
     {:else if visibleEntries.length === 0}
-      <CloudEmptyState icon="ph:magnifying-glass-minus" heading="No matches" message="Nothing here matches your search." />
+      <EmptyState icon="mdi:magnify-remove-outline" heading="No matches" message="Nothing here matches your search." />
     {:else if viewMode === "list"}
       <CloudListView
         entries={[...containerEntries, ...tileEntries]}
@@ -315,9 +332,9 @@
       />
     {:else}
       {#if containerEntries.length > 0}
-        <section class="mb-9">
-          <CloudSectionTitle title="Folders & projects" />
-          <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+        <section class="mb-8">
+          <SectionTitle title="Folders & projects" />
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {#each containerEntries as entry (entry.key)}
               <CloudRowCard
                 {entry}
@@ -337,8 +354,8 @@
 
       {#if tileEntries.length > 0}
         <section>
-          <CloudSectionTitle title="Files" />
-          <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
+          <SectionTitle title="Files" />
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {#each tileEntries as entry (entry.key)}
               <CloudTileCard
                 {entry}
@@ -356,7 +373,7 @@
 </div>
 
 {#if menu}
-  <CloudActionMenu
+  <ActionMenu
     actions={menu.entry.actions}
     x={menu.x}
     y={menu.y}

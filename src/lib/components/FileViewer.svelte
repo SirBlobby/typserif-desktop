@@ -1,20 +1,22 @@
 <script lang="ts">
   import { matchesSearch, type SearchItem, type SearchState } from "#lib/ts/search-filters";
   import Icon from "@iconify/svelte";
+  import type { CreateOption } from "#lib/ts/menu-actions";
+  import { localActions } from "#lib/ts/local-actions";
   import * as api from "#lib/ts/api";
   import type { BrowseEntry } from "#lib/ts/api";
-  import { clampMenu } from "#lib/ts/menu-position";
   import TextMatches from "./search/TextMatches.svelte";
   import { driveSearch } from "#lib/ts/drive-search.svelte";
   import { library } from "#lib/ts/library.svelte";
-  import PageThumbnail from "./PageThumbnail.svelte";
-  import FolderColorSwatches from "./FolderColorSwatches.svelte";
-  import FilterBar from "./FilterBar.svelte";
-  import LocalHeader from "./local/LocalHeader.svelte";
+  import ActionMenu from "./drive/ActionMenu.svelte";
+  import DriveHeader from "./drive/DriveHeader.svelte";
+  import EmptyState from "./drive/EmptyState.svelte";
+  import FilterBar from "./drive/FilterBar.svelte";
+  import SectionTitle from "./drive/SectionTitle.svelte";
+  import LocalFolderCard from "./local/LocalFolderCard.svelte";
   import LocalListView from "./local/LocalListView.svelte";
-  import LocalSyncBadge from "./local/LocalSyncBadge.svelte";
-  import { folderIconStyle } from "#lib/ts/folder-colors";
-  import { entryIcon, formatDate, formatSize, isContainer, relativeTime } from "#lib/ts/local-entries";
+  import LocalTileCard from "./local/LocalTileCard.svelte";
+  import { isContainer } from "#lib/ts/local-entries";
   import {
     allSortOptions,
     defaultViewFilters,
@@ -73,8 +75,9 @@
   const FILTERS_KEY = "typst-desktop-local-filters";
   const VIEW_MODE_KEY = "typst-desktop-local-view-mode";
 
-  let menuFor = $state<string | null>(null);
-  let menuAt = $state({ x: 0, y: 0 });
+  const MENU_WIDTH = 208;
+
+  let menu = $state<{ entry: BrowseEntry; x: number; y: number } | null>(null);
   let nestedEntries = $state<BrowseEntry[] | null>(null);
   let filters = $state<ViewFilters>(readStoredPreference(FILTERS_KEY, defaultViewFilters));
   let viewMode = $state<ViewMode>(readStoredPreference(VIEW_MODE_KEY, "grid"));
@@ -108,22 +111,61 @@
   });
 
   function parentLabel(entry: BrowseEntry) {
+    if (!searching) return "";
     const base = app.currentDir ? `${app.currentDir}/` : "";
     const relative = entry.path.slice(base.length);
     return relative.includes("/") ? `In ${relative.slice(0, relative.lastIndexOf("/"))}` : "";
   }
 
-  function openContextMenu(event: MouseEvent, path: string) {
+  function openContextMenu(event: MouseEvent, entry: BrowseEntry) {
     event.preventDefault();
     event.stopPropagation();
-    menuAt = { x: event.clientX, y: event.clientY };
-    menuFor = path;
+    menu = { entry, x: event.clientX, y: event.clientY };
   }
+
+  function toggleMenu(event: MouseEvent, entry: BrowseEntry) {
+    event.stopPropagation();
+    if (menu?.entry.path === entry.path) {
+      menu = null;
+      return;
+    }
+    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { entry, x: bounds.right - MENU_WIDTH, y: bounds.bottom + 4 };
+  }
+
+  function actionsFor(entry: BrowseEntry) {
+    return localActions(entry, {
+      signedIn: Boolean(app.account),
+      open: activate,
+      uploadProject: onlink,
+      saveDocument: onsavetocloud,
+      installPackage: oninstallpackage,
+      openGit: ongit,
+      rename: onrename,
+      remove: ondelete,
+    });
+  }
+
+  const createOptions: CreateOption[] = [
+    { label: "Project", description: "Multi-file workspace", icon: "mdi:folder-star", color: "text-indigo-500", run: () => onnewproject() },
+    { label: "From template", description: "Start from a Typst Universe template", icon: "mdi:view-grid-plus-outline", color: "text-sky-500", run: () => onnewfromtemplate() },
+    { label: "Folder", description: "Organize your files", icon: "mdi:folder-plus", color: "text-yellow-500", run: () => onnewfolder() },
+    { label: "Convert to Typst", description: "From Word, LaTeX, Markdown or HTML", icon: "mdi:file-import", color: "text-purple-500", run: () => onconvert() },
+    { label: "From ZIP", description: "Project from a .zip archive", icon: "mdi:folder-zip-outline", color: "text-amber-500", run: () => onimportzip() },
+    { label: "From Git", description: "Import and sync a repository", icon: "mdi:git", color: "text-orange-500", run: () => onimportgit() },
+  ];
 
   const trail = $derived(breadcrumbs());
   const headerTitle = $derived(trail.at(-1)?.name ?? "Workspace");
-  const ancestors = $derived(trail.slice(0, -1));
   const inShortcut = $derived(shortcutForPath(app.currentDir) !== null);
+  const crumbs = $derived([
+    ...(inShortcut ? [] : [{ key: "", label: "Workspace", icon: "mdi:home-outline" }]),
+    ...trail.map((folder, index) => ({
+      key: folder.path,
+      label: folder.name,
+      icon: inShortcut && index === 0 ? "mdi:folder-outline" : undefined,
+    })),
+  ]);
 
   function searchItem(entry: BrowseEntry): SearchItem {
     const states: SearchState[] = ["device"];
@@ -221,7 +263,6 @@
   }
 
   async function changeFolderColor(entry: BrowseEntry, color: string | null) {
-    menuFor = null;
     if (color === entry.color) return;
     try {
       await api.setFolderColor(entry.path, color);
@@ -229,6 +270,11 @@
     } catch (error) {
       setError(error);
     }
+  }
+
+  function colorSetterFor(entry: BrowseEntry) {
+    if (entry.kind !== "folder") return null;
+    return (color: string | null) => changeFolderColor(entry, color);
   }
 
   function activate(entry: BrowseEntry) {
@@ -242,330 +288,126 @@
   }
 </script>
 
-{#snippet sectionTitle(label: string, count: number)}
-  <h2 class="section-label flex items-center gap-1.5">
-    {label}
-    <span class="tabular-nums text-[var(--color-ink-subtle)]/70">{count}</span>
-  </h2>
-{/snippet}
-
 {#snippet actions(entry: BrowseEntry)}
   <button
-    data-card-menu
-    class="icon-btn icon-btn-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 {menuFor === entry.path ? 'opacity-100' : ''}"
-    onclick={(event) => {
-      event.stopPropagation();
-      if (menuFor === entry.path) {
-        menuFor = null;
-        return;
-      }
-      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-      menuAt = { x: rect.right, y: rect.bottom + 4 };
-      menuFor = entry.path;
-    }}
-    aria-label="Actions"
+    class="icon-btn"
+    aria-label="Actions for {entry.name}"
+    aria-haspopup="menu"
+    aria-expanded={menu?.entry.path === entry.path}
+    onclick={(event) => toggleMenu(event, entry)}
+    onkeydown={(event) => event.stopPropagation()}
   >
-    <Icon icon="ph:dots-three" class="text-base" />
+    <Icon icon="mdi:dots-vertical" class="text-lg" />
   </button>
-
-  {#if menuFor === entry.path}
-    <div
-      use:clampMenu
-      class="menu fixed z-50 w-48"
-      style="left: {menuAt.x}px; top: {menuAt.y}px"
-    >
-      {#if entry.kind === "folder"}
-        <FolderColorSwatches color={entry.color} onchoose={(color) => changeFolderColor(entry, color)} />
-      {/if}
-      {#if entry.kind !== "file"}
-        <button
-          class="menu-item"
-          onclick={() => {
-            library.toggleStar({ path: entry.path, kind: entry.kind });
-            menuFor = null;
-          }}
-        >
-          {library.isStarred(entry.path) ? "Remove star" : "Add star"}
-        </button>
-      {/if}
-      {#if entry.kind === "project" || entry.kind === "document"}
-        <button
-          class="menu-item"
-          onclick={() => {
-            openTarget(entry.path);
-            menuFor = null;
-          }}
-        >
-          Open in editor
-        </button>
-      {:else if api.isViewablePath(entry.path)}
-        <button
-          class="menu-item"
-          onclick={() => {
-            viewFile(entry.path);
-            menuFor = null;
-          }}
-        >
-          {api.isPdfPath(entry.path) ? "Open PDF" : "Open image"}
-        </button>
-      {/if}
-      {#if entry.kind === "project" && !entry.cloud_project_id && app.account}
-        <button
-          class="menu-item"
-          onclick={() => {
-            onlink(entry);
-            menuFor = null;
-          }}
-        >
-          Upload to cloud
-        </button>
-      {/if}
-      {#if entry.kind === "document" && !entry.cloud_linked && app.account}
-        <button
-          class="menu-item"
-          onclick={() => {
-            onsavetocloud(entry);
-            menuFor = null;
-          }}
-        >
-          Save to cloud
-        </button>
-      {/if}
-      {#if entry.kind === "project"}
-        <button
-          class="menu-item"
-          onclick={() => {
-            oninstallpackage(entry);
-            menuFor = null;
-          }}
-        >
-          Install as @local package
-        </button>
-        <button
-          class="menu-item"
-          onclick={() => {
-            ongit(entry);
-            menuFor = null;
-          }}
-        >
-          Git sync
-        </button>
-      {/if}
-      <button
-        class="menu-item"
-        onclick={() => {
-          onrename(entry);
-          menuFor = null;
-        }}
-      >
-        Rename
-      </button>
-      <button
-        class="menu-item menu-item-danger"
-        onclick={() => {
-          ondelete(entry);
-          menuFor = null;
-        }}
-      >
-        Delete
-      </button>
-    </div>
-  {/if}
 {/snippet}
 
-<svelte:window
-  onclick={(event) => {
-    if (!(event.target as HTMLElement).closest("[data-card-menu]")) {
-      menuFor = null;
-    }
-  }}
-/>
+{#snippet controls()}
+  <FilterBar bind:filters bind:viewMode sortOptions={allSortOptions} />
+{/snippet}
 
 <div
-  class="flex h-full flex-col bg-[var(--color-surface-muted)]"
+  class="scroll-thin h-full overflow-y-auto bg-[var(--color-surface-muted)] px-6 py-6 lg:px-10"
   role="presentation"
   oncontextmenu={(event) => event.preventDefault()}
 >
-  <LocalHeader
+  <DriveHeader
     title={headerTitle}
-    {ancestors}
-    showTrail={trail.length > 0 && (!inShortcut || ancestors.length > 0)}
-    {inShortcut}
+    {crumbs}
     {dropTarget}
+    uploadLabel="Import"
+    {createOptions}
+    controls={driveSearch.documentText === null ? controls : undefined}
+    onnavigate={browseTo}
     ondragovercrumb={allowDrop}
     ondragleavecrumb={leaveDrop}
     ondropcrumb={handleDrop}
-    {onupload}
     {onnewdocument}
-    {onnewproject}
-    {onnewfromtemplate}
-    {onimportgit}
-    {onimportzip}
-    {onnewfolder}
-    {onconvert}
+    {onupload}
   />
 
-  <div class="scroll-thin flex-1 overflow-y-auto px-8 pb-8">
-    {#if driveSearch.documentText !== null}
-      <TextMatches query={driveSearch.documentText} />
-    {:else if app.entries.length === 0}
-      <div class="empty-state h-full gap-3">
-        <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-surface-sunken)]">
-          <Icon icon="ph:folder-open" class="text-3xl text-[var(--color-ink-muted)]" />
-        </span>
-        <p class="text-sm text-[var(--color-ink-muted)]">This folder is empty</p>
-        <div class="flex gap-2">
-          <button class="btn btn-primary" onclick={onnewdocument}>New document</button>
-          <button class="btn btn-secondary" onclick={onnewproject}>New project</button>
-          <button class="btn btn-secondary" onclick={onnewfromtemplate}>From template</button>
+  {#if driveSearch.documentText !== null}
+    <TextMatches query={driveSearch.documentText} />
+  {:else if app.entries.length === 0}
+    <EmptyState
+      icon={app.currentDir === "" ? "mdi:text-box-plus-outline" : "mdi:folder-open-outline"}
+      heading={app.currentDir === "" ? "Start your first document" : "This folder is empty"}
+      message="Create a document, project or folder, or import files to use in your Typst documents."
+    >
+      <button class="btn btn-primary" onclick={onnewdocument}>New document</button>
+      <button class="btn btn-secondary" onclick={onnewproject}>New project</button>
+      <button class="btn btn-secondary" onclick={onnewfromtemplate}>From template</button>
+    </EmptyState>
+  {:else if visibleEntries.length === 0}
+    <EmptyState icon="mdi:magnify-remove-outline" heading="No matches" message="Nothing here matches your search." />
+  {:else if viewMode === "list"}
+    <LocalListView
+      entries={visibleEntries}
+      {dropTarget}
+      {actions}
+      onactivate={activate}
+      oncontextmenu={openContextMenu}
+      ondragstart={startDrag}
+      ondragend={endDrag}
+      ondragover={allowDrop}
+      ondragleave={leaveDrop}
+      ondrop={handleDrop}
+    />
+  {:else}
+    {#if visibleContainers.length > 0}
+      <section class="mb-8">
+        <SectionTitle title="Folders & projects" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {#each visibleContainers as entry (entry.path)}
+            <LocalFolderCard
+              {entry}
+              location={parentLabel(entry)}
+              dropActive={dropTarget === entry.path}
+              {actions}
+              onactivate={activate}
+              oncontextmenu={openContextMenu}
+              ondragstart={startDrag}
+              ondragend={endDrag}
+              ondragover={allowDrop}
+              ondragleave={leaveDrop}
+              ondrop={handleDrop}
+            />
+          {/each}
         </div>
-      </div>
-    {:else}
-      <FilterBar bind:filters bind:viewMode sortOptions={allSortOptions} />
-
-      {#if visibleEntries.length === 0}
-        <div class="empty-state py-16">
-          <Icon icon="ph:magnifying-glass-minus" class="text-3xl" />
-          <p class="text-sm">Nothing here matches your search.</p>
-        </div>
-      {:else if viewMode === "list"}
-        <LocalListView
-          entries={visibleEntries}
-          {dropTarget}
-          {actions}
-          onactivate={activate}
-          oncontextmenu={openContextMenu}
-          ondragstart={startDrag}
-          ondragend={endDrag}
-          ondragover={allowDrop}
-          ondragleave={leaveDrop}
-          ondrop={handleDrop}
-        />
-      {:else}
-        <div class="flex flex-col gap-9">
-          {#if visibleContainers.length > 0}
-            <section class="flex flex-col gap-4">
-              {@render sectionTitle("Folders", visibleContainers.length)}
-              <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-                {#each visibleContainers as entry (entry.path)}
-                  <div
-                    class="card card-interactive group relative flex items-center gap-3 py-3.5 pl-4 pr-3
-                      {dropTarget === entry.path
-                      ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
-                      : ''}"
-                    role="group"
-                    draggable="true"
-                    ondragstart={(event) => startDrag(event, entry.path)}
-                    ondragend={endDrag}
-                    ondragover={(event) => allowDrop(event, entry.path)}
-                    ondragleave={() => leaveDrop(entry.path)}
-                    ondrop={(event) => handleDrop(event, entry.path)}
-                    oncontextmenu={(event) => openContextMenu(event, entry.path)}
-                  >
-                    <button
-                      class="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                      ondblclick={() => activate(entry)}
-                      onclick={() => activate(entry)}
-                    >
-                      <Icon
-                        icon={entry.kind === "project"
-                          ? "ph:folder-star-fill"
-                          : "ph:folder-fill"}
-                        class="shrink-0 text-[1.375rem] {entry.kind === 'project' ? 'text-[var(--color-accent)]' : ''}"
-                        style={entry.kind === "folder" ? folderIconStyle(entry.color) : undefined}
-                      />
-                      <span class="min-w-0 flex-1">
-                        <span class="flex items-center gap-1.5">
-                          <span
-                            class="truncate text-[13px] font-medium"
-                            title={entry.name}
-                          >
-                            {entry.name}
-                          </span>
-                          <LocalSyncBadge {entry} />
-                        </span>
-                        <span
-                          class="block truncate text-[11px] text-[var(--color-ink-muted)]"
-                        >
-                          {searching && parentLabel(entry) ? `${parentLabel(entry)} · ` : ""}{entry.kind === "project" ? "Project · " : ""}{entry.child_count === 1 ? "1 item" : `${entry.child_count} items`}
-                        </span>
-                      </span>
-                    </button>
-
-                    {@render actions(entry)}
-                  </div>
-                {/each}
-              </div>
-            </section>
-          {/if}
-
-          {#if visibleDocuments.length > 0}
-            <section class="flex flex-col gap-4">
-              {@render sectionTitle("Documents", visibleDocuments.length)}
-              <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-                {#each visibleDocuments as entry (entry.path)}
-                  <div
-                    class="card card-interactive group relative flex flex-col overflow-hidden"
-                    role="group"
-                    draggable="true"
-                    ondragstart={(event) => startDrag(event, entry.path)}
-                    ondragend={endDrag}
-                    oncontextmenu={(event) => openContextMenu(event, entry.path)}
-                  >
-                    <button
-                      class="flex flex-col text-left"
-                      ondblclick={() => activate(entry)}
-                      onclick={() => activate(entry)}
-                    >
-                      <PageThumbnail
-                        thumbnail={thumbs[entry.path] ?? null}
-                        name={entry.name}
-                        fallbackIcon={entryIcon(entry)}
-                        fallbackClass={entry.kind === "document"
-                          ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)]"
-                          : "bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]"}
-                      />
-                    </button>
-
-                    <div class="flex items-center gap-1.5 py-3 pl-4 pr-2.5">
-                      <button
-                        class="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
-                        onclick={() => activate(entry)}
-                      >
-                        <span class="flex items-center gap-1.5">
-                          <span
-                            class="min-w-0 flex-1 truncate text-[13px] font-medium"
-                            title={entry.name}
-                          >
-                            {entry.name}
-                          </span>
-                          <LocalSyncBadge {entry} />
-                        </span>
-                        <span class="text-[11px] text-[var(--color-ink-muted)]">
-                          {#if searching && parentLabel(entry)}
-                            {parentLabel(entry)}
-                          {:else if entry.cloud_linked && entry.sync_state === "pending"}
-                            Not synced
-                          {:else if entry.cloud_linked}
-                            Synced {relativeTime(entry.last_synced_at)}
-                          {:else}
-                            {formatSize(entry.size)}
-                            {#if entry.modified}
-                              · {formatDate(entry.modified)}
-                            {/if}
-                          {/if}
-                        </span>
-                      </button>
-
-                      {@render actions(entry)}
-                    </div>
-                  </div>
-                {/each}
-              </div>
-            </section>
-          {/if}
-        </div>
-      {/if}
+      </section>
     {/if}
-  </div>
+
+    {#if visibleDocuments.length > 0}
+      <section>
+        <SectionTitle title="Files" />
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          {#each visibleDocuments as entry (entry.path)}
+            <LocalTileCard
+              {entry}
+              location={parentLabel(entry)}
+              thumbnail={thumbs[entry.path] ?? null}
+              {actions}
+              onactivate={activate}
+              oncontextmenu={openContextMenu}
+              ondragstart={startDrag}
+              ondragend={endDrag}
+            />
+          {/each}
+        </div>
+      </section>
+    {/if}
+  {/if}
 </div>
+
+{#if menu}
+  {@const { entry, x, y } = menu}
+  {#key menu}
+    <ActionMenu
+      actions={actionsFor(entry)}
+      {x}
+      {y}
+      color={entry.color}
+      onsetcolor={colorSetterFor(entry)}
+      onclose={() => (menu = null)}
+    />
+  {/key}
+{/if}

@@ -1,4 +1,5 @@
 import * as api from "./api";
+import type { MenuAction } from "./menu-actions";
 import {
   allSortOptions,
   defaultViewFilters,
@@ -24,14 +25,6 @@ export const defaultCloudFilters: CloudFilters = defaultViewFilters;
 
 export const cloudSortOptions = allSortOptions.filter((option) => option.value !== "size");
 
-export interface CloudAction {
-  label: string;
-  icon: string;
-  color?: string;
-  danger?: boolean;
-  run: () => void;
-}
-
 export interface CloudEntry {
   key: string;
   kind: CloudKind;
@@ -46,7 +39,7 @@ export interface CloudEntry {
   color: string | null;
   setColor: ((color: string | null) => void) | null;
   open: () => void;
-  actions: CloudAction[];
+  actions: MenuAction[];
 }
 
 export interface CloudHandlers {
@@ -96,9 +89,9 @@ export function folderEntry(folder: CloudFolder, handlers: CloudHandlers): Cloud
     setColor: (color) => handlers.setFolderColor(folder, color),
     open: () => handlers.openFolder(folder),
     actions: [
-      { label: "Open", icon: "ph:folder-open", run: () => handlers.openFolder(folder) },
-      { label: "Rename", icon: "ph:pencil-simple", run: () => handlers.renameFolder(folder) },
-      { label: "Delete", icon: "ph:trash", danger: true, run: () => handlers.deleteFolder(folder) },
+      { label: "Open", icon: "mdi:folder-open-outline", color: "text-yellow-500", run: () => handlers.openFolder(folder) },
+      { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFolder(folder) },
+      { label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteFolder(folder) },
     ],
   };
 }
@@ -111,13 +104,13 @@ export function projectEntry(
   const open = linked
     ? () => handlers.openLocal(linked.path)
     : () => handlers.cloneProject(project.id, project.name);
-  const actions: CloudAction[] = [
+  const actions: MenuAction[] = [
     linked
-      ? { label: "Open", icon: "ph:arrow-square-out", run: open }
-      : { label: "Download to this device", icon: "ph:download-simple", run: open },
+      ? { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: open }
+      : { label: "Download to this device", icon: "mdi:download", color: "text-teal-500", run: open },
   ];
   if (project.role === "owner") {
-    actions.push({ label: "Delete", icon: "ph:trash", danger: true, run: () => handlers.deleteProject(project.id) });
+    actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteProject(project.id) });
   }
 
   return {
@@ -146,16 +139,16 @@ export function documentEntry(
   const open = linked
     ? () => handlers.openLocal(linked.path)
     : () => handlers.downloadDocument(document.id, document.title);
-  const actions: CloudAction[] = [
+  const actions: MenuAction[] = [
     linked
-      ? { label: "Open", icon: "ph:arrow-square-out", run: open }
-      : { label: "Download to this device", icon: "ph:download-simple", run: open },
+      ? { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: open }
+      : { label: "Download to this device", icon: "mdi:download", color: "text-teal-500", run: open },
   ];
   if (linked) {
-    actions.push({ label: "Remove from this device", icon: "ph:minus-circle", run: () => handlers.removeDownload(linked.path) });
+    actions.push({ label: "Remove from this device", icon: "mdi:minus-circle-outline", color: "text-orange-500", run: () => handlers.removeDownload(linked.path) });
   }
   if (document.role === "owner") {
-    actions.push({ label: "Delete", icon: "ph:trash", danger: true, run: () => handlers.deleteDocument(document.id) });
+    actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteDocument(document.id) });
   }
 
   return {
@@ -193,10 +186,10 @@ export function fileEntry(file: CloudFile, handlers: CloudHandlers): CloudEntry 
     setColor: null,
     open: () => handlers.openFile(file.id, file.name),
     actions: [
-      { label: "Open", icon: "ph:arrow-square-out", run: () => handlers.openFile(file.id, file.name) },
-      { label: "Add to assets", icon: "ph:download-simple", run: addToAssets },
-      { label: "Rename", icon: "ph:pencil-simple", run: () => handlers.renameFile(file) },
-      { label: "Delete", icon: "ph:trash", danger: true, run: () => handlers.deleteFile(file.id) },
+      { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: () => handlers.openFile(file.id, file.name) },
+      { label: "Add to assets", icon: "mdi:download", color: "text-teal-500", run: addToAssets },
+      { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFile(file) },
+      { label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteFile(file.id) },
     ],
   };
 }

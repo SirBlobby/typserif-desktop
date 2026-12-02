@@ -2,15 +2,15 @@ import * as api from "./api";
 import type { BrowseEntry } from "./api";
 
 const kindIcons = {
-  project: "ph:folder-star",
-  folder: "ph:folder",
-  document: "ph:file-text",
-  file: "ph:file",
+  project: "mdi:folder-star",
+  folder: "mdi:folder",
+  document: "mdi:file-document",
+  file: "mdi:file",
 };
 
 export function entryIcon(entry: BrowseEntry): string {
-  if (entry.kind === "file" && api.isPdfPath(entry.path)) return "ph:file-pdf";
-  if (entry.kind === "file" && api.isImagePath(entry.path)) return "ph:image";
+  if (entry.kind === "file" && api.isPdfPath(entry.path)) return "mdi:file-pdf-box";
+  if (entry.kind === "file" && api.isImagePath(entry.path)) return "mdi:image";
   return kindIcons[entry.kind];
 }
 
@@ -57,7 +57,7 @@ export function formatSize(bytes: number): string {
 export function formatDate(value: string | null): string {
   if (!value) return "";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
 export function sizeLabel(entry: BrowseEntry): string {

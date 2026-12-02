@@ -19,9 +19,9 @@
   let { entries, dropTarget, canDrop, onmenu, ondragstart, ondragend, ondragover, ondragleave, ondrop }: Props = $props();
 
   const kindIcons = {
-    folder: { icon: "ph:folder-fill", color: "text-[var(--color-ink-subtle)]" },
-    project: { icon: "ph:folder-star-fill", color: "text-[var(--color-accent)]" },
-    document: { icon: "ph:file-text", color: "text-[var(--color-accent)]" },
+    folder: { icon: "mdi:folder", color: "text-[var(--color-ink-subtle)]" },
+    project: { icon: "mdi:folder-star", color: "text-indigo-500" },
+    document: { icon: "mdi:file-document", color: "text-[var(--color-accent)]" },
     file: { icon: "", color: "text-[var(--color-success)]" },
   };
 
@@ -40,8 +40,8 @@
   }
 </script>
 
-<div class="card overflow-hidden" role="table" aria-label="Drive items">
-  <div role="row" class="grid {columns} gap-3 border-b border-[var(--color-line)] px-5 py-3 section-label">
+<div class="overflow-hidden rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)]" role="table" aria-label="Drive items">
+  <div role="row" class="grid {columns} gap-3 border-b border-[var(--color-line)] bg-[var(--color-surface-muted)] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">
     <span role="columnheader">Name</span>
     <span role="columnheader">Type</span>
     <span role="columnheader">Modified</span>
@@ -56,8 +56,8 @@
       role="row"
       tabindex="0"
       draggable="true"
-      class="group grid {columns} cursor-pointer items-center gap-3 border-b border-[var(--color-line)] px-5 py-3 text-[13px] transition-colors last:border-b-0
-        {dropTarget === entry.id && isFolder ? 'bg-[var(--color-accent-soft)]' : 'hover:bg-[var(--color-surface-sunken)]/60'}"
+      class="group grid {columns} cursor-pointer items-center gap-3 border-b border-[var(--color-line)] px-4 py-2 text-sm transition-colors last:border-b-0
+        {dropTarget === entry.id && isFolder ? 'bg-[var(--color-accent-soft)]' : 'hover:bg-[var(--color-surface-muted)]'}"
       onclick={entry.open}
       onkeydown={(event) => event.key === "Enter" && entry.open()}
       oncontextmenu={(event) => openMenuAtCursor(event, entry)}
@@ -69,9 +69,9 @@
     >
       <span role="cell" class="flex min-w-0 items-center gap-3">
         {#if isFolder}
-          <Icon icon={style.icon} class="shrink-0 text-lg" style={folderIconStyle(entry.color)} />
+          <Icon icon={style.icon} class="shrink-0 text-xl" style={folderIconStyle(entry.color)} />
         {:else}
-          <Icon icon={entry.kind === "file" ? fileIcon(entry.name) : style.icon} class="shrink-0 text-lg {style.color}" />
+          <Icon icon={entry.kind === "file" ? fileIcon(entry.name) : style.icon} class="shrink-0 text-xl {style.color}" />
         {/if}
         <span class="truncate font-medium text-[var(--color-ink)]" title={entry.name}>{entry.name}</span>
       </span>
@@ -84,7 +84,7 @@
           aria-label="Actions for {entry.name}"
           onclick={(event) => openMenuFromButton(event, entry)}
         >
-          <Icon icon="ph:dots-three" class="text-base" />
+          <Icon icon="mdi:dots-vertical" class="text-base" />
         </button>
       </span>
     </div>

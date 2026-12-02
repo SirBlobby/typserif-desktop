@@ -1,11 +1,11 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import type { CloudAction } from "#lib/ts/cloud-entries";
+  import type { MenuAction } from "#lib/ts/menu-actions";
   import FolderColorSwatches from "../FolderColorSwatches.svelte";
   import { clampMenu } from "#lib/ts/menu-position";
 
   interface Props {
-    actions: CloudAction[];
+    actions: MenuAction[];
     x: number;
     y: number;
     color?: string | null;
@@ -25,7 +25,7 @@
   const regularActions = $derived(actions.filter((action) => !action.danger));
   const dangerActions = $derived(actions.filter((action) => action.danger));
 
-  function run(action: CloudAction) {
+  function run(action: MenuAction) {
     onclose();
     action.run();
   }
@@ -35,7 +35,7 @@
 
 <div
   use:clampMenu
-  class="menu fixed z-[100] w-52"
+  class="menu fixed z-[100] w-52 text-sm"
   style="left: {x}px; top: {y}px"
   role="menu"
 >
