@@ -5,6 +5,7 @@ use tauri::{AppHandle, State};
 
 use super::messages::{LiveMessage, LiveRequest};
 use super::session::{Compiled, Session};
+use crate::preview_caret::{self, Caret};
 use crate::preview_sync::{self, ClickTarget, PagePoint};
 
 #[derive(Default)]
@@ -46,6 +47,12 @@ pub fn live_cursor(state: State<'_, LiveState>, seq: u64, file: String, offset: 
         .compiled(seq)
         .map(|compiled| preview_sync::cursor_positions(&compiled.world, &compiled.document, &file, offset))
         .unwrap_or_default()
+}
+
+#[tauri::command(async)]
+pub fn live_caret(state: State<'_, LiveState>, seq: u64, file: String, offset: usize) -> Option<Caret> {
+    let compiled = state.compiled(seq)?;
+    preview_caret::caret(&compiled.world, &compiled.document, &file, offset)
 }
 
 #[tauri::command(async)]

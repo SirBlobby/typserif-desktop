@@ -640,8 +640,9 @@ export async function refreshTarget() {
   }
 }
 
-export async function openFile(file: string) {
+export async function openFile(file: string, options: { keepPreview?: boolean } = {}) {
   if (!app.target) return;
+  keptEntrypoint = options.keepPreview === true ? (activeEntrypoint() ?? app.target.entrypoint) : null;
 
   cancelScheduledCompile();
   cancelAutosave();
@@ -698,6 +699,12 @@ function liveOverrides(): Record<string, string> | undefined {
 }
 
 let livePreview: LivePreview | null = null;
+let keptEntrypoint: string | null = null;
+
+function activeEntrypoint(): string | undefined {
+  if (keptEntrypoint) return keptEntrypoint;
+  return app.activePath && /\.(typ|tex)$/i.test(app.activePath) ? app.activePath : undefined;
+}
 
 function openLivePreview(path: string) {
   livePreview?.detach();
@@ -728,9 +735,8 @@ function closeLivePreview() {
 export async function compile() {
   if (!app.target || !livePreview) return;
 
-  const isSource = app.activePath !== null && /\.(typ|tex)$/i.test(app.activePath);
   const { seq, finished } = livePreview.compile({
-    entrypoint: isSource && app.activePath ? app.activePath : undefined,
+    entrypoint: activeEntrypoint(),
     overrides: liveOverrides(),
   });
   recordSentInput(seq, { targetPath: app.target.path, activePath: app.activePath, editorContent: app.editorContent });

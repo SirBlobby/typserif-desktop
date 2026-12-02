@@ -1,5 +1,5 @@
 import * as api from "./api";
-import type { ClickTarget, PagePoint } from "./api";
+import type { Caret, ClickTarget, PagePoint } from "./api";
 import { app } from "./state.svelte";
 
 export interface CompileInput {
@@ -43,6 +43,13 @@ export async function previewPointForCursor(offset: number): Promise<PagePoint |
   if (seq === null || !app.activePath || !/\.typ$/i.test(app.activePath)) return null;
   const positions = await api.liveCursor(seq, app.activePath, offset).catch(() => []);
   return positions[0] ?? null;
+}
+
+export async function caretForCursor(offset: number): Promise<Caret | null | "outdated"> {
+  const seq = shownSeq();
+  if (seq === null) return "outdated";
+  if (!app.activePath || !/\.typ$/i.test(app.activePath)) return null;
+  return api.liveCaret(seq, app.activePath, offset).catch(() => null);
 }
 
 export async function sourceForPreviewClick(point: PagePoint): Promise<ClickTarget | null> {

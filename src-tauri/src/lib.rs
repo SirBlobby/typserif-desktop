@@ -11,6 +11,7 @@ mod live;
 mod local_packages;
 mod lsp;
 mod pandoc;
+mod preview_caret;
 mod preview_sync;
 mod review;
 mod search;
@@ -1560,6 +1561,7 @@ pub fn run() {
             live::commands::live_close,
             live::commands::live_cursor,
             live::commands::live_click,
+            live::commands::live_caret,
             export_target,
             set_folder_color,
             shortcuts::list_shortcuts,

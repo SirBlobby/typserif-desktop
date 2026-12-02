@@ -19,6 +19,7 @@ export interface EditorSettings {
   indentSize: number;
   autoCloseBrackets: boolean;
   previewSync: boolean;
+  typeInPreview: boolean;
 }
 
 export const MIN_FONT_SIZE = 10;
@@ -65,7 +66,8 @@ export const defaultEditorSettings: EditorSettings = {
   wordWrap: true,
   indentSize: 2,
   autoCloseBrackets: true,
-  previewSync: true
+  previewSync: true,
+  typeInPreview: true
 };
 
 const STORAGE_KEY = "editor-settings";

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { untrack } from "svelte";
-  import type { CompileResult, Diagnostic, PagePoint } from "#lib/ts/api";
+  import type { Caret, CompileResult, Diagnostic, PagePoint } from "#lib/ts/api";
   import ErrorBar from "#lib/components/ErrorBar.svelte";
   import { trackVisible } from "#lib/ts/preview/viewport";
   import { PreviewPageCache } from "#lib/ts/preview-pages";
@@ -13,11 +13,12 @@
     diagnostics: Diagnostic[];
     compiling: boolean;
     jumpTo?: JumpTarget | null;
+    caret?: Caret | null;
     onpageclick?: (point: PagePoint) => void;
     onopenerror?: (error: Diagnostic) => void;
   }
 
-  let { compiled, diagnostics, compiling, jumpTo = null, onpageclick, onopenerror }: Props = $props();
+  let { compiled, diagnostics, compiling, jumpTo = null, caret = null, onpageclick, onopenerror }: Props = $props();
 
   const MARKER_DURATION_MS = 900;
   const pageCache = new PreviewPageCache();
@@ -112,6 +113,13 @@
             style={page.size ? `aspect-ratio: ${page.size.width} / ${page.size.height};` : page.svg ? "" : "aspect-ratio: 210 / 297;"}
           >
             {@html page.svg}
+            {#if caret?.page === index + 1}
+              <span
+                class="typing-caret"
+                class:warning={errors.length > 0}
+                style="left: {caret.x * 100}%; top: {caret.y * 100}%; height: {caret.height * 100}%;"
+              ></span>
+            {/if}
             {#if marker?.page === index + 1}
               {#key marker.seq}
                 <span class="jump-marker" style="left: {marker.x * 100}%; top: {marker.y * 100}%;"></span>
@@ -138,6 +146,25 @@
 <style>
   .preview-page.sized {
     content-visibility: auto;
+  }
+
+  .typing-caret {
+    position: absolute;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--color-accent);
+    pointer-events: none;
+    animation: typing-caret 1s step-end infinite;
+  }
+
+  .typing-caret.warning {
+    background: var(--color-danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 30%, transparent);
+    animation: none;
+  }
+
+  @keyframes typing-caret {
+    50% { opacity: 0; }
   }
 
   .jump-marker {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { registerHotkey, unregisterAll } from "#lib/ts/hotkeys";
   import { save } from "@tauri-apps/plugin-dialog";
   import { writeImage, writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -43,6 +43,8 @@
   import PresentationMode from "#lib/components/PresentationMode.svelte";
   import type { PresentationLayout } from "#lib/ts/presentation-sync";
   import { cursorClickSync, revealOffset } from "#lib/ts/editor-preview-sync";
+  import { caretFollower, CODE_TEXT_MESSAGE, hiddenSourceClass, PreviewTyping, sourcePopupClass } from "#lib/ts/preview/preview-typing.svelte";
+  import SourcePopupHeader from "#lib/components/editor/SourcePopupHeader.svelte";
   import { previewPointForCursor, sourceForPreviewClick } from "#lib/ts/preview-sync.svelte";
   import PageSettingsModal from "#lib/components/PageSettingsModal.svelte";
   import CitationsModal from "#lib/components/citations/CitationsModal.svelte";
@@ -132,17 +134,40 @@
   let createLanguage = $state<DocumentLanguage>("typst");
   let editorView = $state<EditorView | null>(null);
   let searchBar = $state<SearchBar | null>(null);
-  const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor)];
+  const typing = new PreviewTyping(() => editorView);
+  const typingInPreview = $derived(
+    $editorSettingsStore.typeInPreview && previewMode.current === "preview" && /\.typ$/i.test(app.activePath ?? ""),
+  );
+  const codeVisible = $derived(!typingInPreview || typing.popup !== null);
+  const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
   let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
   let pendingSelection = $state<{ path: string; offset: number } | null>(null);
   let presentationLayout = $state<PresentationLayout | null>(null);
+
+  const editorPaneClass = $derived.by(() => {
+    if (typingInPreview) return typing.popup ? sourcePopupClass : hiddenSourceClass;
+    if (previewMode.current === "preview") return "hidden min-w-0 flex-col";
+    if (previewMode.current === "split") return "flex min-w-0 flex-col flex-[var(--editor-grow)_1_0%]";
+    return "flex min-w-0 flex-1 flex-col border-r border-[var(--color-line)]";
+  });
+
+  function followCaret() {
+    if (typingInPreview) typing.follow();
+  }
+
+  $effect(() => {
+    void app.compiled;
+    void app.target?.path;
+    if (typingInPreview) untrack(() => typing.follow());
+    else untrack(() => typing.reset());
+  });
 
   function jumpPreviewTo(point: PagePoint) {
     jumpTo = { ...point, seq: (jumpTo?.seq ?? 0) + 1 };
   }
 
   async function syncPreviewToCursor(offset: number) {
-    if (previewMode.current === "editor" || !$editorSettingsStore.previewSync) return;
+    if (typingInPreview || previewMode.current === "editor" || !$editorSettingsStore.previewSync) return;
     const point = await previewPointForCursor(offset);
     if (point) jumpPreviewTo(point);
   }
@@ -150,9 +175,10 @@
   async function syncCursorToPreview(point: PagePoint) {
     const target = await sourceForPreviewClick(point);
     if (target?.kind === "page") jumpPreviewTo(target);
-    if (target?.kind !== "source" || !$editorSettingsStore.previewSync) return;
+    if (target?.kind !== "source" || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
     pendingSelection = { path: target.path, offset: target.offset };
-    if (target.path !== app.activePath) await openFile(target.path);
+    if (typingInPreview && !target.editable) typing.openPopup({ reason: "code", message: CODE_TEXT_MESSAGE });
+    if (target.path !== app.activePath) await openFile(target.path, { keepPreview: typingInPreview });
   }
 
   async function openFileView(path: string) {
@@ -162,9 +188,10 @@
   }
 
   async function openError(error: Diagnostic) {
+    if (typingInPreview) typing.openPopup({ reason: "error", message: error.message });
     if (!error.file || error.offset === null) return;
     pendingSelection = { path: error.file, offset: error.offset };
-    if (error.file !== app.activePath) await openFile(error.file);
+    if (error.file !== app.activePath) await openFile(error.file, { keepPreview: typingInPreview });
   }
 
   $effect(() => {
@@ -1097,33 +1124,37 @@
         style="--editor-grow: {splitRatio.current}; --preview-grow: {1 - splitRatio.current};"
       >
         <div
-          class="min-w-0 flex-col {previewMode.current === 'preview' ? 'hidden' : 'flex'} {previewMode.current === 'split'
-            ? 'flex-[var(--editor-grow)_1_0%]'
-            : 'flex-1 border-r border-[var(--color-line)]'}"
+          class={editorPaneClass}
+          data-code-hidden={codeVisible ? undefined : ""}
         >
-          {#if !app.target?.standalone && $editorSettingsStore.multipleTabs}
+          {#if typingInPreview && typing.popup}
+            <SourcePopupHeader popup={typing.popup} onclose={() => typing.closePopup()} />
+          {/if}
+          {#if !typingInPreview && !app.target?.standalone && $editorSettingsStore.multipleTabs}
             <EditorTabBar tabs={editorTabs.paths} active={app.activePath} onselect={openFile} onclose={closeTab} />
           {/if}
           {#if app.activePath && activeFile?.is_text}
-            <EditorToolbar
-              view={editorView}
-              language={isLatexPath(app.activePath) ? "latex" : "typst"}
-              disabled={app.activePath.toLowerCase().endsWith(".toml")}
-              onassets={() => (dialog = { kind: "assets" })}
-              onpagesettings={() => (dialog = { kind: "page-settings" })}
-              oncitations={() => (dialog = { kind: "citations" })}
-            />
+            {#if !typingInPreview}
+              <EditorToolbar
+                view={editorView}
+                language={isLatexPath(app.activePath) ? "latex" : "typst"}
+                disabled={app.activePath.toLowerCase().endsWith(".toml")}
+                onassets={() => (dialog = { kind: "assets" })}
+                onpagesettings={() => (dialog = { kind: "page-settings" })}
+                oncitations={() => (dialog = { kind: "citations" })}
+              />
 
-            <div
-              class="flex h-9 shrink-0 items-center gap-2 border-b border-[var(--color-line)] bg-[var(--color-editor)] px-4 text-xs"
-            >
-              <Icon icon="ph:file-text" class="text-sm text-[var(--color-ink-subtle)]" />
-              <span class="truncate font-medium">{app.activePath}</span>
-              {#if app.dirty}
-                <span class="chip h-5 bg-[var(--color-surface-sunken)] px-1.5 text-[10px] text-[var(--color-ink-muted)]">Edited</span>
-              {/if}
-              <ReviewBar />
-            </div>
+              <div
+                class="flex h-9 shrink-0 items-center gap-2 border-b border-[var(--color-line)] bg-[var(--color-editor)] px-4 text-xs"
+              >
+                <Icon icon="ph:file-text" class="text-sm text-[var(--color-ink-subtle)]" />
+                <span class="truncate font-medium">{app.activePath}</span>
+                {#if app.dirty}
+                  <span class="chip h-5 bg-[var(--color-surface-sunken)] px-1.5 text-[10px] text-[var(--color-ink-muted)]">Edited</span>
+                {/if}
+                <ReviewBar />
+              </div>
+            {/if}
 
             {#key app.target?.path + ":" + app.activePath}
               <div class="min-h-0 flex-1">
@@ -1183,8 +1214,9 @@
               diagnostics={app.diagnostics}
               compiling={app.compiling}
               {jumpTo}
+              caret={typingInPreview ? typing.caret : null}
               onpageclick={syncCursorToPreview}
-              onopenerror={previewMode.current === "preview" ? undefined : openError}
+              onopenerror={previewMode.current === "preview" && !typingInPreview ? undefined : openError}
             />
           </div>
         {/if}

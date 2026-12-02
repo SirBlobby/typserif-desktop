@@ -1,10 +1,12 @@
 use serde::Serialize;
 use typst::introspection::PagedPosition;
 use typst::layout::{Abs, Point};
+use typst::syntax::{LinkedNode, Side};
 use typst::World;
 use typst_ide::Jump;
 use typst_layout::PagedDocument;
 
+use crate::preview_caret::is_editable_markup;
 use crate::world::{project_file_id, project_path, ProjectWorld};
 
 #[derive(Serialize)]
@@ -17,7 +19,7 @@ pub struct PagePoint {
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum ClickTarget {
-    Source { path: String, offset: usize },
+    Source { path: String, offset: usize, editable: bool },
     Page(PagePoint),
 }
 
@@ -55,8 +57,12 @@ pub fn click_target(world: &ProjectWorld, document: &PagedDocument, page: usize,
     match typst_ide::jump_from_click(world, document, &position)? {
         Jump::File(id, byte) => {
             let path = project_path(id)?;
-            let offset = world.source(id).ok()?.lines().byte_to_utf16(byte)?;
-            Some(ClickTarget::Source { path, offset })
+            let source = world.source(id).ok()?;
+            let offset = source.lines().byte_to_utf16(byte)?;
+            let editable = LinkedNode::new(source.root())
+                .leaf_at(byte, Side::After)
+                .is_some_and(|leaf| is_editable_markup(leaf.kind()));
+            Some(ClickTarget::Source { path, offset, editable })
         }
         Jump::Position(target) => page_point(document, &target).map(ClickTarget::Page),
         Jump::Url(_) => None,

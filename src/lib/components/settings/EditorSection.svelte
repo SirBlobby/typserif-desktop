@@ -129,6 +129,9 @@
     <SettingsRow label="Sync editor and preview" description="Clicking in the editor scrolls the preview to that spot, and clicking the preview jumps to its source.">
       <ToggleSwitch label="Sync editor and preview" checked={$editorSettingsStore.previewSync} onchange={(checked) => updateEditorSettings({ previewSync: checked })} />
     </SettingsRow>
+    <SettingsRow label="Type in the preview" description="In Preview only, click a word on a page and type there. Typst files only.">
+      <ToggleSwitch label="Type in the preview" checked={$editorSettingsStore.typeInPreview} onchange={(checked) => updateEditorSettings({ typeInPreview: checked })} />
+    </SettingsRow>
     <SettingsRow label="Error bar" description="How errors show below the preview. Mistakes stay underlined in the code either way.">
       <select
         class={fieldClass}

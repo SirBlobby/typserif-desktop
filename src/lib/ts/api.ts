@@ -60,7 +60,11 @@ export interface PagePoint {
   y: number;
 }
 
-export type ClickTarget = { kind: "source"; path: string; offset: number } | ({ kind: "page" } & PagePoint);
+export interface Caret extends PagePoint {
+  height: number;
+}
+
+export type ClickTarget = { kind: "source"; path: string; offset: number; editable: boolean } | ({ kind: "page" } & PagePoint);
 
 export interface Account {
   user_id: string;
@@ -213,6 +217,9 @@ export const deleteTargetEntries = (path: string, files: string[]) =>
 
 export const liveCursor = (seq: number, file: string, offset: number) =>
   invoke<PagePoint[]>("live_cursor", { seq, file, offset });
+
+export const liveCaret = (seq: number, file: string, offset: number) =>
+  invoke<Caret | null>("live_caret", { seq, file, offset });
 
 export const liveClick = (seq: number, point: PagePoint) =>
   invoke<ClickTarget | null>("live_click", { seq, page: point.page, x: point.x, y: point.y });
