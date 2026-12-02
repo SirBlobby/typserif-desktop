@@ -31,7 +31,7 @@ build() {
   cd "$srcdir/$pkgname-src"
   export CARGO_TARGET_DIR="$srcdir/target"
   bun install --frozen-lockfile
-  bun run tauri build -- --no-bundle
+  bun run tauri build --no-bundle
 }
 
 package() {
