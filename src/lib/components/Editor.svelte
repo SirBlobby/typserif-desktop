@@ -301,7 +301,7 @@
     laterDispatch((current) => {
       const doc = current.state.doc;
       const marks = entries
-        .filter((entry) => entry.line !== null)
+        .filter((entry) => entry.line !== null && entry.file === filePath)
         .map((entry) => {
           const line = doc.line(
             Math.min(Math.max(entry.line ?? 1, 1), doc.lines),

@@ -83,7 +83,8 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Live preview**: The preview recompiles as you type, and follows whichever file you are editing rather than only the entrypoint. Saving is not required to see changes. The **View** menu shows the editor and preview, the editor only, or the preview only. Drag the line between the editor and preview to resize them, or double-click it to reset. In a Typst file, click the text to scroll the preview there, or click the preview to jump to its source.
 - **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, snippet autocompletion, a formatting toolbar with heading sizes and quotes, page settings, inline diagnostics, Format document (`Shift+Alt+F` or the toolbar), and hover help and richer diagnostics from the bundled `tinymist` language server.
 - **Editor tools**: Find and search and replace, `Ctrl+/` to comment out lines, and quick insert for images, tables, project files, symbols and emoji.
-- **Editor settings**: Font, font size, spell checking, line numbers and a minimap with three sizes.
+- **Error bar**: Errors show below the preview with the file, line, code and hints. Click one to jump to it.
+- **Editor settings**: Error bar, font, font size, spell checking, line numbers and a minimap with three sizes.
 - **Review**: For cloud documents and projects open live, see who else is editing with their profile pictures, comment on text, reply and resolve threads, suggest edits that others accept or reject, save versions and browse, compare and restore version history.
 - **Export**: PDF, PNG, SVG, HTML and the source file, plus Word, LaTeX, Markdown and HTML through `pandoc`. LaTeX files are read as LaTeX by `pandoc`. Word, LaTeX, Markdown and HTML files can also be converted into Typst documents.
 - **Team spaces**: Browse and work in the Typserif team spaces you belong to from the sidebar.
@@ -130,7 +131,7 @@ Packages installed in the `@local` namespace live in the standard Typst package 
 |---|---|
 | Files | Workspace folder and autosave delay. |
 | Appearance | Light, dark or system mode, color theme and accent color. |
-| Editor | Font, font size, spell checking, line numbers, minimap and minimap size. |
+| Editor | Error bar, font, font size, spell checking, line numbers, minimap and minimap size. |
 | Accessibility | Text size, reduced motion and high contrast. |
 | Account | Typserif server, sign in and out, automatic sync interval. |
 | Citations | Connect or disconnect Zotero with an API key. |

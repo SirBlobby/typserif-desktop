@@ -7,10 +7,12 @@
   import {
     defaultEditorSettings,
     editorSettingsStore,
+    errorBarOptions,
     MAX_FONT_SIZE,
     MIN_FONT_SIZE,
     spellCheckLanguages,
     updateEditorSettings,
+    type ErrorBarMode,
   } from "#lib/ts/editor/settings";
   import { minimapSizeOptions, type MinimapSize } from "#lib/ts/editor/minimap/minimap-sizes";
 
@@ -74,6 +76,21 @@
       >
         {#each spellCheckLanguages as language (language.code)}
           <option value={language.code}>{language.label}</option>
+        {/each}
+      </select>
+    </SettingsRow>
+  </SettingsCard>
+
+  <SettingsCard title="Preview">
+    <SettingsRow label="Error bar" description="How errors show below the preview. Mistakes stay underlined in the code either way.">
+      <select
+        class={fieldClass}
+        value={$editorSettingsStore.errorBar}
+        onchange={(event) => updateEditorSettings({ errorBar: event.currentTarget.value as ErrorBarMode })}
+        aria-label="Error bar"
+      >
+        {#each errorBarOptions as option (option.value)}
+          <option value={option.value}>{option.label}</option>
         {/each}
       </select>
     </SettingsRow>

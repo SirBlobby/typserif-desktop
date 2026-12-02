@@ -4,13 +4,13 @@ use typst::diag::Warned;
 use typst::format::Complete;
 use typst::layout::{Abs, Frame, FrameItem};
 use typst::model::Document;
-use typst::WorldExt;
 use typst_html::{HtmlDocument, HtmlOptions};
 use typst_layout::PagedDocument;
 use typst_pdf::{pdf, PdfOptions};
 use typst_render::{render, PngFormat, RenderOptions};
 use typst_svg::{SvgFormat, SvgOptions};
 
+use crate::diagnostics::{self, Diagnostic};
 use crate::latex;
 use crate::speaker_notes::{self, Note};
 use crate::world::ProjectWorld;
@@ -22,14 +22,6 @@ pub struct DocumentStats {
     pub pages: usize,
     pub words: usize,
     pub characters: usize,
-}
-
-#[derive(Serialize, Clone)]
-pub struct Diagnostic {
-    pub message: String,
-    pub severity: String,
-    pub line: Option<usize>,
-    pub column: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -77,71 +69,21 @@ fn png_options(document: &PagedDocument) -> RenderOptions<Complete> {
     requested.resolve(document.options().get::<PngFormat>())
 }
 
-fn line_and_column(source: &str, offset: usize) -> (usize, usize) {
-    let mut line = 1;
-    let mut column = 1;
-    for (index, character) in source.char_indices() {
-        if index >= offset {
-            break;
-        }
-        if character == '\n' {
-            line += 1;
-            column = 1;
-        } else {
-            column += 1;
-        }
-    }
-    (line, column)
-}
-
-fn collect_diagnostics(
-    world: &ProjectWorld,
-    entrypoint_source: Option<&str>,
-    errors: impl IntoIterator<Item = typst::diag::SourceDiagnostic>,
-) -> Vec<Diagnostic> {
-    errors
-        .into_iter()
-        .map(|diagnostic| {
-            let (line, column) = match (world.range(diagnostic.span), entrypoint_source) {
-                (Some(range), Some(entrypoint_source)) => {
-                    let (line, column) = line_and_column(entrypoint_source, range.start);
-                    (Some(line), Some(column))
-                }
-                _ => (None, None),
-            };
-            Diagnostic {
-                message: diagnostic.message.to_string(),
-                severity: format!("{:?}", diagnostic.severity).to_lowercase(),
-                line,
-                column,
-            }
-        })
-        .collect()
-}
-
-fn entrypoint_text(files: &HashMap<String, Vec<u8>>, entrypoint: &str) -> String {
-    files
-        .get(entrypoint)
-        .map(|bytes| String::from_utf8_lossy(bytes).to_string())
-        .unwrap_or_default()
-}
-
 fn prepared_world(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
     enable_html: bool,
-) -> (ProjectWorld, Option<String>) {
+) -> (ProjectWorld, bool) {
     let generated = latex::is_latex_file(&entrypoint);
     let (entrypoint, files) = latex::with_generated_entrypoint(entrypoint, files);
-    let source_text = (!generated).then(|| entrypoint_text(&files, &entrypoint));
-    (ProjectWorld::new(entrypoint, files, enable_html), source_text)
+    (ProjectWorld::new(entrypoint, files, enable_html), !generated)
 }
 
 pub fn compile_to_svg(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
 ) -> Result<CompileResult, Vec<Diagnostic>> {
-    let (world, source_text) = prepared_world(entrypoint, files, false);
+    let (world, locatable) = prepared_world(entrypoint, files, false);
 
     match typst::compile::<PagedDocument>(&world) {
         Warned {
@@ -158,14 +100,14 @@ pub fn compile_to_svg(
             Ok(CompileResult {
                 pages,
                 stats: extract_stats(&document),
-                diagnostics: collect_diagnostics(&world, source_text.as_deref(), warnings),
+                diagnostics: diagnostics::collect(&world, locatable, warnings),
                 notes: speaker_notes::page_notes(&world, &document),
             })
         }
         Warned {
             output: Err(errors),
             warnings: _,
-        } => Err(collect_diagnostics(&world, source_text.as_deref(), errors)),
+        } => Err(diagnostics::collect(&world, locatable, errors)),
     }
 }
 
@@ -173,19 +115,19 @@ pub fn export_pdf(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
 ) -> Result<Vec<u8>, Vec<Diagnostic>> {
-    let (world, source_text) = prepared_world(entrypoint, files, false);
+    let (world, locatable) = prepared_world(entrypoint, files, false);
 
     match typst::compile::<PagedDocument>(&world) {
         Warned {
             output: Ok(document),
             warnings: _,
         } => pdf(&document, &PdfOptions::default()).output.map_err(|errors| {
-            collect_diagnostics(&world, source_text.as_deref(), errors)
+            diagnostics::collect(&world, locatable, errors)
         }),
         Warned {
             output: Err(errors),
             warnings: _,
-        } => Err(collect_diagnostics(&world, source_text.as_deref(), errors)),
+        } => Err(diagnostics::collect(&world, locatable, errors)),
     }
 }
 
@@ -193,7 +135,7 @@ pub fn export_png(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
 ) -> Result<Vec<u8>, Vec<Diagnostic>> {
-    let (world, source_text) = prepared_world(entrypoint, files, false);
+    let (world, locatable) = prepared_world(entrypoint, files, false);
 
     match typst::compile::<PagedDocument>(&world) {
         Warned {
@@ -209,7 +151,7 @@ pub fn export_png(
         Warned {
             output: Err(errors),
             warnings: _,
-        } => Err(collect_diagnostics(&world, source_text.as_deref(), errors)),
+        } => Err(diagnostics::collect(&world, locatable, errors)),
     }
 }
 
@@ -217,7 +159,7 @@ pub fn export_svg(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
 ) -> Result<Vec<u8>, Vec<Diagnostic>> {
-    let (world, source_text) = prepared_world(entrypoint, files, false);
+    let (world, locatable) = prepared_world(entrypoint, files, false);
 
     match typst::compile::<PagedDocument>(&world) {
         Warned {
@@ -228,7 +170,7 @@ pub fn export_svg(
         Warned {
             output: Err(errors),
             warnings: _,
-        } => Err(collect_diagnostics(&world, source_text.as_deref(), errors)),
+        } => Err(diagnostics::collect(&world, locatable, errors)),
     }
 }
 
@@ -236,7 +178,7 @@ pub fn export_html(
     entrypoint: String,
     files: HashMap<String, Vec<u8>>,
 ) -> Result<Vec<u8>, Vec<Diagnostic>> {
-    let (world, source_text) = prepared_world(entrypoint, files, true);
+    let (world, locatable) = prepared_world(entrypoint, files, true);
 
     let document = match typst::compile::<HtmlDocument>(&world) {
         Warned {
@@ -246,10 +188,10 @@ pub fn export_html(
         Warned {
             output: Err(errors),
             warnings: _,
-        } => return Err(collect_diagnostics(&world, source_text.as_deref(), errors)),
+        } => return Err(diagnostics::collect(&world, locatable, errors)),
     };
 
     typst_html::html(&document, &HtmlOptions::default())
         .map(|html| html.into_bytes())
-        .map_err(|errors| collect_diagnostics(&world, source_text.as_deref(), errors))
+        .map_err(|errors| diagnostics::collect(&world, locatable, errors))
 }

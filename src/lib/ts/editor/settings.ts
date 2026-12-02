@@ -1,6 +1,8 @@
 import { writable } from "svelte/store";
 import { isMinimapSize, type MinimapSize } from "./minimap/minimap-sizes";
 
+export type ErrorBarMode = "compact" | "details" | "hidden";
+
 export interface EditorSettings {
   fontSize: number;
   fontFamily: string;
@@ -9,10 +11,17 @@ export interface EditorSettings {
   lineNumbers: boolean;
   minimap: boolean;
   minimapSize: MinimapSize;
+  errorBar: ErrorBarMode;
 }
 
 export const MIN_FONT_SIZE = 10;
 export const MAX_FONT_SIZE = 28;
+
+export const errorBarOptions: { value: ErrorBarMode; label: string }[] = [
+  { value: "compact", label: "One line" },
+  { value: "details", label: "With details" },
+  { value: "hidden", label: "Hidden" }
+];
 
 export const spellCheckLanguages = [
   { code: "en-US", label: "English (US)" },
@@ -32,7 +41,8 @@ export const defaultEditorSettings: EditorSettings = {
   spellCheckLanguage: "en-US",
   lineNumbers: true,
   minimap: false,
-  minimapSize: "medium"
+  minimapSize: "medium",
+  errorBar: "compact"
 };
 
 const STORAGE_KEY = "editor-settings";
@@ -50,7 +60,8 @@ function loadSaved(): EditorSettings {
     return {
       ...merged,
       fontSize: clampFontSize(Number(merged.fontSize)),
-      minimapSize: isMinimapSize(merged.minimapSize) ? merged.minimapSize : defaultEditorSettings.minimapSize
+      minimapSize: isMinimapSize(merged.minimapSize) ? merged.minimapSize : defaultEditorSettings.minimapSize,
+      errorBar: errorBarOptions.some((option) => option.value === merged.errorBar) ? merged.errorBar : defaultEditorSettings.errorBar
     };
   } catch {
     return defaultEditorSettings;

@@ -2,6 +2,7 @@
   import Icon from "@iconify/svelte";
   import { untrack } from "svelte";
   import type { CompileResult, Diagnostic, PagePoint } from "#lib/ts/api";
+  import ErrorBar from "#lib/components/ErrorBar.svelte";
   import { PreviewPageCache } from "#lib/ts/preview-pages";
 
   type JumpTarget = PagePoint & { seq: number };
@@ -12,9 +13,10 @@
     compiling: boolean;
     jumpTo?: JumpTarget | null;
     onpageclick?: (point: PagePoint) => void;
+    onopenerror?: (error: Diagnostic) => void;
   }
 
-  let { compiled, diagnostics, compiling, jumpTo = null, onpageclick }: Props = $props();
+  let { compiled, diagnostics, compiling, jumpTo = null, onpageclick, onopenerror }: Props = $props();
 
   const MARKER_DURATION_MS = 900;
   const pageCache = new PreviewPageCache();
@@ -92,24 +94,6 @@
     </button>
   </div>
 
-  {#if errors.length > 0}
-    <div
-      class="scroll-thin max-h-40 shrink-0 overflow-y-auto border-b border-[var(--color-danger)]/20 bg-[var(--color-danger)]/6 px-3 py-2"
-    >
-      {#each errors as diagnostic}
-        <div class="flex items-start gap-2 py-1 text-xs text-[var(--color-danger)]">
-          <Icon icon="ph:warning-circle" class="mt-0.5 shrink-0" />
-          <span>
-            {#if diagnostic.line}
-              <span class="font-medium">Line {diagnostic.line}:</span>
-            {/if}
-            {diagnostic.message}
-          </span>
-        </div>
-      {/each}
-    </div>
-  {/if}
-
   <div bind:this={viewport} class="scroll-thin flex-1 overflow-auto px-8 py-6">
     {#if pages.length > 0}
       <div
@@ -140,11 +124,13 @@
       >
         <Icon icon="ph:file-dashed" class="text-3xl" />
         <p class="text-sm">
-          {errors.length > 0 ? "Fix the errors above to see a preview" : "Nothing to preview yet"}
+          {errors.length > 0 ? "Fix the errors below to see a preview" : "Nothing to preview yet"}
         </p>
       </div>
     {/if}
   </div>
+
+  <ErrorBar {errors} onopen={onopenerror} />
 </div>
 
 <style>

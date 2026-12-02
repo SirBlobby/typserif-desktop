@@ -28,8 +28,12 @@ export interface FilePayload {
 export interface Diagnostic {
   message: string;
   severity: string;
+  file: string | null;
   line: number | null;
   column: number | null;
+  offset: number | null;
+  excerpt: { before: string; marked: string; after: string } | null;
+  hints: string[];
 }
 
 export interface DocumentStats {

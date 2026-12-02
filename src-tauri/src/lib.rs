@@ -2,6 +2,7 @@ mod assets;
 mod citations;
 mod compiler;
 mod db;
+mod diagnostics;
 mod fonts;
 mod github;
 mod latex;
@@ -30,7 +31,8 @@ use tauri::{AppHandle, Manager, State};
 
 use assets::Asset;
 use db::Store;
-use compiler::{CompileResult, Diagnostic};
+use diagnostics::Diagnostic;
+use compiler::CompileResult;
 use lsp::{LspHandle, LspState};
 use ws::WsState;
 use sync::{Account, ProjectSummary, SyncReport};
@@ -47,12 +49,7 @@ pub struct CompileFailure {
 
 fn failure(message: String) -> CompileFailure {
     CompileFailure {
-        diagnostics: vec![Diagnostic {
-            message,
-            severity: "error".to_string(),
-            line: None,
-            column: None,
-        }],
+        diagnostics: vec![Diagnostic::error(message)],
     }
 }
 

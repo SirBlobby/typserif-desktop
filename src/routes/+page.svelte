@@ -57,7 +57,7 @@
   import { formattingCommandIds, runFormattingCommand } from "#lib/ts/editor/formatting-commands";
 
   import * as api from "#lib/ts/api";
-  import type { BrowseEntry, CloudFile, CloudFolder, PagePoint } from "#lib/ts/api";
+  import type { BrowseEntry, CloudFile, CloudFolder, Diagnostic, PagePoint } from "#lib/ts/api";
   import { pickFiles } from "#lib/ts/import";
   import { dropDestination, dropMessage, dropPaths } from "#lib/ts/drop";
   import { exportFormat } from "#lib/ts/export-formats";
@@ -146,6 +146,12 @@
     if (target?.kind !== "source") return;
     pendingSelection = { path: target.path, offset: target.offset };
     if (target.path !== app.activePath) await openFile(target.path);
+  }
+
+  async function openError(error: Diagnostic) {
+    if (!error.file || error.offset === null) return;
+    pendingSelection = { path: error.file, offset: error.offset };
+    if (error.file !== app.activePath) await openFile(error.file);
   }
 
   $effect(() => {
@@ -1133,6 +1139,7 @@
               compiling={app.compiling}
               {jumpTo}
               onpageclick={syncCursorToPreview}
+              onopenerror={previewMode.current === "preview" ? undefined : openError}
             />
           </div>
         {/if}
