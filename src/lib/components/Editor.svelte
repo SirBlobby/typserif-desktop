@@ -17,7 +17,6 @@
   import type { Awareness } from "y-protocols/awareness";
   import type * as Y from "yjs";
 
-  import { bracketExtensions } from "#lib/ts/editor-brackets";
   import { typstCompletions } from "#lib/ts/completions";
   import { editorTheme } from "#lib/ts/editor-theme";
   import { LspBridge } from "#lib/ts/lsp";
@@ -25,6 +24,7 @@
   import { searchExtensions } from "#lib/ts/editor/search";
   import { editorSettingsStore } from "#lib/ts/editor/settings";
   import { editorPreferenceExtensions } from "#lib/ts/editor/preferences";
+  import { rememberPosition, rememberedPosition } from "#lib/ts/editor/view-positions";
   import { loadEditorFont } from "#lib/ts/editor/fonts";
   import { app } from "#lib/ts/state.svelte";
   import { editorFileKind, commentMarkerFor, dataFileLanguage } from "#lib/ts/editor/file-kind";
@@ -58,6 +58,7 @@
 
   let host: HTMLDivElement;
   let view: EditorView | null = null;
+  let positionKey = "";
 
   const languageSlot = new Compartment();
   const lspSlot = new Compartment();
@@ -172,16 +173,19 @@
   }
 
   onMount(() => {
+    positionKey = `${targetPath}/${filePath}`;
+    const position = rememberedPosition(positionKey);
     view = new EditorView({
       parent: host,
+      scrollTo: position?.scroll,
       state: EditorState.create({
         doc: content,
+        selection: { anchor: Math.min(position?.cursor ?? 0, content.length) },
         extensions: [
           preferencesSlot.of([]),
           lintGutter(),
           history(),
           bracketMatching(),
-          ...bracketExtensions(!isTypst),
           indentOnInput(),
           drawSelection(),
           highlightActiveLine(),
@@ -194,7 +198,6 @@
           ...(isTypst
             ? [autocompletion({ override: [typstCompletions] })]
             : []),
-          EditorView.lineWrapping,
           keymap.of([
             ...lineCommentKeymap(commentMarkerFor(fileKind)),
             ...searchKeymap,
@@ -218,7 +221,7 @@
     }
 
     unsubscribePreferences = editorSettingsStore.subscribe((settings) => {
-      view?.dispatch({ effects: preferencesSlot.reconfigure(editorPreferenceExtensions(settings)) });
+      view?.dispatch({ effects: preferencesSlot.reconfigure(editorPreferenceExtensions(settings, isTypst)) });
       loadEditorFont(settings.fontFamily).then(() => view?.requestMeasure());
     });
 
@@ -229,6 +232,7 @@
 
   onDestroy(() => {
     unsubscribePreferences?.();
+    if (view) rememberPosition(positionKey, view);
     onready?.(null);
     bridge.stop();
     view?.destroy();
@@ -249,12 +253,10 @@
 
     laterDispatch((current) => {
       if (next) {
+        const sharedText = next.text.toString();
+        const unchanged = current.state.doc.toString() === sharedText;
         current.dispatch({
-          changes: {
-            from: 0,
-            to: current.state.doc.length,
-            insert: next.text.toString(),
-          },
+          changes: unchanged ? undefined : { from: 0, to: current.state.doc.length, insert: sharedText },
           effects: collabSlot.reconfigure([
             yCollab(next.text, next.awareness),
           ]),

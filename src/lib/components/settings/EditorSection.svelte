@@ -8,6 +8,8 @@
     defaultEditorSettings,
     editorSettingsStore,
     errorBarOptions,
+    indentSizeOptions,
+    maxTabOptions,
     MAX_FONT_SIZE,
     MIN_FONT_SIZE,
     spellCheckLanguages,
@@ -81,7 +83,52 @@
     </SettingsRow>
   </SettingsCard>
 
+  <SettingsCard title="Editing">
+    <SettingsRow label="Word wrap" description="Wrap long lines instead of scrolling sideways.">
+      <ToggleSwitch label="Word wrap" checked={$editorSettingsStore.wordWrap} onchange={(checked) => updateEditorSettings({ wordWrap: checked })} />
+    </SettingsRow>
+    <SettingsRow label="Close brackets and quotes" description="Add the closing character when you type an opening one.">
+      <ToggleSwitch label="Close brackets and quotes" checked={$editorSettingsStore.autoCloseBrackets} onchange={(checked) => updateEditorSettings({ autoCloseBrackets: checked })} />
+    </SettingsRow>
+    <SettingsRow label="Indent size" description="Spaces added by the Tab key.">
+      <select
+        class={fieldClass}
+        value={$editorSettingsStore.indentSize}
+        onchange={(event) => updateEditorSettings({ indentSize: Number(event.currentTarget.value) })}
+        aria-label="Indent size"
+      >
+        {#each indentSizeOptions as size (size)}
+          <option value={size}>{size} spaces</option>
+        {/each}
+      </select>
+    </SettingsRow>
+  </SettingsCard>
+
+  <SettingsCard title="Tabs">
+    <SettingsRow label="Multiple tabs" description="Keep several project files open. When off, opening a file replaces the current one.">
+      <ToggleSwitch label="Multiple tabs" checked={$editorSettingsStore.multipleTabs} onchange={(checked) => updateEditorSettings({ multipleTabs: checked })} />
+    </SettingsRow>
+    <SettingsRow label="Reopen tabs" description="Open the same tabs when you come back to a project.">
+      <ToggleSwitch label="Reopen tabs" checked={$editorSettingsStore.restoreTabs} onchange={(checked) => updateEditorSettings({ restoreTabs: checked })} />
+    </SettingsRow>
+    <SettingsRow label="Tab limit" description="The oldest tab closes when you open more.">
+      <select
+        class={fieldClass}
+        value={$editorSettingsStore.maxTabs}
+        onchange={(event) => updateEditorSettings({ maxTabs: Number(event.currentTarget.value) })}
+        aria-label="Tab limit"
+      >
+        {#each maxTabOptions as option (option.value)}
+          <option value={option.value}>{option.label}</option>
+        {/each}
+      </select>
+    </SettingsRow>
+  </SettingsCard>
+
   <SettingsCard title="Preview">
+    <SettingsRow label="Sync editor and preview" description="Clicking in the editor scrolls the preview to that spot, and clicking the preview jumps to its source.">
+      <ToggleSwitch label="Sync editor and preview" checked={$editorSettingsStore.previewSync} onchange={(checked) => updateEditorSettings({ previewSync: checked })} />
+    </SettingsRow>
     <SettingsRow label="Error bar" description="How errors show below the preview. Mistakes stay underlined in the code either way.">
       <select
         class={fieldClass}

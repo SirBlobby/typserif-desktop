@@ -12,10 +12,26 @@ export interface EditorSettings {
   minimap: boolean;
   minimapSize: MinimapSize;
   errorBar: ErrorBarMode;
+  multipleTabs: boolean;
+  restoreTabs: boolean;
+  maxTabs: number;
+  wordWrap: boolean;
+  indentSize: number;
+  autoCloseBrackets: boolean;
+  previewSync: boolean;
 }
 
 export const MIN_FONT_SIZE = 10;
 export const MAX_FONT_SIZE = 28;
+
+export const indentSizeOptions = [2, 4];
+
+export const maxTabOptions = [
+  { value: 0, label: "No limit" },
+  { value: 5, label: "5 tabs" },
+  { value: 10, label: "10 tabs" },
+  { value: 20, label: "20 tabs" }
+];
 
 export const errorBarOptions: { value: ErrorBarMode; label: string }[] = [
   { value: "compact", label: "One line" },
@@ -42,7 +58,14 @@ export const defaultEditorSettings: EditorSettings = {
   lineNumbers: true,
   minimap: false,
   minimapSize: "medium",
-  errorBar: "compact"
+  errorBar: "compact",
+  multipleTabs: true,
+  restoreTabs: true,
+  maxTabs: 0,
+  wordWrap: true,
+  indentSize: 2,
+  autoCloseBrackets: true,
+  previewSync: true
 };
 
 const STORAGE_KEY = "editor-settings";
@@ -52,17 +75,26 @@ function clampFontSize(size: number) {
   return Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Math.round(size)));
 }
 
+function allowedOr<Value>(value: Value, allowed: Value[], fallback: Value) {
+  return allowed.includes(value) ? value : fallback;
+}
+
+function validSettings(settings: EditorSettings): EditorSettings {
+  return {
+    ...settings,
+    fontSize: clampFontSize(Number(settings.fontSize)),
+    minimapSize: isMinimapSize(settings.minimapSize) ? settings.minimapSize : defaultEditorSettings.minimapSize,
+    errorBar: allowedOr(settings.errorBar, errorBarOptions.map((option) => option.value), defaultEditorSettings.errorBar),
+    maxTabs: allowedOr(Number(settings.maxTabs), maxTabOptions.map((option) => option.value), defaultEditorSettings.maxTabs),
+    indentSize: allowedOr(Number(settings.indentSize), indentSizeOptions, defaultEditorSettings.indentSize)
+  };
+}
+
 function loadSaved(): EditorSettings {
   if (typeof window === "undefined") return defaultEditorSettings;
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-    const merged = { ...defaultEditorSettings, ...saved };
-    return {
-      ...merged,
-      fontSize: clampFontSize(Number(merged.fontSize)),
-      minimapSize: isMinimapSize(merged.minimapSize) ? merged.minimapSize : defaultEditorSettings.minimapSize,
-      errorBar: errorBarOptions.some((option) => option.value === merged.errorBar) ? merged.errorBar : defaultEditorSettings.errorBar
-    };
+    return validSettings({ ...defaultEditorSettings, ...saved });
   } catch {
     return defaultEditorSettings;
   }
@@ -79,8 +111,5 @@ if (typeof window !== "undefined") {
 }
 
 export function updateEditorSettings(changes: Partial<EditorSettings>) {
-  editorSettingsStore.update((settings) => {
-    const next = { ...settings, ...changes };
-    return { ...next, fontSize: clampFontSize(next.fontSize) };
-  });
+  editorSettingsStore.update((settings) => validSettings({ ...settings, ...changes }));
 }

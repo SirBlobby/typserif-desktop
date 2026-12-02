@@ -46,6 +46,9 @@
   import { previewPointForCursor, sourceForPreviewClick } from "#lib/ts/preview-sync.svelte";
   import PageSettingsModal from "#lib/components/PageSettingsModal.svelte";
   import CitationsModal from "#lib/components/citations/CitationsModal.svelte";
+  import EditorTabBar from "#lib/components/editor/EditorTabBar.svelte";
+  import { editorTabs } from "#lib/ts/editor/tabs.svelte";
+  import { editorSettingsStore } from "#lib/ts/editor/settings";
   import InsertDialogs from "#lib/components/editor/insert/InsertDialogs.svelte";
   import ReviewLayer from "#lib/components/review/ReviewLayer.svelte";
   import ReviewBar from "#lib/components/review/ReviewBar.svelte";
@@ -65,6 +68,7 @@
     app,
     browseTo,
     clearMessages,
+    closeTab,
     closeTarget,
     compile,
     downloadCloudFile,
@@ -135,7 +139,7 @@
   }
 
   async function syncPreviewToCursor(offset: number) {
-    if (previewMode.current === "editor") return;
+    if (previewMode.current === "editor" || !$editorSettingsStore.previewSync) return;
     const point = await previewPointForCursor(offset);
     if (point) jumpPreviewTo(point);
   }
@@ -143,7 +147,7 @@
   async function syncCursorToPreview(point: PagePoint) {
     const target = await sourceForPreviewClick(point);
     if (target?.kind === "page") jumpPreviewTo(target);
-    if (target?.kind !== "source") return;
+    if (target?.kind !== "source" || !$editorSettingsStore.previewSync) return;
     pendingSelection = { path: target.path, offset: target.offset };
     if (target.path !== app.activePath) await openFile(target.path);
   }
@@ -439,6 +443,7 @@
 
   async function relocateInTarget(from: string, to: string) {
     await api.renameTargetEntry(app.target!.path, from, to);
+    editorTabs.rename((path) => movedPath(path, from, to));
     await refreshTarget();
     const activeMoved = app.activePath ? movedPath(app.activePath, from, to) : null;
     if (activeMoved) await openFile(activeMoved);
@@ -1076,6 +1081,9 @@
             ? 'flex-[var(--editor-grow)_1_0%]'
             : 'flex-1 border-r border-[var(--color-line)]'}"
         >
+          {#if !app.target?.standalone && $editorSettingsStore.multipleTabs}
+            <EditorTabBar tabs={editorTabs.paths} active={app.activePath} onselect={openFile} onclose={closeTab} />
+          {/if}
           {#if app.activePath && activeFile?.is_text}
             <EditorToolbar
               view={editorView}

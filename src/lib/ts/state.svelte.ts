@@ -8,6 +8,7 @@ import {
   syncBeforeOpening,
 } from "./cloud-sync";
 import { clearCloudSpaces, refreshCloudSpaces } from "./cloud-spaces";
+import { editorTabs } from "./editor/tabs.svelte";
 import type { CollabSession } from "./yjs-client";
 import { recordCompileInput, type CompileInput } from "./preview-sync.svelte";
 import type {
@@ -596,7 +597,9 @@ export async function openTarget(path: string) {
 
     await syncBeforeOpening();
 
+    const savedFile = editorTabs.restore(path, target.files.filter((file) => !file.is_dir).map((file) => file.path));
     const preferred =
+      target.files.find((file) => file.path === savedFile) ??
       target.files.find((file) => file.path === target.entrypoint) ??
       target.files.find((file) => /\.(typ|tex)$/i.test(file.path)) ??
       target.files[0];
@@ -626,6 +629,7 @@ export async function refreshTarget() {
   if (!app.target) return;
   try {
     app.target = await api.targetInfo(app.target.path);
+    editorTabs.keepExisting(app.target.files.map((file) => file.path));
   } catch (error) {
     setError(error);
   }
@@ -643,6 +647,7 @@ export async function openFile(file: string) {
   try {
     const payload = await api.readTargetFile(app.target.path, file);
     app.activePath = file;
+    editorTabs.opened(file);
     app.editorContent = payload.is_text ? payload.content : "";
     app.dirty = false;
     if (payload.is_text) await compile();
@@ -650,6 +655,21 @@ export async function openFile(file: string) {
   } catch (error) {
     setError(error);
   }
+}
+
+export async function closeTab(path: string) {
+  const nextPath = editorTabs.close(path);
+  if (path !== app.activePath) return;
+  if (nextPath) {
+    await openFile(nextPath);
+    return;
+  }
+  cancelScheduledCompile();
+  cancelAutosave();
+  if (app.dirty) await saveActiveFile();
+  closeLiveSession();
+  app.activePath = null;
+  app.editorContent = "";
 }
 
 export async function saveActiveFile() {

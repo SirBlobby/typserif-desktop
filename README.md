@@ -85,7 +85,8 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Editor tools**: Find and search and replace, `Ctrl+/` to comment out lines, and quick insert for images, tables, project files, symbols and emoji.
 - **Error bar**: Errors show below the preview with the file, line, code and hints. Click one to jump to it.
 - **ZIP import**: Choose **New document > From ZIP** to turn a `.zip` archive into a project.
-- **Editor settings**: Error bar, font, font size, spell checking, line numbers and a minimap with three sizes.
+- **Tabs**: Keep several project files open. Each tab remembers its cursor and scroll position, and tabs reopen with the project.
+- **Editor settings**: Word wrap, indent size, closing brackets, tabs, preview sync, error bar, font, font size, spell checking, line numbers and a minimap with three sizes.
 - **Review**: For cloud documents and projects open live, see who else is editing with their profile pictures, comment on text, reply and resolve threads, suggest edits that others accept or reject, save versions and browse, compare and restore version history.
 - **Export**: PDF, PNG, SVG, HTML and the source file, plus Word, LaTeX, Markdown and HTML through `pandoc`. LaTeX files are read as LaTeX by `pandoc`. Word, LaTeX, Markdown and HTML files can also be converted into Typst documents.
 - **Team spaces**: Browse and work in the Typserif team spaces you belong to from the sidebar.
@@ -132,7 +133,7 @@ Packages installed in the `@local` namespace live in the standard Typst package 
 |---|---|
 | Files | Workspace folder and autosave delay. |
 | Appearance | Light, dark or system mode, color theme and accent color. |
-| Editor | Error bar, font, font size, spell checking, line numbers, minimap and minimap size. |
+| Editor | Word wrap, indent size, closing brackets, tabs, preview sync, error bar, font, font size, spell checking, line numbers, minimap and minimap size. |
 | Accessibility | Text size, reduced motion and high contrast. |
 | Account | Typserif server, sign in and out, automatic sync interval. |
 | Citations | Connect or disconnect Zotero with an API key. |
