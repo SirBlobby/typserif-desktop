@@ -2,6 +2,7 @@ import {
   snippetCompletion,
   type CompletionContext,
 } from "@codemirror/autocomplete";
+import { LSPPlugin, serverCompletionSource } from "@codemirror/lsp-client";
 
 const typstOptions = [
 
@@ -94,7 +95,12 @@ const typstOptions = [
     snippetCompletion("mid(${|})", { label: "mid", type: "function", info: "Mid delimiter (Math)" })
 ];
 
+export function languageServerCompletions(context: CompletionContext) {
+  return serverCompletionSource(context);
+}
+
 export function typstCompletions(context: CompletionContext) {
+  if (context.view && LSPPlugin.get(context.view)) return null;
   const word = context.matchBefore(/[\w#]*/);
   if (!word || (word.from === word.to && !context.explicit)) return null;
 

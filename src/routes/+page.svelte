@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { registerHotkey, unregisterAll } from "#lib/ts/hotkeys";
   import { save } from "@tauri-apps/plugin-dialog";
   import { writeImage, writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -153,6 +153,12 @@
     if (target?.kind !== "source" || !$editorSettingsStore.previewSync) return;
     pendingSelection = { path: target.path, offset: target.offset };
     if (target.path !== app.activePath) await openFile(target.path);
+  }
+
+  async function openFileView(path: string) {
+    if (path !== app.activePath) await openFile(path);
+    await tick();
+    return path === app.activePath ? editorView : null;
   }
 
   async function openError(error: Diagnostic) {
@@ -1138,6 +1144,7 @@
                   }}
                   onlspstatus={(status) => (app.lspStatus = status)}
                   onready={(view) => (editorView = view)}
+                  onopenfile={openFileView}
                 />
               </div>
               <ReviewLayer view={editorView} title={app.target?.path.split("/").pop() ?? app.activePath} />

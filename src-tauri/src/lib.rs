@@ -1489,7 +1489,7 @@ pub fn run() {
         .manage(LiveState::default())
         .manage(WsState::default())
         .on_window_event(|window, event| {
-            if matches!(event, tauri::WindowEvent::Destroyed) {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
                 if let Some(state) = window.app_handle().try_state::<LspState>() {
                     state.stop();
                 }

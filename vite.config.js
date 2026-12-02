@@ -3,7 +3,6 @@ import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
-import wasm from "vite-plugin-wasm";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
@@ -16,10 +15,9 @@ const svelteKitOptions = {
 };
 
 export default defineConfig(async () => ({
-  plugins: [tailwindcss(), sveltekit(svelteKitOptions), wasm()],
+  plugins: [tailwindcss(), sveltekit(svelteKitOptions)],
 
   optimizeDeps: {
-    exclude: ["codemirror-lang-typst"],
     rolldownOptions: {
       transform: {
         target: "esnext",

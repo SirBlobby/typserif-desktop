@@ -1,14 +1,12 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   import { EditorView, keymap, highlightActiveLine, drawSelection } from "@codemirror/view";
-  import { EditorState, Compartment, StateField, type Extension } from "@codemirror/state";
+  import { EditorState, Compartment, type Extension } from "@codemirror/state";
   import { searchKeymap } from "@codemirror/search";
   import { defaultKeymap, history, indentWithTab } from "@codemirror/commands";
   import {
     bracketMatching,
     indentOnInput,
-    language,
-    Language,
   } from "@codemirror/language";
   import { autocompletion } from "@codemirror/autocomplete";
   import { lintGutter, setDiagnostics } from "@codemirror/lint";
@@ -16,10 +14,12 @@
   import { yCollab } from "y-codemirror.next";
   import type { Awareness } from "y-protocols/awareness";
   import type * as Y from "yjs";
+  import { typst_lezer } from "codemirror-lang-typst/lezer";
 
-  import { typstCompletions } from "#lib/ts/completions";
+  import { languageServerCompletions, typstCompletions } from "#lib/ts/completions";
   import { editorTheme } from "#lib/ts/editor-theme";
   import { LspBridge } from "#lib/ts/lsp";
+  import { filePathFromUri, ProjectWorkspace } from "#lib/ts/editor/lsp-workspace";
   import { lineCommentKeymap } from "#lib/ts/editor/line-comments";
   import { searchExtensions } from "#lib/ts/editor/search";
   import { editorSettingsStore } from "#lib/ts/editor/settings";
@@ -41,6 +41,7 @@
     onchange: (value: string) => void;
     onlspstatus?: (status: "off" | "starting" | "on" | "unavailable") => void;
     onready?: (view: EditorView | null) => void;
+    onopenfile?: (path: string) => Promise<EditorView | null>;
   }
 
   let {
@@ -54,6 +55,7 @@
     onchange,
     onlspstatus,
     onready,
+    onopenfile,
   }: Props = $props();
 
   let host: HTMLDivElement;
@@ -69,71 +71,10 @@
   let unsubscribePreferences: (() => void) | null = null;
 
   const bridge = new LspBridge();
-  let client: LSPClient | null = null;
 
   const fileKind = $derived(editorFileKind(filePath));
   const isLatex = $derived(fileKind === "latex");
   const isTypst = $derived(fileKind === "typst");
-
-  function disableTypstLanguage() {
-    queueMicrotask(() => {
-      view?.dispatch({ effects: languageSlot.reconfigure([]) });
-    });
-  }
-
-  function resilientSync(parser: any) {
-    return StateField.define<null>({
-      create: () => null,
-      update(_value, transaction) {
-        if (
-          transaction.startState.facet(language) !==
-          transaction.state.facet(language)
-        ) {
-          try {
-            parser.clearParser();
-          } catch {
-            disableTypstLanguage();
-          }
-          return null;
-        }
-
-        if (!transaction.docChanged) return null;
-
-        try {
-          transaction.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
-            const edits = parser.parser?.edit(fromA, toA, inserted.toString());
-            if (!edits || edits.full_update) {
-              parser.clearTree();
-              return;
-            }
-            for (const edit of edits.edits) parser.applyTreeEdit(edit);
-          });
-        } catch {
-          try {
-            parser.clearParser();
-          } catch {
-            disableTypstLanguage();
-          }
-        }
-
-        return null;
-      },
-    });
-  }
-
-  async function loadTypstLanguage() {
-    const { typst, TypstParser, typstHighlight } = await import(
-      "codemirror-lang-typst"
-    );
-    const support = typst();
-    const parser = new (TypstParser as any)(typstHighlight);
-    return new Language(
-      support.language.data,
-      parser,
-      [resilientSync(parser)],
-      "typst",
-    );
-  }
 
   async function loadLatexLanguage() {
     const { latex } = await import("codemirror-lang-latex");
@@ -154,12 +95,15 @@
     try {
       const handle = await bridge.start(targetPath, () => {
         onlspstatus?.("off");
+        view?.dispatch({ effects: lspSlot.reconfigure([]) });
       });
+      if (!view) return;
 
-      client = new LSPClient({
+      const client = new LSPClient({
         rootUri: handle.root_uri,
         timeout: 10000,
         extensions: languageServerExtensions(),
+        workspace: (owner) => new ProjectWorkspace(owner, handle.root_uri, async (path) => (await onopenfile?.(path)) ?? null),
       }).connect(bridge.transport);
 
       const documentUri = `${handle.root_uri}/${filePath}`;
@@ -167,9 +111,20 @@
         effects: lspSlot.reconfigure(client.plugin(documentUri, "typst")),
       });
       onlspstatus?.("on");
+      pinEntrypoint(client, handle.document_uri);
     } catch {
       onlspstatus?.("unavailable");
     }
+  }
+
+  async function pinEntrypoint(client: LSPClient, entrypointUri: string) {
+    try {
+      await client.initializing;
+      await client.request("workspace/executeCommand", {
+        command: "tinymist.pinMain",
+        arguments: [filePathFromUri(entrypointUri)],
+      });
+    } catch {}
   }
 
   onMount(() => {
@@ -189,14 +144,14 @@
           indentOnInput(),
           drawSelection(),
           highlightActiveLine(),
-          languageSlot.of(dataFileLanguage(fileKind)),
+          languageSlot.of(isTypst ? typst_lezer().language : dataFileLanguage(fileKind)),
           lspSlot.of([]),
           themeSlot.of(editorTheme(app.theme === "dark", app.colorTheme)),
           collabSlot.of([]),
           extraSlot.of([]),
           ...searchExtensions(),
           ...(isTypst
-            ? [autocompletion({ override: [typstCompletions] })]
+            ? [autocompletion({ override: [typstCompletions, languageServerCompletions] })]
             : []),
           keymap.of([
             ...lineCommentKeymap(commentMarkerFor(fileKind)),
@@ -211,9 +166,8 @@
       }),
     });
 
-    if (isTypst || isLatex) {
-      const loadLanguage: Promise<Extension> = isLatex ? loadLatexLanguage() : loadTypstLanguage();
-      loadLanguage
+    if (isLatex) {
+      loadLatexLanguage()
         .then((languageExtension) => {
           view?.dispatch({ effects: languageSlot.reconfigure(languageExtension) });
         })
@@ -236,6 +190,7 @@
     onready?.(null);
     bridge.stop();
     view?.destroy();
+    view = null;
   });
 
   function laterDispatch(build: (current: EditorView) => void) {

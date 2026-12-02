@@ -1,6 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
+import { typstTags } from "codemirror-lang-typst/lezer";
 import type { ColorTheme } from "#lib/ts/state.svelte";
 
 interface ThemeColors {
@@ -216,6 +217,8 @@ export function editorTheme(isDark: boolean, colorTheme: ColorTheme) {
       tag: [t.processingInstruction, t.string, t.inserted],
       color: colors.string,
     },
+    { tag: [typstTags.interpolated, typstTags.listMarker], color: colors.keyword },
+    { tag: typstTags.mathDelimiter, color: colors.string },
     { tag: t.invalid, color: "#ff5c57" },
   ]);
 
