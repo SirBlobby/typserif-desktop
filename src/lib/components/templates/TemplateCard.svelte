@@ -13,6 +13,9 @@
   <div class="flex flex-1 flex-col gap-1 p-2.5">
     <p class="truncate text-xs font-semibold group-hover:text-[var(--color-accent)]">{readableName(template.name)}</p>
     <p class="line-clamp-2 text-[11px] text-[var(--color-ink-muted)]">{template.description}</p>
+    {#if template.namespace}
+      <p class="truncate text-[10px] font-semibold text-[var(--color-accent)]">@{template.namespace}</p>
+    {/if}
     {#if template.categories.length > 0}
       <div class="mt-auto flex flex-wrap gap-1 pt-1">
         {#each template.categories.slice(0, 2) as category (category)}

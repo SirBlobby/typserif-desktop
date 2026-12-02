@@ -1,16 +1,33 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import type { UniverseTemplate } from "#lib/ts/templates";
+  import { fetchServerThumbnail, type UniverseTemplate } from "#lib/ts/templates";
 
   let { template, class: className = "" }: { template: UniverseTemplate; class?: string } = $props();
 
   let failed = $state(false);
+  let serverImage = $state<string | null>(null);
+  const source = $derived(template.namespace ? serverImage : template.thumbnail_url);
+
+  $effect(() => {
+    serverImage = null;
+    if (!template.namespace || template.thumbnail_url === null) return;
+    let cancelled = false;
+    fetchServerThumbnail(template).then(
+      (image) => {
+        if (!cancelled) serverImage = image;
+      },
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+  });
 </script>
 
 <div class="flex items-start justify-center overflow-hidden bg-[var(--color-surface-sunken)] {className}">
-  {#if template.thumbnail_url && !failed}
+  {#if source && !failed}
     <img
-      src={template.thumbnail_url}
+      src={source}
       alt="Preview of {template.name}"
       loading="lazy"
       decoding="async"

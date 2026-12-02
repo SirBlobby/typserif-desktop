@@ -3,7 +3,7 @@ use tauri::{AppHandle, State};
 
 use super::authors::{fill_authors, TemplateAuthor};
 use super::files::{clean_path, template_files, TemplateFile};
-use super::index;
+use super::{index, server};
 use crate::db::Store;
 use crate::join_path;
 use crate::workspace::{self, ProjectMeta};
@@ -13,6 +13,7 @@ const MAX_AUTHORS: usize = 50;
 
 #[derive(Deserialize)]
 pub struct TemplateRequest {
+    pub namespace: Option<String>,
     pub name: String,
     pub version: String,
     pub title: String,
@@ -102,21 +103,28 @@ fn write_project(
     Ok(path)
 }
 
+fn load_template(request: &TemplateRequest) -> Result<(Vec<TemplateFile>, String), String> {
+    if let Some(namespace) = &request.namespace {
+        return server::template_files(&server::package_spec(namespace, &request.name, &request.version)?);
+    }
+    let template = index::find(&request.name, &request.version)?;
+    Ok((template_files(&template)?, template.entrypoint))
+}
+
 #[tauri::command(async)]
 pub fn create_from_template(app: AppHandle, store: State<'_, Store>, request: TemplateRequest) -> Result<CreatedEntry, String> {
     let title = clean_title(&request.title)?;
-    let template = index::find(&request.name, &request.version)?;
-    let mut files = template_files(&template)?;
+    let (mut files, entrypoint) = load_template(&request)?;
 
     let authors: Vec<TemplateAuthor> = request.authors.into_iter().take(MAX_AUTHORS).collect();
-    let authors_filled = (!authors.is_empty()).then(|| fill_entrypoint_authors(&mut files, &template.entrypoint, &authors));
+    let authors_filled = (!authors.is_empty()).then(|| fill_entrypoint_authors(&mut files, &entrypoint, &authors));
 
-    let is_single_file = files.len() == 1 && files[0].path == clean_path(&template.entrypoint);
+    let is_single_file = files.len() == 1 && files[0].path == clean_path(&entrypoint);
     if is_single_file {
         let path = write_document(&app, &store, &request.parent, &title, &files[0])?;
         return Ok(CreatedEntry { kind: "document", path, authors_filled });
     }
 
-    let path = write_project(&app, &store, &request.parent, &title, &template.entrypoint, &files)?;
+    let path = write_project(&app, &store, &request.parent, &title, &entrypoint, &files)?;
     Ok(CreatedEntry { kind: "project", path, authors_filled })
 }

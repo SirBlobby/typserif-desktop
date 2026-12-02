@@ -54,10 +54,20 @@ fn collect(directory: &Path, prefix: &str, files: &mut Vec<TemplateFile>, total_
     Ok(())
 }
 
-pub fn template_files(template: &Template) -> Result<Vec<TemplateFile>, String> {
-    if !is_safe_relative(&template.template_path) || !is_safe_relative(&template.entrypoint) {
+pub fn read_template(package_root: &Path, template_path: &str, entrypoint: &str) -> Result<Vec<TemplateFile>, String> {
+    if !is_safe_relative(template_path) || !is_safe_relative(entrypoint) {
         return Err("This template has an invalid layout".to_string());
     }
+    let mut files = Vec::new();
+    let mut total_bytes = 0;
+    collect(&package_root.join(template_path), "", &mut files, &mut total_bytes)?;
+    if files.is_empty() {
+        return Err("This template has no files".to_string());
+    }
+    Ok(files)
+}
+
+pub fn template_files(template: &Template) -> Result<Vec<TemplateFile>, String> {
     let spec: PackageSpec = format!("@preview/{}:{}", template.name, template.version)
         .parse()
         .map_err(|_| "Invalid template name".to_string())?;
@@ -65,12 +75,5 @@ pub fn template_files(template: &Template) -> Result<Vec<TemplateFile>, String> 
     let root = packages
         .obtain(&spec)
         .map_err(|error| format!("Could not download the template: {error}"))?;
-
-    let mut files = Vec::new();
-    let mut total_bytes = 0;
-    collect(&root.path().join(&template.template_path), "", &mut files, &mut total_bytes)?;
-    if files.is_empty() {
-        return Err("This template has no files".to_string());
-    }
-    Ok(files)
+    read_template(root.path(), &template.template_path, &template.entrypoint)
 }

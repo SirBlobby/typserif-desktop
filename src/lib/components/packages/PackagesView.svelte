@@ -3,9 +3,11 @@
   import { onMount } from "svelte";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import PackageCard from "./PackageCard.svelte";
+  import ServerPackageCard from "./ServerPackageCard.svelte";
+  import { listServerPackages, matchesServerPackage, type ServerPackage } from "#lib/ts/server-packages";
   import ConfirmModal from "../ConfirmModal.svelte";
   import EmptyState from "../drive/EmptyState.svelte";
-  import { setError, setStatus } from "#lib/ts/state.svelte";
+  import { app, setError, setStatus } from "#lib/ts/state.svelte";
   import {
     listLocalPackages,
     localPackagesFolder,
@@ -15,14 +17,17 @@
   } from "#lib/ts/local-packages";
 
   let packages = $state<LocalPackage[]>([]);
+  let serverPackages = $state<ServerPackage[]>([]);
   let loading = $state(true);
   let searchQuery = $state("");
+  let visibleServerPackages = $derived(serverPackages.filter((pack) => pack.latest_version && matchesServerPackage(pack, searchQuery.trim())));
   let pendingRemoval = $state<{ name: string; version: string } | null>(null);
 
   let visiblePackages = $derived(packages.filter((pack) => matchesPackageQuery(pack, searchQuery)));
 
   async function load() {
     loading = true;
+    if (app.account) listServerPackages().then((found) => (serverPackages = found), () => {});
     try {
       packages = await listLocalPackages();
     } catch (error) {
@@ -60,7 +65,7 @@
     <div class="flex flex-wrap items-center gap-2">
       <div class="min-w-0 flex-1">
         <h1 class="truncate text-xl font-semibold tracking-tight">Packages</h1>
-        <p class="text-xs text-[var(--color-ink-muted)]">Packages installed in the @local namespace on this computer.</p>
+        <p class="text-xs text-[var(--color-ink-muted)]">Packages on this computer, and on your Typserif server when you are signed in.</p>
       </div>
 
       <div class="relative">
@@ -105,6 +110,15 @@
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {#each visiblePackages as pack (pack.name)}
           <PackageCard {pack} onremove={(version) => (pendingRemoval = { name: pack.name, version })} />
+        {/each}
+      </div>
+    {/if}
+
+    {#if visibleServerPackages.length > 0}
+      <h2 class="section-label pb-2 pt-6">On your server</h2>
+      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {#each visibleServerPackages as pack (pack.id)}
+          <ServerPackageCard {pack} />
         {/each}
       </div>
     {/if}

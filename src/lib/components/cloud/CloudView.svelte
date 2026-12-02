@@ -54,6 +54,7 @@
     onrenamefile: (file: CloudFile) => void;
     oncloneproject: (cloudProjectId: string, name: string) => void;
     ondeleteproject: (cloudProjectId: string) => void;
+    onpublishproject: (cloudProjectId: string, name: string) => void;
     ondeletedocument: (documentId: string) => void;
     onnewcloudproject: () => void;
     onnewclouddocument: () => void;
@@ -73,6 +74,7 @@
     onrenamefile,
     oncloneproject,
     ondeleteproject,
+    onpublishproject,
     ondeletedocument,
     onnewcloudproject,
     onnewclouddocument,
@@ -107,6 +109,7 @@
     deleteDocument: (documentId) => ondeletedocument(documentId),
     cloneProject: (projectId, name) => oncloneproject(projectId, name),
     deleteProject: (projectId) => ondeleteproject(projectId),
+    publishProject: (projectId, name) => onpublishproject(projectId, name),
     renameFolder: (folder) => onrenamecloudfolder(folder),
     deleteFolder: (folder) => ondeletecloudfolder(folder),
     setFolderColor: (folder, color) => changeFolderColor(folder.id, color),

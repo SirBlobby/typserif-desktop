@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export interface UniverseTemplate {
+  namespace?: string;
   name: string;
   version: string;
   description: string;
@@ -42,6 +43,20 @@ const categoryLabels: Record<string, string> = {
 
 export const fetchTemplates = () => invoke<UniverseTemplate[]>("list_templates");
 
+type ServerTemplate = Omit<UniverseTemplate, "thumbnail_url"> & { namespace: string; has_thumbnail: boolean };
+
+export const fetchServerTemplates = () =>
+  invoke<ServerTemplate[]>("list_server_templates").then((templates) =>
+    templates.map(({ has_thumbnail, ...template }): UniverseTemplate => ({ ...template, thumbnail_url: has_thumbnail ? "" : null })),
+  );
+
+export const fetchServerThumbnail = (template: UniverseTemplate) =>
+  invoke<string>("server_template_thumbnail", { namespace: template.namespace, name: template.name, version: template.version });
+
+export function templateKey(template: UniverseTemplate) {
+  return `${template.namespace ?? "preview"}/${template.name}`;
+}
+
 export const createFromTemplate = (
   template: UniverseTemplate,
   title: string,
@@ -49,7 +64,7 @@ export const createFromTemplate = (
   authors: TemplateAuthor[],
 ) =>
   invoke<CreatedEntry>("create_from_template", {
-    request: { name: template.name, version: template.version, title, parent, authors },
+    request: { namespace: template.namespace ?? null, name: template.name, version: template.version, title, parent, authors },
   });
 
 export function universeUrl(template: UniverseTemplate) {

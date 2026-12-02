@@ -20,6 +20,7 @@ mod preview_caret;
 mod preview_sync;
 mod review;
 mod search;
+mod server_packages;
 mod shortcuts;
 mod sidecar;
 mod spaces;
@@ -835,6 +836,7 @@ fn cloud_logout(
 
     ws_state.stop(&app);
     spaces::set_active_space(None);
+    server_packages::forget_downloads(&app);
 
     Ok(())
 }
@@ -1378,6 +1380,7 @@ pub fn run() {
             let store = Store::open(&app.handle())?;
             let background_sync = load_settings(app.handle(), &store)?.background_sync;
             app.manage(store);
+            server_packages::connect(app.handle());
             app.state::<BackgroundSync>().set_enabled(app.handle(), background_sync);
             compile_cache::spawn_eviction()?;
             let handle = app.handle().clone();
@@ -1426,6 +1429,10 @@ pub fn run() {
             target_entries::delete_target_entries,
             templates::index::list_templates,
             templates::create::create_from_template,
+            templates::server::list_server_templates,
+            templates::server::server_template_thumbnail,
+            server_packages::list_server_packages,
+            server_packages::publish_server_package,
             local_packages::local_package_info,
             local_packages::install_local_package,
             local_packages::remove_local_package,

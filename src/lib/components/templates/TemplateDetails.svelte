@@ -48,7 +48,7 @@
 
     <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
       <dt class="text-[var(--color-ink-muted)]">Package</dt>
-      <dd class="font-mono">@preview/{template.name}:{template.version}</dd>
+      <dd class="font-mono">@{template.namespace ?? "preview"}/{template.name}:{template.version}</dd>
       {#if template.authors.length > 0}
         <dt class="text-[var(--color-ink-muted)]">By</dt>
         <dd>{template.authors.join(", ")}</dd>
@@ -59,13 +59,15 @@
       {/if}
     </dl>
 
-    <button
-      type="button"
-      onclick={() => openUrl(universeUrl(template))}
-      class="flex items-center gap-1 self-start text-xs text-[var(--color-accent)] hover:underline"
-    >
-      View on Typst Universe <Icon icon="ph:arrow-square-out" class="text-sm" />
-    </button>
+    {#if !template.namespace}
+      <button
+        type="button"
+        onclick={() => openUrl(universeUrl(template))}
+        class="flex items-center gap-1 self-start text-xs text-[var(--color-accent)] hover:underline"
+      >
+        View on Typst Universe <Icon icon="ph:arrow-square-out" class="text-sm" />
+      </button>
+    {/if}
 
     <form id="template-create-form" onsubmit={submit} class="mt-auto flex flex-col gap-1.5 pt-2 text-xs">
       <label for="template-title" class="font-medium text-[var(--color-ink-muted)]">Name</label>

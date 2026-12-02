@@ -10,6 +10,7 @@
   import { listen } from "@tauri-apps/api/event";
 
   import FileViewer from "#lib/components/FileViewer.svelte";
+  import { publishServerPackage } from "#lib/ts/server-packages";
   import CloudView from "#lib/components/cloud/CloudView.svelte";
   import TrashView from "#lib/components/cloud/TrashView.svelte";
   import FileTree from "#lib/components/FileTree.svelte";
@@ -139,6 +140,7 @@
     | { kind: "delete-cloud-folder"; folder: CloudFolder }
     | { kind: "delete-cloud-project"; id: string }
     | { kind: "delete-cloud-document"; id: string }
+    | { kind: "publish-cloud-project"; id: string; name: string }
     | { kind: "delete-cloud-file"; id: string }
     | { kind: "rename-cloud-file"; file: CloudFile }
     | { kind: "clone-cloud-project"; id: string; name: string }
@@ -319,6 +321,16 @@
     await openTarget(created.path);
     if (created.authors_filled === false) {
       setStatus("This template has no author field to fill in, so add the authors in the document yourself.");
+    }
+  }
+
+  async function publishCloudProject(projectId: string) {
+    close();
+    try {
+      const pack = await publishServerPackage(projectId);
+      setStatus(`Published @${pack.namespace}/${pack.name}:${pack.latest_version}`);
+    } catch (error) {
+      setError(error);
     }
   }
 
@@ -1141,6 +1153,7 @@
             oncloneproject={(id, name) =>
               (dialog = { kind: "clone-cloud-project", id, name })}
             ondeleteproject={(id) => (dialog = { kind: "delete-cloud-project", id })}
+            onpublishproject={(id, name) => (dialog = { kind: "publish-cloud-project", id, name })}
             ondeletedocument={(id) => (dialog = { kind: "delete-cloud-document", id })}
             onsignin={() => (dialog = { kind: "login" })}
           />
@@ -1528,6 +1541,15 @@
     title="Delete cloud project"
     message="This permanently deletes the project and its files from Typserif. Local copies are kept."
     onconfirm={() => deleteCloudProject(target.id)}
+    onclose={close}
+  />
+{:else if dialog.kind === "publish-cloud-project"}
+  {@const target = dialog}
+  <ConfirmModal
+    title="Publish as package"
+    message={`Publish '${target.name}' with the name and version in its typst.toml? A new package is private. A published version cannot be changed.`}
+    confirmLabel="Publish"
+    onconfirm={() => publishCloudProject(target.id)}
     onclose={close}
   />
 {:else if dialog.kind === "delete-cloud-document"}

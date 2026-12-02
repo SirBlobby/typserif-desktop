@@ -113,6 +113,7 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Thumbnails**: Documents and projects show their first compiled page; images show a preview.
 - **Image viewer**: Open images full screen with zoom and folder navigation.
 - **Templates**: Start a document or project from any template on Typst Universe, with the authors filled in. See [Templates](#templates).
+- **Server packages and templates**: Import packages from your Typserif server as `@username/name:version`. They are kept for offline use until you sign out. Templates from your server show next to Typst Universe, and cloud projects can be published as packages.
 - **Local packages**: Install a project as an `@local` package and manage every local package from the **Packages** section. See [Local Packages](#local-packages).
 - **Git**: Link a project to a folder in a repository on GitHub, GitLab or any other Git server, over HTTPS or SSH, then pull and push changes. See [Git](#git).
 

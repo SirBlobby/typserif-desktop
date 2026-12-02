@@ -13,6 +13,7 @@ use typst_kit::downloader::SystemDownloader;
 use typst_kit::packages::SystemPackages;
 
 use crate::fonts::shared_fonts;
+use crate::server_packages;
 
 pub type SourceCache = Arc<Mutex<HashMap<FileId, Source>>>;
 
@@ -123,10 +124,11 @@ impl ProjectWorld {
         let path = normalize_path(id.vpath().get_without_slash());
 
         if let VirtualRoot::Package(package) = id.root() {
-            let root = self
-                .packages
-                .obtain(package)
-                .map_err(|e| FileError::Other(Some(e.to_string().into())))?;
+            let root = match self.packages.obtain(package) {
+                Err(_) if server_packages::is_server_package(package) => server_packages::obtain(package),
+                found => found.map_err(|error| error.to_string()),
+            }
+            .map_err(|message| FileError::Other(Some(message.into())))?;
             return root.load(id.vpath());
         }
 

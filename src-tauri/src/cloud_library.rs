@@ -5,7 +5,7 @@ use tauri::{AppHandle, State};
 use crate::db::Store;
 
 const REQUEST_TIMEOUT_SECS: u64 = 30;
-const SERVER_TOO_OLD: &str = "Update your Typserif server to use this";
+pub const SERVER_TOO_OLD: &str = "Update your Typserif server to use this";
 
 #[derive(Serialize, Deserialize)]
 pub struct StarredDocument {
@@ -69,7 +69,7 @@ fn checked_id(id: &str) -> Result<&str, String> {
     }
 }
 
-fn describe(error: ureq::Error) -> String {
+pub fn describe(error: ureq::Error) -> String {
     match error {
         ureq::Error::Status(code, response) => {
             let body = response.into_string().unwrap_or_default();
@@ -87,7 +87,7 @@ fn send(app: &AppHandle, store: &State<'_, Store>, method: &str, path: &str) -> 
     request(app, store, method, path)?.call().map_err(describe)
 }
 
-fn request(app: &AppHandle, store: &State<'_, Store>, method: &str, path: &str) -> Result<ureq::Request, String> {
+pub fn request(app: &AppHandle, store: &State<'_, Store>, method: &str, path: &str) -> Result<ureq::Request, String> {
     let (server_url, token) = crate::cloud_credentials(app, store)?;
     let request = ureq::AgentBuilder::new()
         .timeout(std::time::Duration::from_secs(REQUEST_TIMEOUT_SECS))

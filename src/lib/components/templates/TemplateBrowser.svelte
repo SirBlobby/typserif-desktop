@@ -2,13 +2,16 @@
   import Icon from "@iconify/svelte";
   import { onMount } from "svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import { app } from "#lib/ts/state.svelte";
   import TemplateCard from "./TemplateCard.svelte";
   import {
     categoryCounts,
     categoryLabel,
+    fetchServerTemplates,
     fetchTemplates,
     matchesQuery,
     sortTemplates,
+    templateKey,
     type TemplateSort,
     type UniverseTemplate,
   } from "#lib/ts/templates";
@@ -22,6 +25,8 @@
   let loadError = $state("");
   let query = $state("");
   let category = $state("all");
+  let source = $state<"all" | "universe" | "server">("all");
+  let hasServerTemplates = $derived(templates.some((template) => template.namespace));
   let sort = $state<TemplateSort>("name");
   let visibleCount = $state(PAGE_SIZE);
 
@@ -29,7 +34,7 @@
   let filtered = $derived(
     sortTemplates(
       templates.filter(
-        (template) => (category === "all" || template.categories.includes(category)) && matchesQuery(template, query),
+        (template) => (source === "all" || (source === "server") === Boolean(template.namespace)) && (category === "all" || template.categories.includes(category)) && matchesQuery(template, query),
       ),
       sort,
     ),
@@ -39,6 +44,7 @@
   $effect(() => {
     query;
     category;
+    source;
     sort;
     visibleCount = PAGE_SIZE;
   });
@@ -47,7 +53,9 @@
     loading = true;
     loadError = "";
     try {
-      templates = await fetchTemplates();
+      const server = app.account ? await fetchServerTemplates().catch(() => []) : [];
+      templates = server;
+      templates = [...server, ...(await fetchTemplates())];
     } catch (error) {
       loadError = String(error);
     }
@@ -69,6 +77,13 @@
         class="field w-full pl-8 text-sm"
       />
     </label>
+    {#if hasServerTemplates}
+      <select bind:value={source} aria-label="Template source" class="field text-sm">
+        <option value="all">All sources</option>
+        <option value="server">Your server</option>
+        <option value="universe">Typst Universe</option>
+      </select>
+    {/if}
     <select bind:value={sort} aria-label="Sort templates" class="field text-sm">
       <option value="name">By name</option>
       <option value="recent">Recently updated</option>
@@ -96,7 +111,7 @@
     <p class="flex items-center gap-2 py-10 text-sm text-[var(--color-ink-muted)]">
       <Icon icon="ph:spinner" class="animate-spin" /> Loading templates from Typst Universe...
     </p>
-  {:else if loadError}
+  {:else if loadError && templates.length === 0}
     <div class="flex flex-col items-start gap-3 py-10">
       <p class="text-sm text-[var(--color-danger)]">{loadError}</p>
       <button class="btn btn-secondary" onclick={load}>Try again</button>
@@ -105,7 +120,7 @@
     <p class="py-10 text-sm text-[var(--color-ink-muted)]">No templates match your search.</p>
   {:else}
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-      {#each visible as template (template.name)}
+      {#each visible as template (templateKey(template))}
         <TemplateCard {template} onselect={() => onselect(template)} />
       {/each}
     </div>

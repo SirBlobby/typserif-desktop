@@ -50,6 +50,7 @@ export interface CloudHandlers {
   deleteDocument: (documentId: string) => void;
   cloneProject: (projectId: string, name: string) => void;
   deleteProject: (projectId: string) => void;
+  publishProject: (projectId: string, name: string) => void;
   renameFolder: (folder: CloudFolder) => void;
   deleteFolder: (folder: CloudFolder) => void;
   setFolderColor: (folder: CloudFolder, color: string | null) => void;
@@ -123,6 +124,7 @@ export function projectEntry(
   ];
   actions.push(starAction("project", project.id, handlers));
   if (project.role === "owner") {
+    actions.push({ label: "Publish as package", icon: "mdi:package-variant-closed", color: "text-indigo-500", run: () => handlers.publishProject(project.id, project.name) });
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteProject(project.id) });
   }
 
