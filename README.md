@@ -79,7 +79,7 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Local first**: Every document is an ordinary file in a folder you choose. Nothing is locked in a database, and any other editor can open the same files.
 - **Two views**: A file viewer for browsing local and cloud files, and an editor view for writing.
 - **Single files or projects**: Open a lone `.typ` or `.tex` file, or a project folder with its own `typst.toml`, chapters, bibliography, and assets.
-- **Tray and launch at login**: Keep the app running in the tray after you close the window, and start it when you sign in, in **Settings → System**.
+- **Tray and launch at login**: Keep the app running in the tray after you close the window, and start it when you sign in, in **Settings → System**. On Linux the tray icon needs `libayatana-appindicator`, and GNOME needs an extension to show tray icons. If you cannot see the icon, start the app again to bring the window back.
 - **LaTeX**: Create LaTeX documents and projects by picking the language when you create them. LaTeX is converted to Typst with [MiTeX](https://github.com/mitex-rs/mitex), so basic documents, sections, lists, tables, figures and math work, while packages, `\input` and bibliographies do not. For those, download [Tectonic](https://tectonic-typesetting.github.io) in **Settings → System**. It runs with time and size limits, but LaTeX files can read other files on your computer, so only open ones you trust. File thumbnails and HTML export still use MiTeX. `.tex` files get a LaTeX editor, toolbar and keyboard shortcuts, and sync with Typserif LaTeX documents.
 - **Live preview**: The preview recompiles as you type, redraws only the pages that changed with the ones on screen first, and follows whichever file you are editing rather than only the entrypoint. Saving is not required to see changes. The **View** menu shows the editor and preview, the editor only, or the preview only. Drag the line between the editor and preview to resize them, or double-click it to reset. In a Typst file, click the text to scroll the preview there, or click the preview to jump to its source.
 - **Editor**: Syntax highlighting for Typst, LaTeX, Markdown, BibTeX, YAML and TOML, autocompletion with labels, citations and files from the whole project, go to definition across files (`F12`), a formatting toolbar with heading sizes and quotes, page settings, inline diagnostics, Format document (`Shift+Alt+F` or the toolbar), and hover help and richer diagnostics from the bundled `tinymist` language server.
@@ -109,7 +109,7 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Local folders**: Add shortcuts to folders anywhere on your computer to browse and edit them alongside the workspace, and give folders colors.
 - **File explorer**: Folder selection, a right-click menu, drag and drop, rename, duplicate, move, reveal in your file manager, search, sorting by name, date or size, and grid or list views.
 - **Cloud workspace**: Browse your Typserif folders, documents, projects, and everything shared with you in a layout that matches the Typserif web drive, with search, sorting and grid or list view. Download what you want on this device and open it straight from the cloud view.
-- **Sync**: Three-way merge with a conflict resolver, plus optional automatic sync on a timer.
+- **Sync**: Three-way merge with a conflict resolver, plus optional automatic sync on a timer. Turn on **Sync changes from other apps** to sync every linked item while the app runs. Changes another app makes to the file you are editing live are merged in.
 - **Autosave**: Off by default, or every 5, 10, or 15 seconds.
 - **Citations**: Paste a DOI, arXiv, PubMed, PMC or Semantic Scholar ID to add a BibTeX or Hayagriva entry to a bibliography file, and sync Zotero libraries and collections into `.bib` or `.yml` files.
 - **Images and fonts**: Import from anywhere on disk, drag and drop, or pull from your Typserif assets. A searchable asset browser with previews sits in the editor toolbar.
@@ -147,12 +147,13 @@ Packages installed in the `@local` namespace live in the standard Typst package 
 | Section | Contents |
 |---|---|
 | Files | Workspace folder and autosave delay. |
-| Appearance | Light, dark or system mode, color theme and accent color. |
+| Appearance | Light, dark or system mode, color theme, custom themes made in Typserif, and accent color. |
 | Editor | Word wrap, indent size, closing brackets, tabs, preview sync, error bar, font, font size, spell checking, line numbers, minimap and minimap size. |
 | Accessibility | Text size, reduced motion and high contrast. |
 | Account | Typserif server, sign in and out, automatic sync interval. |
 | Citations | Connect or disconnect Zotero with an API key. |
 | Git | Connect accounts for GitHub, GitLab and other Git servers, and manage the Typserif Desktop SSH key. |
+| System | Tray icon, launch at login and the optional Tectonic download for full LaTeX. |
 | Language Server | Status of the bundled `tinymist` language server. |
 | Hotkeys | View and change keyboard shortcuts. |
 | About | Version, Typst version, license, and links to the official Typst site. |
@@ -291,6 +292,7 @@ Speaker notes come from [Touying](https://touying-typ.github.io/) `#speaker-note
 
 - Compiled pages, slides and speaker notes have scripts, event handlers, embedded HTML and unsafe links removed before they are shown.
 - The app runs under a content security policy that only allows its own scripts, the Typst compiler's WebAssembly, Google Fonts and the Iconify icon servers.
+- Tectonic is downloaded only when you ask for it, and is checked against a fixed checksum. It runs in untrusted mode with limits on time and file size, and on memory on Linux. It does not run in a file sandbox, so a LaTeX file can read other files on your computer.
 - The presentation window gets only the permissions it needs to go full screen and close itself.
 
 ## Language Server
@@ -374,7 +376,7 @@ bun run fetch:typst
 Linux builds also need the WebKit and GTK development packages:
 
 ```bash
-sudo apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev patchelf
+sudo apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf
 ```
 
 ```bash
@@ -393,6 +395,7 @@ Typserif Desktop is built on the work of many open-source projects and services:
 - The authors of the packages and templates on [Typst Universe](https://typst.app/universe), which Typserif Desktop downloads and offers as templates.
 - [tinymist](https://github.com/Myriad-Dreamin/tinymist) for language server features such as completions and hover help.
 - [MiTeX](https://github.com/mitex-rs/mitex) for rendering LaTeX documents with Typst.
+- [Tectonic](https://tectonic-typesetting.github.io) for full LaTeX documents.
 - [Hayagriva](https://github.com/typst/hayagriva), Typst's bibliography format, used for `.yml` reference files.
 - [Pandoc](https://pandoc.org/) for converting to and from Word, Markdown, LaTeX and HTML.
 - [Tauri](https://tauri.app/) for the desktop shell, with [SvelteKit](https://svelte.dev/docs/kit), [Svelte](https://svelte.dev/), [Vite](https://vite.dev/) and [Tailwind CSS](https://tailwindcss.com/) for the interface.
