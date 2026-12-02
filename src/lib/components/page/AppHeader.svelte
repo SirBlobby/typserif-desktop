@@ -151,10 +151,12 @@
     {#if !app.collabIntent}
       <button
         class="btn btn-ghost"
+        title="Save"
+        aria-label="Save"
         onclick={saveAndCompile}
       >
         <Icon icon="ph:floppy-disk" />
-        Save
+        <span class="btn-label">Save</span>
       </button>
     {/if}
 
@@ -163,9 +165,9 @@
     <PresentMenu disabled={!app.compiled?.pages.length} {onpresent} />
 
     {#if app.target && !app.target.standalone}
-      <button class="btn btn-ghost" onclick={openGit} title="Pull and push with Git">
+      <button class="btn btn-ghost" onclick={openGit} aria-label="Git" title="Pull and push with Git">
         <Icon icon="ph:git-branch" />
-        Git
+        <span class="btn-label">Git</span>
       </button>
     {/if}
 
@@ -173,13 +175,13 @@
 
     <div class="group relative">
       <button
-        class="btn btn-ghost"
+        class="btn btn-ghost" title="Copy" aria-label="Copy"
       >
         <Icon icon="ph:copy" />
-        Copy
+        <span class="btn-label">Copy</span>
       </button>
       <div
-        class="menu invisible absolute right-0 top-full z-20 w-32 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100"
+        class="menu invisible absolute right-0 top-full z-20 w-32 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
       >
         {#each ["png", "svg"] as format}
           <button

@@ -32,12 +32,13 @@
   <button
     class="btn btn-ghost {open ? 'bg-[var(--color-surface-sunken)] text-[var(--color-ink)]' : ''}"
     title="View mode"
+    aria-label="View mode"
     aria-haspopup="menu"
     aria-expanded={open}
     onclick={toggle}
   >
     <Icon icon={currentOption.icon} />
-    View
+    <span class="btn-label">View</span>
     <Icon icon="ph:caret-down" class="text-xs" />
   </button>
 

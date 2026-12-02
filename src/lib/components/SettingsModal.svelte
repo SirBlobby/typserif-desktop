@@ -11,6 +11,7 @@
   import EditorSection from "./settings/EditorSection.svelte";
   import CitationsSection from "./settings/CitationsSection.svelte";
   import GitSection from "./settings/GitSection.svelte";
+  import SystemSection from "./settings/SystemSection.svelte";
   import AccountAvatar from "./AccountAvatar.svelte";
   import * as api from "#lib/ts/api";
   import type { AppInfo, CompatibilityStatus } from "#lib/ts/api";
@@ -55,6 +56,7 @@
     | "account"
     | "citations"
     | "git"
+    | "system"
     | "lsp"
     | "hotkeys"
     | "about";
@@ -67,6 +69,7 @@
     { id: "account", label: "Account", icon: "ph:user-circle" },
     { id: "citations", label: "Citations", icon: "ph:quotes" },
     { id: "git", label: "Git", icon: "ph:git-branch" },
+    { id: "system", label: "System", icon: "ph:desktop-tower" },
     { id: "lsp", label: "Language Server", icon: "ph:plugs-connected" },
     { id: "hotkeys", label: "Hotkeys", icon: "ph:keyboard" },
     { id: "about", label: "About", icon: "ph:info" },
@@ -570,6 +573,8 @@
         <CitationsSection {fieldClass} />
       {:else if section === "git"}
         <GitSection {fieldClass} />
+      {:else if section === "system"}
+        <SystemSection />
       {:else if section === "lsp"}
         <SettingsHeader title="Language Server" description="Autocomplete, diagnostics and hover help from tinymist." icon="ph:plugs-connected" />
         <div class="flex flex-col gap-4">

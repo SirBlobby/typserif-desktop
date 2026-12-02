@@ -71,6 +71,8 @@ pub struct Settings {
     pub sync_seconds: u32,
     #[serde(default)]
     pub background_sync: bool,
+    #[serde(default)]
+    pub keep_in_tray: bool,
 }
 
 impl Settings {
@@ -88,6 +90,7 @@ impl Settings {
             autosave_seconds: 5,
             sync_seconds: 0,
             background_sync: false,
+            keep_in_tray: false,
         }
     }
 }

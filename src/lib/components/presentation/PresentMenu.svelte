@@ -29,13 +29,14 @@
   <button
     class="btn btn-ghost {open ? 'bg-[var(--color-surface-sunken)] text-[var(--color-ink)]' : ''}"
     title={disabled ? "Compile the document to present it" : "Present"}
+    aria-label="Present"
     aria-haspopup="menu"
     aria-expanded={open}
     {disabled}
     onclick={toggle}
   >
     <Icon icon="ph:presentation" />
-    Present
+    <span class="btn-label">Present</span>
     <Icon icon="ph:caret-down" class="text-xs" />
   </button>
 

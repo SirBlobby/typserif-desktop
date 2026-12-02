@@ -31,6 +31,7 @@ mod sync;
 mod target_entries;
 mod templates;
 mod thumbnails;
+mod tray;
 mod viewer;
 mod workspace;
 mod world;
@@ -76,16 +77,25 @@ pub(crate) fn join_path(parent: &str, name: &str) -> String {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    if !cfg!(debug_assertions) {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _arguments, _folder| tray::show_main_window(app)));
+    }
+    builder
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![tray::HIDDEN_ARGUMENT]),
+        ))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
             let store = Store::open(&app.handle())?;
-            let background_sync = load_settings(app.handle(), &store)?.background_sync;
+            let settings = load_settings(app.handle(), &store)?;
             app.manage(store);
             server_packages::connect(app.handle());
-            app.state::<BackgroundSync>().set_enabled(app.handle(), background_sync);
+            app.state::<BackgroundSync>().set_enabled(app.handle(), settings.background_sync);
+            tray::start(app.handle(), settings.keep_in_tray);
             compile_cache::spawn_eviction()?;
             let handle = app.handle().clone();
             std::thread::spawn(move || git::context::remove_unused_caches(&handle));
@@ -96,7 +106,14 @@ pub fn run() {
         .manage(WsState::default())
         .manage(SyncLocks::default())
         .manage(BackgroundSync::default())
+        .manage(tray::TrayState::default())
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" && tray::hides_on_close(window.app_handle()) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
                 if let Some(state) = window.app_handle().try_state::<LspState>() {
                     state.stop();
@@ -110,6 +127,9 @@ pub fn run() {
             commands::settings::app_info,
             commands::settings::get_settings,
             commands::settings::update_settings,
+            tray::system_options,
+            tray::set_keep_in_tray,
+            tray::set_launch_at_login,
             commands::entries::browse_workspace,
             commands::entries::create_folder_entry,
             commands::entries::create_document_entry,

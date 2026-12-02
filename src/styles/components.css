@@ -15,6 +15,12 @@
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
   }
 
+  @media (max-width: 1150px) {
+    .btn-label {
+      display: none;
+    }
+  }
+
   .btn:disabled {
     opacity: 0.5;
     pointer-events: none;

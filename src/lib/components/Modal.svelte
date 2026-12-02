@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
+  import { focusTrap } from "#lib/ts/focus-trap";
 
   interface Props {
     title: string;
@@ -35,7 +36,9 @@
   }}
 >
   <div
-    class="w-full {width} overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface-raised)] shadow-2xl"
+    class="w-full {width} overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface-raised)] shadow-2xl outline-none"
+    use:focusTrap
+    tabindex="-1"
     role="dialog"
     aria-modal="true"
     aria-label={title}

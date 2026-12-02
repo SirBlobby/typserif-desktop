@@ -34,9 +34,9 @@
 <svelte:window onclick={() => (open = false)} />
 
 <div class="relative">
-  <button class="btn btn-ghost {open ? 'bg-[var(--color-surface-sunken)] text-[var(--color-ink)]' : ''}" aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
+  <button class="btn btn-ghost {open ? 'bg-[var(--color-surface-sunken)] text-[var(--color-ink)]' : ''}" title="Export" aria-label="Export" aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
     <Icon icon="ph:export" />
-    Export
+    <span class="btn-label">Export</span>
   </button>
 
   {#if open}
