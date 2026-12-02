@@ -11,8 +11,6 @@ use super::sync_plan::remote_changes;
 use crate::db::Store;
 use crate::workspace::{self, content_hash};
 
-const DOWNLOAD_THREADS: usize = 6;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Resolution {
@@ -68,7 +66,8 @@ fn fetch_all(repo: &RemoteRepo, entries: Vec<RemoteEntry>) -> Result<Vec<(Remote
     if entries.is_empty() {
         return Ok(Vec::new());
     }
-    let chunk_size = entries.len().div_ceil(DOWNLOAD_THREADS);
+    remote::prefetch(repo, &entries);
+    let chunk_size = entries.len().div_ceil(repo.download_threads());
     let chunks: Vec<Vec<RemoteEntry>> = entries.chunks(chunk_size).map(<[RemoteEntry]>::to_vec).collect();
 
     std::thread::scope(|scope| {

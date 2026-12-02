@@ -27,9 +27,9 @@
   }
 </script>
 
-<Modal title="Import from GitHub" icon="ph:github-logo" width="max-w-[620px]" {onclose}>
+<Modal title="Import from Git" icon="ph:git-branch" width="max-w-[620px]" {onclose}>
   <GitLinkForm
-    intro="Create a project from a folder in a GitHub repository and keep it in sync. Only document sources, bibliographies, images and fonts are copied. Everything else stays in the repository untouched, so large repositories are fine."
+    intro="Create a project from a folder in a Git repository and keep it in sync. Only document sources, bibliographies, images and fonts are copied. Everything else stays in the repository untouched, so large repositories are fine."
     submitLabel="Import project"
     showReplaceOption={false}
     ready={projectName.trim().length > 0}

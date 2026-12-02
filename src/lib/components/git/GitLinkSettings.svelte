@@ -2,13 +2,14 @@
   import { onMount, untrack } from "svelte";
   import Icon from "@iconify/svelte";
   import ConfirmModal from "../ConfirmModal.svelte";
+  import GitSshFields from "./GitSshFields.svelte";
   import {
     deleteGitLink,
-    githubAccount,
-    isGithubComUrl,
+    accountFor,
+    gitAccounts,
     parseExcludedPaths,
     updateGitLink,
-    type GithubAccount,
+    type GitAccount,
     type GitLink,
     type GitLinkUpdate,
   } from "#lib/ts/git";
@@ -25,18 +26,22 @@
     onunlinked: () => void;
   } = $props();
 
+  let username = $state(untrack(() => link.username ?? ""));
   let token = $state("");
+  let hostKey = $state("");
+  let useAppKey = $state(untrack(() => link.use_app_key));
   let excludedText = $state(untrack(() => link.excluded_paths.join("\n")));
   let busy = $state(false);
   let message = $state<{ kind: "success" | "error"; text: string } | null>(null);
   let confirmUnlink = $state(false);
-  let account = $state<GithubAccount | null>(null);
+  let accounts = $state<GitAccount[]>([]);
 
-  let canUseAccount = $derived(account !== null && !link.account_username && isGithubComUrl(link.repo_url));
+  let account = $derived(accountFor(accounts, link.provider, link.repo_url));
+  let canUseAccount = $derived(account !== null && !link.account_username);
 
   onMount(() => {
-    githubAccount()
-      .then((saved) => (account = saved))
+    gitAccounts()
+      .then((saved) => (accounts = saved))
       .catch(() => {});
   });
 
@@ -56,6 +61,11 @@
   function saveSettings() {
     const update: GitLinkUpdate = { excluded_paths: parseExcludedPaths(excludedText) };
     if (token.trim()) update.token = token;
+    if (link.provider === "generic") update.username = username;
+    if (link.provider === "ssh") {
+      update.use_app_key = useAppKey;
+      if (hostKey) update.host_key = hostKey;
+    }
     save(update);
   }
 
@@ -74,29 +84,39 @@
 </script>
 
 <div class="flex flex-col gap-3 text-xs">
-  <label class="flex flex-col gap-1.5">
-    <span class="font-medium text-[var(--color-ink-muted)]">Access token</span>
-    <input
-      bind:value={token}
-      type="password"
-      autocomplete="off"
-      placeholder={link.account_username
-        ? "Enter a token to use instead of the connected account"
-        : link.has_token
-          ? "Saved. Enter a new token to replace it."
-          : "No token saved"}
-      class="field text-sm"
-    />
-    {#if link.account_username}
-      <span class="flex items-center gap-1 text-[var(--color-ink-muted)]">
-        <Icon icon="ph:user-check" class="text-sm" /> Uses the connected account {link.account_username}.
-      </span>
-    {:else if canUseAccount && account}
-      <button type="button" onclick={() => save({ use_account: true })} disabled={busy} class="self-start font-semibold text-[var(--color-accent)] hover:underline disabled:opacity-60">
-        Use my connected account {account.username} instead
-      </button>
+  {#if link.provider === "ssh"}
+    <GitSshFields repoUrl={link.repo_url} trustedFingerprint={link.fingerprint} bind:hostKey bind:useAppKey />
+  {:else}
+    {#if link.provider === "generic" && (!link.account_username || token.trim())}
+      <label class="flex flex-col gap-1.5">
+        <span class="font-medium text-[var(--color-ink-muted)]">User name</span>
+        <input bind:value={username} autocomplete="off" class="field text-sm" />
+      </label>
     {/if}
-  </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="font-medium text-[var(--color-ink-muted)]">Access token</span>
+      <input
+        bind:value={token}
+        type="password"
+        autocomplete="off"
+        placeholder={link.account_username
+          ? "Enter a token to use instead of the connected account"
+          : link.has_token
+            ? "Saved. Enter a new token to replace it."
+            : "No token saved"}
+        class="field text-sm"
+      />
+      {#if link.account_username}
+        <span class="flex items-center gap-1 text-[var(--color-ink-muted)]">
+          <Icon icon="ph:user-check" class="text-sm" /> Uses the connected account {link.account_username}.
+        </span>
+      {:else if canUseAccount && account}
+        <button type="button" onclick={() => save({ use_account: true })} disabled={busy} class="self-start font-semibold text-[var(--color-accent)] hover:underline disabled:opacity-60">
+          Use my connected account {account.username} instead
+        </button>
+      {/if}
+    </label>
+  {/if}
 
   <label class="flex flex-col gap-1.5">
     <span class="font-medium text-[var(--color-ink-muted)]">Exclude paths</span>
@@ -127,7 +147,7 @@
 {#if confirmUnlink}
   <ConfirmModal
     title="Unlink repository"
-    message="Stop syncing this project with GitHub? The project files stay as they are, and nothing changes in the repository."
+    message="Stop syncing this project with the repository? The project files stay as they are, and nothing changes in the repository."
     confirmLabel="Unlink"
     onconfirm={unlink}
     onclose={() => (confirmUnlink = false)}

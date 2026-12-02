@@ -38,7 +38,7 @@
   onMount(load);
 </script>
 
-<Modal title="GitHub" icon="ph:github-logo" width="max-w-[620px]" {onclose}>
+<Modal title="Git" icon="ph:git-branch" width="max-w-[620px]" {onclose}>
   {#if error}
     <p class="text-sm text-[var(--color-danger)]">{error}</p>
   {:else if !loaded}
@@ -47,7 +47,7 @@
     <GitSyncPanel {path} {link} onlinkchanged={(updated) => (link = updated)} {onchanged} onunlinked={load} />
   {:else}
     <GitLinkForm
-      intro="Link this project to a folder in a GitHub repository. Only document sources, bibliographies, images and fonts are copied into the project. Everything else stays in the repository untouched, so large repositories are fine."
+      intro="Link this project to a folder in a Git repository. Only document sources, bibliographies, images and fonts are copied into the project. Everything else stays in the repository untouched, so large repositories are fine."
       submitLabel="Link and import"
       onpreview={(request) => previewGitLink(path, request)}
       onsubmit={createLink}

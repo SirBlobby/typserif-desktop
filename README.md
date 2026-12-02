@@ -105,7 +105,7 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Image viewer**: Open images full screen with zoom and folder navigation.
 - **Templates**: Start a document or project from any template on Typst Universe, with the authors filled in. See [Templates](#templates).
 - **Local packages**: Install a project as an `@local` package and manage every local package from the **Packages** section. See [Local Packages](#local-packages).
-- **GitHub**: Link a project to a folder in a GitHub repository, or import one as a new project, then pull and push changes. See [GitHub](#github).
+- **Git**: Link a project to a folder in a repository on GitHub, GitLab or any other Git server, over HTTPS or SSH, then pull and push changes. See [Git](#git).
 
 ## Storage
 
@@ -119,7 +119,7 @@ Inside the workspace:
 | `<workspace>/.assets/` | Shared images and fonts available to every project. |
 | `<project>/.typst-desktop.json` | Marks a folder as a project when it has no `typst.toml`, such as a LaTeX project. |
 
-Application data — settings, sync state, GitHub links and tokens, the thumbnail cache, and the last preview of up to 30 documents — is kept in a SQLite database in the platform's app-data directory. Documents themselves are never stored there.
+Application data — settings, sync state, Git links and tokens, the thumbnail cache, and the last preview of up to 30 documents — is kept in a SQLite database in the platform's app-data directory. Documents themselves are never stored there.
 
 Packages installed in the `@local` namespace live in the standard Typst package folder, shared with the Typst CLI and tinymist:
 
@@ -139,7 +139,7 @@ Packages installed in the `@local` namespace live in the standard Typst package 
 | Accessibility | Text size, reduced motion and high contrast. |
 | Account | Typserif server, sign in and out, automatic sync interval. |
 | Citations | Connect or disconnect Zotero with an API key. |
-| GitHub | Connect or disconnect a GitHub account with an access token. |
+| Git | Connect accounts for GitHub, GitLab and other Git servers, and manage the Typserif Desktop SSH key. |
 | Language Server | Status of the bundled `tinymist` language server. |
 | Hotkeys | View and change keyboard shortcuts. |
 | About | Version, Typst version, license, and links to the official Typst site. |
@@ -239,16 +239,29 @@ The name, version and entrypoint come from the project's `typst.toml`. Installin
 
 The **Packages** section in the sidebar lists every package in the `@local` namespace on this computer, including ones installed outside Typserif Desktop. Each package shows its description, authors, license and import line, and each version can be opened in its folder or removed.
 
-## GitHub
+## Git
 
-Any project can be linked to a folder in a GitHub repository. Right-click a project and choose **GitHub sync**, or click **GitHub** in the editor header. Enter the repository address, branch and an optional folder, check the repository, and link it. To start a new project from a repository, choose **New document > From GitHub**.
+Any project can be linked to a folder in a Git repository. Right-click a project and choose **Git sync**, or click **Git** in the editor header. Enter the repository address, branch and an optional folder, check the repository, and link it. To start a new project from a repository, choose **New document > From Git**.
 
 Only document sources, bibliographies, images and fonts are synced. Everything else stays in the repository untouched, so large repositories are fine. Paths can also be excluded, such as `data/` or `*.csv`.
 
 - **Pull** downloads new commits. When a file changed both locally and in the repository, you choose which version to keep.
 - **Commit and push** sends the selected local changes as one commit. Pull first if the repository has new commits.
 
-Private repositories and pushing need a fine-grained access token with read and write access to repository contents. Add a token to a single link, or connect an account in **Settings > GitHub** to use it for every link. Tokens are stored on this computer.
+| Server | Address | Sign in with | Needs installed |
+| --- | --- | --- | --- |
+| GitHub, GitHub Enterprise | `https://` | Access token | Nothing |
+| GitLab, self-hosted GitLab | `https://` | Access token | Nothing |
+| Gitea, Forgejo, Codeberg, Bitbucket and others | `https://` | User name and access token | Git |
+| Any server over SSH | `git@host:owner/repository.git` or `ssh://` | SSH key | Git and OpenSSH |
+
+The server type is detected from the address. Pick GitHub or GitLab yourself for your own GitHub Enterprise or GitLab server.
+
+Private repositories and pushing need an access token with read and write access to the repository. Add a token to a single link, or connect an account in **Settings > Git** to use it for every link to that server. Tokens are stored on this computer.
+
+SSH links use the keys, agent and SSH configuration of this computer. A key with a passphrase has to be in your SSH agent. You can also create a separate Typserif Desktop key in **Settings > Git** and add it to your Git server. Before linking, the app shows the fingerprint of the server key and asks you to trust it. If the server later uses another key, syncing stops until you check it again in the link settings.
+
+Commits to other Git servers and over SSH use the name and email from your Git configuration.
 
 ## Presenting
 

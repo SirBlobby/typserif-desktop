@@ -1,20 +1,14 @@
 use std::collections::HashMap;
 
-use rusqlite::{params, OptionalExtension};
-use serde::{Deserialize, Serialize};
+use rusqlite::{params, OptionalExtension, Row};
+use serde::Serialize;
 
+use super::accounts::GitAccount;
+use super::context::GitContext;
 use super::file_rules::FileRules;
-use super::remote::RemoteRepo;
+use super::remote::{ssh, Provider, RemoteRepo, SshAccess};
 use super::repo_url::RepoUrl;
 use crate::db::Store;
-
-const ACCOUNT_SETTING: &str = "github";
-
-#[derive(Serialize, Deserialize, Clone)]
-pub struct GithubAccount {
-    pub username: String,
-    pub token: String,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SnapshotEntry {
@@ -32,11 +26,15 @@ pub struct SnapshotUpdate {
 
 pub struct GitLink {
     pub project_path: String,
+    pub provider: Provider,
     pub url: RepoUrl,
     pub branch: String,
     pub folder: String,
+    pub username: Option<String>,
     pub token: Option<String>,
     pub uses_account: bool,
+    pub host_key: Option<String>,
+    pub use_app_key: bool,
     pub excluded_paths: Vec<String>,
     pub base_commit: Option<String>,
     pub last_synced_at: Option<String>,
@@ -44,19 +42,23 @@ pub struct GitLink {
 
 #[derive(Serialize)]
 pub struct LinkView {
+    pub provider: Provider,
     pub repo_url: String,
     pub branch: String,
     pub folder: String,
+    pub username: Option<String>,
     pub has_token: bool,
+    pub can_push: bool,
     pub account_username: Option<String>,
+    pub fingerprint: Option<String>,
+    pub use_app_key: bool,
     pub excluded_paths: Vec<String>,
     pub base_commit: Option<String>,
     pub last_synced_at: Option<String>,
 }
 
-type LinkRow = (String, String, String, String, Option<String>, bool, Option<String>, Option<String>, Option<String>);
-
-const LINK_COLUMNS: &str = "project_path, repo_url, branch, folder, token, uses_account, excluded_paths, base_commit, last_synced_at";
+const LINK_COLUMNS: &str = "project_path, repo_url, branch, folder, token, uses_account, excluded_paths, base_commit, \
+                            last_synced_at, provider, username, host_key, use_app_key";
 
 fn split_paths(stored: Option<String>) -> Vec<String> {
     stored
@@ -67,20 +69,46 @@ fn split_paths(stored: Option<String>) -> Vec<String> {
         .collect()
 }
 
-fn link_from_row(row: LinkRow) -> Result<GitLink, String> {
-    let (project_path, repo_url, branch, folder, token, uses_account, excluded_paths, base_commit, last_synced_at) = row;
-    let url = RepoUrl::parse(&repo_url).map_err(|_| "The saved GitHub link is damaged. Unlink and link the repository again.".to_string())?;
-    Ok(GitLink {
-        project_path,
-        url,
-        branch,
-        folder,
-        token,
-        uses_account,
-        excluded_paths: split_paths(excluded_paths),
-        base_commit,
-        last_synced_at,
+fn unreadable_link() -> String {
+    "The saved Git link is damaged. Unlink and link the repository again.".to_string()
+}
+
+struct LinkRow {
+    repo_url: String,
+    provider: String,
+    link: GitLink,
+}
+
+fn read_link_row(row: &Row<'_>) -> rusqlite::Result<LinkRow> {
+    Ok(LinkRow {
+        repo_url: row.get(1)?,
+        provider: row.get(9)?,
+        link: GitLink {
+            project_path: row.get(0)?,
+            url: RepoUrl::default(),
+            provider: Provider::Github,
+            branch: row.get(2)?,
+            folder: row.get(3)?,
+            token: row.get(4)?,
+            uses_account: row.get(5)?,
+            excluded_paths: split_paths(row.get(6)?),
+            base_commit: row.get(7)?,
+            last_synced_at: row.get(8)?,
+            username: row.get(10)?,
+            host_key: row.get(11)?,
+            use_app_key: row.get(12)?,
+        },
     })
+}
+
+impl LinkRow {
+    fn into_link(self) -> Result<GitLink, String> {
+        Ok(GitLink {
+            url: RepoUrl::parse_any(&self.repo_url).map_err(|_| unreadable_link())?,
+            provider: Provider::parse(&self.provider).ok_or_else(unreadable_link)?,
+            ..self.link
+        })
+    }
 }
 
 impl GitLink {
@@ -88,30 +116,43 @@ impl GitLink {
         FileRules::new(self.excluded_paths.clone())
     }
 
-    fn effective_token(&self, account: Option<&GithubAccount>) -> Option<String> {
-        if self.uses_account {
-            account.filter(|_| self.url.is_github_com()).map(|account| account.token.clone())
-        } else {
-            self.token.clone()
-        }
+    fn account<'a>(&self, context: &'a GitContext) -> Option<&'a GitAccount> {
+        context.account_for(self.provider, &self.url).filter(|_| self.uses_account)
     }
 
-    pub fn remote(&self, account: Option<&GithubAccount>) -> RemoteRepo {
+    pub fn remote(&self, context: &GitContext) -> RemoteRepo {
+        let (username, token) = match self.account(context) {
+            Some(account) => (Some(account.username.clone()), Some(account.token.clone())),
+            None => (self.username.clone(), self.token.clone()),
+        };
         RemoteRepo {
+            provider: self.provider,
             url: self.url.clone(),
             branch: self.branch.clone(),
             folder: self.folder.clone(),
-            token: self.effective_token(account),
+            username,
+            token,
+            ssh: self.host_key.clone().map(|host_key| SshAccess {
+                host_key,
+                app_key: self.use_app_key.then(|| context.app_key.clone()),
+            }),
+            cache_dir: context.cache_dir(&self.project_path, &self.url, &self.branch),
         }
     }
 
-    pub fn view(&self, account: Option<&GithubAccount>) -> LinkView {
+    pub fn view(&self, context: &GitContext) -> LinkView {
+        let account = self.account(context);
         LinkView {
+            provider: self.provider,
             repo_url: self.url.text.clone(),
             branch: self.branch.clone(),
             folder: self.folder.clone(),
-            has_token: self.effective_token(account).is_some(),
-            account_username: account.filter(|_| self.uses_account).map(|account| account.username.clone()),
+            username: self.username.clone(),
+            has_token: account.is_some() || self.token.is_some(),
+            can_push: self.provider == Provider::Ssh || account.is_some() || self.token.is_some(),
+            account_username: account.map(|account| account.username.clone()),
+            fingerprint: self.host_key.as_deref().and_then(ssh::fingerprint),
+            use_app_key: self.use_app_key,
             excluded_paths: self.excluded_paths.clone(),
             base_commit: self.base_commit.clone(),
             last_synced_at: self.last_synced_at.clone(),
@@ -120,56 +161,17 @@ impl GitLink {
 }
 
 impl Store {
-    pub fn github_account(&self) -> Result<Option<GithubAccount>, String> {
-        let raw: Option<String> = self.with(|connection| {
-            connection
-                .query_row("SELECT value FROM settings WHERE key = ?1", params![ACCOUNT_SETTING], |row| row.get(0))
-                .optional()
-        })?;
-        Ok(raw.and_then(|raw| serde_json::from_str(&raw).ok()))
-    }
-
-    pub fn save_github_account(&self, account: Option<&GithubAccount>) -> Result<(), String> {
-        match account {
-            Some(account) => {
-                let raw = serde_json::to_string(account).map_err(|error| error.to_string())?;
-                self.with(|connection| {
-                    connection.execute(
-                        "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                        params![ACCOUNT_SETTING, raw],
-                    )
-                })?;
-            }
-            None => {
-                self.with(|connection| connection.execute("DELETE FROM settings WHERE key = ?1", params![ACCOUNT_SETTING]))?;
-            }
-        }
-        Ok(())
-    }
-
     pub fn git_link(&self, project_path: &str) -> Result<Option<GitLink>, String> {
-        let row: Option<LinkRow> = self.with(|connection| {
+        let row = self.with(|connection| {
             connection
                 .query_row(
                     &format!("SELECT {LINK_COLUMNS} FROM git_links WHERE project_path = ?1"),
                     params![project_path],
-                    |row| {
-                        Ok((
-                            row.get(0)?,
-                            row.get(1)?,
-                            row.get(2)?,
-                            row.get(3)?,
-                            row.get(4)?,
-                            row.get(5)?,
-                            row.get(6)?,
-                            row.get(7)?,
-                            row.get(8)?,
-                        ))
-                    },
+                    read_link_row,
                 )
                 .optional()
         })?;
-        row.map(link_from_row).transpose()
+        row.map(LinkRow::into_link).transpose()
     }
 
     pub fn git_linked_paths(&self) -> Result<Vec<String>, String> {
@@ -184,10 +186,11 @@ impl Store {
         self.with(|connection| {
             connection.execute(
                 &format!(
-                    "INSERT INTO git_links ({LINK_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) \
+                    "INSERT INTO git_links ({LINK_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13) \
                      ON CONFLICT(project_path) DO UPDATE SET repo_url = excluded.repo_url, branch = excluded.branch, \
                      folder = excluded.folder, token = excluded.token, uses_account = excluded.uses_account, \
-                     excluded_paths = excluded.excluded_paths, base_commit = excluded.base_commit, last_synced_at = excluded.last_synced_at"
+                     excluded_paths = excluded.excluded_paths, base_commit = excluded.base_commit, last_synced_at = excluded.last_synced_at, \
+                     provider = excluded.provider, username = excluded.username, host_key = excluded.host_key, use_app_key = excluded.use_app_key"
                 ),
                 params![
                     link.project_path,
@@ -199,6 +202,10 @@ impl Store {
                     link.excluded_paths.join("\n"),
                     link.base_commit,
                     link.last_synced_at,
+                    link.provider.as_str(),
+                    link.username,
+                    link.host_key,
+                    link.use_app_key,
                 ],
             )
         })?;

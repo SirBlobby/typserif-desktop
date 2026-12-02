@@ -1481,6 +1481,8 @@ pub fn run() {
             let store = Store::open(&app.handle())?;
             app.manage(store);
             compile_cache::spawn_eviction()?;
+            let handle = app.handle().clone();
+            std::thread::spawn(move || git::context::remove_unused_caches(&handle));
             Ok(())
         })
         .manage(LspState::default())
@@ -1523,9 +1525,13 @@ pub fn run() {
             local_packages::remove_local_package,
             local_packages::listing::list_local_packages,
             local_packages::listing::local_packages_folder,
-            git::commands::github_account,
-            git::commands::github_connect,
-            git::commands::github_disconnect,
+            git::account_commands::git_accounts,
+            git::account_commands::git_connect,
+            git::account_commands::git_disconnect,
+            git::commands::git_scan_host_key,
+            git::ssh_key::git_ssh_key,
+            git::ssh_key::git_create_ssh_key,
+            git::ssh_key::git_delete_ssh_key,
             git::commands::git_link_status,
             git::commands::git_linked_projects,
             git::commands::git_preview_link,

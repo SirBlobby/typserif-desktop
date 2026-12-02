@@ -2,13 +2,17 @@
   import { onMount, type Snippet } from "svelte";
   import Icon from "@iconify/svelte";
   import GitImportPreview from "./GitImportPreview.svelte";
+  import GitSshFields from "./GitSshFields.svelte";
   import {
-    githubAccount,
-    isGithubComUrl,
+    accountFor,
+    detectProvider,
+    gitAccounts,
+    GIT_SERVERS,
     parseExcludedPaths,
-    type GithubAccount,
+    type GitAccount,
     type GitImportPreview,
     type GitLinkRequest,
+    type GitProvider,
   } from "#lib/ts/git";
 
   let {
@@ -33,24 +37,36 @@
 
   let branch = $state("main");
   let folder = $state("");
+  let chosenProvider = $state<GitProvider | "auto">("auto");
+  let username = $state("");
   let token = $state("");
+  let hostKey = $state("");
+  let useAppKey = $state(false);
   let excludedText = $state("");
   let replaceProjectFiles = $state(true);
   let showAdvanced = $state(false);
   let preview = $state<GitImportPreview | null>(null);
-  let account = $state<GithubAccount | null>(null);
+  let accounts = $state<GitAccount[]>([]);
   let busy = $state<"preview" | "link" | null>(null);
   let error = $state("");
 
-  let usesAccount = $derived(!token.trim() && account !== null && isGithubComUrl(repoUrl));
-  let canSubmit = $derived(ready && repoUrl.trim().length > 0 && branch.trim().length > 0 && busy === null);
+  let provider = $derived(chosenProvider === "auto" ? detectProvider(repoUrl) : chosenProvider);
+  let account = $derived(accountFor(accounts, provider, repoUrl));
+  let trustsServer = $derived(provider !== "ssh" || hostKey !== "");
+  let canSubmit = $derived(
+    ready && trustsServer && repoUrl.trim().length > 0 && branch.trim().length > 0 && busy === null,
+  );
 
   function linkRequest(): GitLinkRequest {
     return {
+      provider,
       repo_url: repoUrl,
       branch,
       folder,
+      username,
       token,
+      host_key: hostKey,
+      use_app_key: useAppKey,
       excluded_paths: parseExcludedPaths(excludedText),
       replace_project_files: showReplaceOption && replaceProjectFiles,
     };
@@ -62,8 +78,8 @@
   });
 
   onMount(() => {
-    githubAccount()
-      .then((saved) => (account = saved))
+    gitAccounts()
+      .then((saved) => (accounts = saved))
       .catch(() => {});
   });
 
@@ -97,7 +113,21 @@
 
   <label class="flex flex-col gap-1.5">
     <span class="font-medium text-[var(--color-ink-muted)]">Repository address</span>
-    <input bind:value={repoUrl} placeholder="https://github.com/owner/repository" class="field text-sm" />
+    <input bind:value={repoUrl} placeholder="https://github.com/owner/repository or git@host:owner/repository.git" class="field text-sm" />
+    {#if repoUrl.trim().startsWith("http://")}
+      <span class="text-[var(--color-warning)]">This address is not encrypted. Your token and files can be read on the way.</span>
+    {/if}
+  </label>
+
+  <label class="flex flex-col gap-1.5">
+    <span class="font-medium text-[var(--color-ink-muted)]">Server type</span>
+    <select bind:value={chosenProvider} class="field text-sm">
+      <option value="auto">Detect from the address{repoUrl.trim() ? ` (${GIT_SERVERS[detectProvider(repoUrl)].label})` : ""}</option>
+      {#each Object.entries(GIT_SERVERS) as [id, server] (id)}
+        <option value={id}>{server.label}</option>
+      {/each}
+    </select>
+    <span class="text-[var(--color-ink-muted)]">Pick GitHub or GitLab yourself for your own GitHub Enterprise or GitLab server.</span>
   </label>
 
   <div class="grid gap-3 sm:grid-cols-2">
@@ -111,25 +141,35 @@
     </label>
   </div>
 
-  <label class="flex flex-col gap-1.5">
-    <span class="font-medium text-[var(--color-ink-muted)]">Access token</span>
-    <input
-      bind:value={token}
-      type="password"
-      autocomplete="off"
-      placeholder={account ? "Leave empty to use your connected account" : "Needed for private repositories and for pushing"}
-      class="field text-sm"
-    />
-    {#if usesAccount && account}
-      <span class="flex items-center gap-1 text-[var(--color-success)]">
-        <Icon icon="ph:user-check" class="text-sm" /> Uses your connected account {account.username}.
-      </span>
-    {:else}
-      <span class="text-[var(--color-ink-muted)]">
-        Use a token with read and write access to repository contents, or connect an account in Settings, GitHub. It is stored on this computer.
-      </span>
+  {#if provider === "ssh"}
+    <GitSshFields {repoUrl} bind:hostKey bind:useAppKey />
+  {:else}
+    {#if provider === "generic" && (!account || token.trim())}
+      <label class="flex flex-col gap-1.5">
+        <span class="font-medium text-[var(--color-ink-muted)]">User name</span>
+        <input bind:value={username} autocomplete="off" placeholder="Your user name on the server" class="field text-sm" />
+      </label>
     {/if}
-  </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="font-medium text-[var(--color-ink-muted)]">Access token</span>
+      <input
+        bind:value={token}
+        type="password"
+        autocomplete="off"
+        placeholder={account ? "Leave empty to use your connected account" : "Needed for private repositories and for pushing"}
+        class="field text-sm"
+      />
+      {#if account && !token.trim()}
+        <span class="flex items-center gap-1 text-[var(--color-success)]">
+          <Icon icon="ph:user-check" class="text-sm" /> Uses your connected account {account.username}.
+        </span>
+      {:else}
+        <span class="text-[var(--color-ink-muted)]">
+          Use a token with read and write access to the repository, or connect an account in Settings, Git. It is stored on this computer.
+        </span>
+      {/if}
+    </label>
+  {/if}
 
   <button type="button" onclick={() => (showAdvanced = !showAdvanced)} class="flex items-center gap-1 self-start font-medium text-[var(--color-accent)] hover:underline">
     <Icon icon={showAdvanced ? "ph:caret-down" : "ph:caret-right"} /> More options

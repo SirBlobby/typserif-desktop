@@ -19,7 +19,7 @@ pub struct ImportPreview {
     pub files: Vec<PreviewFile>,
     pub too_large: Vec<PreviewFile>,
     pub ignored_count: usize,
-    pub total_bytes: u64,
+    pub total_bytes: Option<u64>,
     pub replaced: Vec<String>,
     pub removed: Vec<String>,
 }
@@ -43,6 +43,9 @@ pub fn preview_import(
     let commit = remote::head(repo)?;
     let listed = remote::list_files(repo, &commit)?;
     let listed_count = listed.len();
+    if listed_count == 0 && !link.folder.is_empty() {
+        return Err(format!("The folder {} does not exist on this branch or has no files", link.folder));
+    }
     let mut managed: Vec<RemoteEntry> = listed.into_iter().filter(|entry| rules.is_managed(&entry.path)).collect();
     let ignored_count = listed_count - managed.len();
     check_file_count(managed.len())?;
@@ -68,7 +71,7 @@ pub fn preview_import(
         files: importable.iter().map(|entry| preview_file(entry)).collect(),
         too_large: too_large.iter().map(|entry| preview_file(entry)).collect(),
         ignored_count,
-        total_bytes: importable.iter().filter_map(|entry| entry.size).sum(),
+        total_bytes: importable.iter().map(|entry| entry.size).sum(),
         replaced: sorted(replaced),
         removed: sorted(removed),
     };

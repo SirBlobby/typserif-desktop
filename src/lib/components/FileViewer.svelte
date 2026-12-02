@@ -348,7 +348,7 @@
             menuFor = null;
           }}
         >
-          GitHub sync
+          Git sync
         </button>
       {/if}
       <button

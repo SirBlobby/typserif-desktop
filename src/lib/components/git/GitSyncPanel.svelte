@@ -85,11 +85,15 @@
 
 <div class="flex flex-col gap-4 text-xs">
   <div class="flex items-start gap-3 rounded-lg border border-[var(--color-line)] p-3">
-    <Icon icon="ph:github-logo" class="mt-0.5 shrink-0 text-lg text-[var(--color-ink-muted)]" />
+    <Icon icon="ph:git-branch" class="mt-0.5 shrink-0 text-lg text-[var(--color-ink-muted)]" />
     <div class="min-w-0 flex-1">
-      <button class="block max-w-full truncate text-sm font-medium text-[var(--color-accent)] hover:underline" onclick={() => openUrl(link.repo_url)}>
-        {link.repo_url}
-      </button>
+      {#if link.provider === "ssh"}
+        <p class="select-text truncate text-sm font-medium" title={link.repo_url}>{link.repo_url}</p>
+      {:else}
+        <button class="block max-w-full truncate text-sm font-medium text-[var(--color-accent)] hover:underline" onclick={() => openUrl(link.repo_url)}>
+          {link.repo_url}
+        </button>
+      {/if}
       <p class="truncate text-[var(--color-ink-muted)]">
         <span class="font-mono">{link.branch}</span>{#if link.folder}
           · <span class="font-mono">{link.folder}/</span>{/if}
@@ -97,7 +101,7 @@
         {#if link.last_synced_at}· Synced {formatDate(link.last_synced_at)}{/if}
         {#if link.account_username}· As {link.account_username}{/if}
       </p>
-      {#if !link.has_token}
+      {#if !link.can_push}
         <p class="mt-1 text-[var(--color-warning)]">No access token is saved, so changes cannot be pushed.</p>
       {/if}
     </div>
@@ -148,7 +152,7 @@
           <button
             class="btn btn-primary"
             onclick={push}
-            disabled={busy !== null || changes.behind || selected.length === 0 || !commitMessage.trim() || !link.has_token}
+            disabled={busy !== null || changes.behind || selected.length === 0 || !commitMessage.trim() || !link.can_push}
           >
             <Icon icon={busy === "push" ? "ph:spinner" : "ph:upload-simple"} class={busy === "push" ? "animate-spin" : ""} />
             Commit and push {selected.length} {selected.length === 1 ? "file" : "files"}

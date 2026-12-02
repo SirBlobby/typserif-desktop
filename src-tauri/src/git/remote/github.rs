@@ -1,84 +1,43 @@
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use serde::Serialize;
 use serde_json::{json, Value};
 
-use super::http::{encode_segment, text_field, unreadable, Client};
-use super::repo_url::{is_clean_path, RepoUrl};
+use super::{checked_object_id, ChangeKind, FileChange, Provider, RemoteEntry, RemoteRepo};
+use crate::git::http::{self, encode_segment, text_field, Client};
+use crate::git::repo_url::RepoUrl;
 
+pub const SERVICE: &str = "GitHub";
 const FILE_MODE: &str = "100644";
 const SYMLINK_MODE: &str = "120000";
 
-#[derive(Clone)]
-pub struct RemoteRepo {
-    pub url: RepoUrl,
-    pub branch: String,
-    pub folder: String,
-    pub token: Option<String>,
+fn unreadable() -> String {
+    http::unreadable(SERVICE)
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct RemoteEntry {
-    pub path: String,
-    pub sha: String,
-    pub size: Option<u64>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ChangeKind {
-    Added,
-    Modified,
-    Deleted,
-}
-
-impl ChangeKind {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Added => "added",
-            Self::Modified => "modified",
-            Self::Deleted => "deleted",
-        }
+fn api_base(url: &RepoUrl) -> String {
+    match url.authority.as_str() {
+        "github.com" | "www.github.com" => "https://api.github.com".to_string(),
+        _ => format!("{}/api/v3", url.web_base()),
     }
 }
 
-pub struct FileChange {
-    pub path: String,
-    pub kind: ChangeKind,
-    pub content: Vec<u8>,
+fn headers(token: Option<&str>) -> Vec<(&'static str, String)> {
+    let mut headers = vec![
+        ("Accept", "application/vnd.github+json".to_string()),
+        ("X-GitHub-Api-Version", "2022-11-28".to_string()),
+    ];
+    if let Some(token) = token {
+        headers.push(("Authorization", format!("Bearer {token}")));
+    }
+    headers
 }
 
-impl RemoteRepo {
-    fn full_path(&self, path: &str) -> String {
-        if self.folder.is_empty() {
-            path.to_string()
-        } else {
-            format!("{}/{path}", self.folder)
-        }
-    }
-
-    fn client(&self) -> Client {
-        Client::new(format!("{}/repos/{}", self.url.api_base(), self.url.path), self.token.as_deref())
-    }
-
-    fn branch_ref(&self) -> String {
-        let segments: Vec<String> = self.branch.split('/').map(encode_segment).collect();
-        format!("heads/{}", segments.join("/"))
-    }
+fn client(repo: &RemoteRepo) -> Client {
+    Client::new(SERVICE, format!("{}/repos/{}", api_base(&repo.url), repo.url.path), headers(repo.token.as_deref()))
 }
 
-fn is_object_id(value: &str) -> bool {
-    matches!(value.len(), 40 | 64) && value.chars().all(|character| character.is_ascii_hexdigit())
-}
-
-fn checked_object_id(value: String) -> Result<String, String> {
-    if is_object_id(&value) {
-        Ok(value.to_ascii_lowercase())
-    } else {
-        Err("GitHub sent an unexpected commit id".to_string())
-    }
-}
-
-fn is_safe_entry(entry: &RemoteEntry) -> bool {
-    is_object_id(&entry.sha) && is_clean_path(&entry.path)
+fn branch_ref(repo: &RemoteRepo) -> String {
+    let segments: Vec<String> = repo.branch.split('/').map(encode_segment).collect();
+    format!("heads/{}", segments.join("/"))
 }
 
 fn commit_tree(client: &Client, commit: &str) -> Result<String, String> {
@@ -104,17 +63,17 @@ fn folder_tree(client: &Client, repo: &RemoteRepo, commit: &str) -> Result<Strin
 }
 
 pub fn token_owner(url: &RepoUrl, token: &str) -> Result<String, String> {
-    let body = Client::new(url.api_base(), Some(token)).get_json("/user")?;
+    let body = Client::new(SERVICE, api_base(url), headers(Some(token))).get_json("/user")?;
     text_field(&body, "/login").ok_or_else(unreadable)
 }
 
 pub fn head(repo: &RemoteRepo) -> Result<String, String> {
-    let body = repo.client().get_json(&format!("/git/ref/{}", repo.branch_ref()))?;
-    checked_object_id(text_field(&body, "/object/sha").ok_or_else(unreadable)?)
+    let body = client(repo).get_json(&format!("/git/ref/{}", branch_ref(repo)))?;
+    text_field(&body, "/object/sha").ok_or_else(unreadable)
 }
 
 pub fn list_files(repo: &RemoteRepo, commit: &str) -> Result<Vec<RemoteEntry>, String> {
-    let client = repo.client();
+    let client = client(repo);
     let tree_sha = folder_tree(&client, repo, commit)?;
     let listing = client.get_json(&format!("/git/trees/{tree_sha}?recursive=1"))?;
     if listing.get("truncated").and_then(Value::as_bool).unwrap_or(false) {
@@ -132,12 +91,11 @@ pub fn list_files(repo: &RemoteRepo, commit: &str) -> Result<Vec<RemoteEntry>, S
                 size: entry.get("size").and_then(Value::as_u64),
             })
         })
-        .filter(is_safe_entry)
         .collect())
 }
 
 pub fn read_blob(repo: &RemoteRepo, sha: &str) -> Result<Option<Vec<u8>>, String> {
-    let client = repo.client();
+    let client = client(repo);
     let response = client.get(&format!("/git/blobs/{sha}"), &[("Accept", "application/vnd.github.raw+json")])?;
     client.read_limited(response)
 }
@@ -157,7 +115,7 @@ fn tree_item(client: &Client, repo: &RemoteRepo, change: &FileChange) -> Result<
 }
 
 pub fn commit(repo: &RemoteRepo, base_commit: &str, changes: &[FileChange], message: &str) -> Result<String, String> {
-    let client = repo.client();
+    let client = client(repo);
     let base_tree = commit_tree(&client, base_commit)?;
     let items = changes
         .iter()
@@ -172,11 +130,11 @@ pub fn commit(repo: &RemoteRepo, base_commit: &str, changes: &[FileChange], mess
         "/git/commits",
         &json!({ "message": message, "tree": tree_sha, "parents": [base_commit] }),
     )?;
-    let commit_sha = checked_object_id(text_field(&commit, "/sha").ok_or_else(unreadable)?)?;
+    let commit_sha = checked_object_id(Provider::Github, text_field(&commit, "/sha").ok_or_else(unreadable)?)?;
 
     client.send_json(
         "PATCH",
-        &format!("/git/refs/{}", repo.branch_ref()),
+        &format!("/git/refs/{}", branch_ref(repo)),
         &json!({ "sha": commit_sha, "force": false }),
     )?;
     Ok(commit_sha)

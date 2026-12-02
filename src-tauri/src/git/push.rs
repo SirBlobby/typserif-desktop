@@ -36,7 +36,7 @@ pub fn push_project(
     paths: Option<Vec<String>>,
 ) -> Result<PushOutcome, String> {
     let message = clean_message(message)?;
-    if repo.token.is_none() {
+    if !repo.can_push() {
         return Err("Add an access token before pushing".to_string());
     }
 

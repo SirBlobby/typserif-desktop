@@ -108,9 +108,13 @@ const SCHEMA: [&str; 12] = [
     )",
 ];
 
-const MIGRATIONS: [&str; 2] = [
+const MIGRATIONS: [&str; 6] = [
     "ALTER TABLE document_links ADD COLUMN synced_at TEXT",
     "ALTER TABLE projects RENAME COLUMN space_id TO cloud_project_id",
+    "ALTER TABLE git_links ADD COLUMN provider TEXT NOT NULL DEFAULT 'github'",
+    "ALTER TABLE git_links ADD COLUMN username TEXT",
+    "ALTER TABLE git_links ADD COLUMN host_key TEXT",
+    "ALTER TABLE git_links ADD COLUMN use_app_key INTEGER NOT NULL DEFAULT 0",
 ];
 
 impl Store {

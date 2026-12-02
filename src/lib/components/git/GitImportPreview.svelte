@@ -8,7 +8,7 @@
 <div class="flex flex-col gap-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-muted)] p-3 text-xs">
   <p class="flex items-center gap-2 text-sm">
     <Icon icon="ph:git-commit" class="text-base text-[var(--color-ink-muted)]" />
-    {preview.files.length} {preview.files.length === 1 ? "file" : "files"} to import · {formatBytes(preview.total_bytes)}
+    {preview.files.length} {preview.files.length === 1 ? "file" : "files"} to import{preview.total_bytes === null ? "" : ` · ${formatBytes(preview.total_bytes)}`}
     <span class="font-mono text-[var(--color-ink-muted)]">at {shortCommit(preview.commit)}</span>
   </p>
 

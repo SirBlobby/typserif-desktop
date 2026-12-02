@@ -66,7 +66,7 @@
     { id: "accessibility", label: "Accessibility", icon: "ph:wheelchair" },
     { id: "account", label: "Account", icon: "ph:user-circle" },
     { id: "citations", label: "Citations", icon: "ph:quotes" },
-    { id: "git", label: "GitHub", icon: "ph:github-logo" },
+    { id: "git", label: "Git", icon: "ph:git-branch" },
     { id: "lsp", label: "Language Server", icon: "ph:plugs-connected" },
     { id: "hotkeys", label: "Hotkeys", icon: "ph:keyboard" },
     { id: "about", label: "About", icon: "ph:info" },

@@ -3,73 +3,95 @@ const MAX_EXCLUDED_PATHS: usize = 100;
 const MAX_EXCLUDED_PATH_LENGTH: usize = 512;
 const FORBIDDEN_BRANCH_CHARACTERS: &[char] = &[' ', '~', '^', ':', '?', '*', '[', '\\'];
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct RepoUrl {
+    pub scheme: String,
     pub authority: String,
     pub path: String,
     pub text: String,
 }
 
-fn is_safe_segment(segment: &str) -> bool {
+pub(super) fn is_safe_segment(segment: &str) -> bool {
     !segment.is_empty()
         && segment != "."
         && segment != ".."
-        && segment.chars().all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.'))
+        && segment.chars().all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.' | '~'))
 }
 
-fn is_safe_authority(authority: &str) -> bool {
+pub(super) fn is_safe_authority(authority: &str) -> bool {
     !authority.is_empty()
         && !authority.starts_with(':')
-        && authority.chars().all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '.' | ':'))
+        && authority.chars().all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '.' | ':' | '[' | ']'))
+}
+
+fn split_scheme(text: &str) -> Option<(&'static str, &str)> {
+    ["https", "http"]
+        .into_iter()
+        .find_map(|scheme| Some((scheme, text.strip_prefix(scheme)?.strip_prefix("://")?)))
 }
 
 impl RepoUrl {
-    pub fn parse(input: &str) -> Result<Self, String> {
-        let trimmed = input.trim().trim_end_matches('/');
-        let rest = trimmed
-            .strip_prefix("https://")
-            .ok_or("Use the https:// address of the repository, like https://github.com/owner/repository")?;
+    pub fn parse_any(input: &str) -> Result<Self, String> {
+        let trimmed = input.trim();
+        if trimmed.starts_with("ssh://") || (!trimmed.contains("://") && trimmed.contains(':')) {
+            Self::parse_ssh(trimmed)
+        } else {
+            Self::parse(trimmed)
+        }
+    }
 
-        let (authority, full_path) = rest.split_once('/').ok_or("The address needs the owner and repository name")?;
+    fn parse(input: &str) -> Result<Self, String> {
+        let trimmed = input.trim().trim_end_matches('/');
+        let (scheme, rest) =
+            split_scheme(trimmed).ok_or("Use the https:// or SSH address of the repository, like https://github.com/owner/repository")?;
+
+        let (authority, full_path) = rest.split_once('/').ok_or("The address needs the path of the repository")?;
         if authority.contains('@') {
-            return Err("Put the access token in the token field instead of the address".to_string());
+            return Err("Put the user name and access token in their own fields instead of the address".to_string());
         }
         if !is_safe_authority(authority) {
             return Err("The repository address has an unsupported host name".to_string());
         }
 
         let path = full_path.strip_suffix(".git").unwrap_or(full_path);
-        let segments: Vec<&str> = path.split('/').collect();
-        if segments.len() != 2 || !segments.iter().all(|segment| is_safe_segment(segment)) {
+        if !path.split('/').all(is_safe_segment) {
             return Err("The address needs the owner and repository name, like https://github.com/owner/repository".to_string());
         }
 
         let authority = authority.to_ascii_lowercase();
         Ok(Self {
-            text: format!("https://{authority}/{path}"),
+            scheme: scheme.to_string(),
+            text: format!("{scheme}://{authority}/{full_path}"),
             authority,
             path: path.to_string(),
         })
     }
 
-    pub fn github_com() -> Self {
-        Self {
-            authority: "github.com".to_string(),
+    pub fn parse_server(input: &str) -> Result<Self, String> {
+        let trimmed = input.trim().trim_end_matches('/');
+        let (scheme, authority) = split_scheme(trimmed).unwrap_or(("https", trimmed));
+        if !is_safe_authority(authority) {
+            return Err("Enter only the server address, like gitlab.example.com".to_string());
+        }
+        let authority = authority.to_ascii_lowercase();
+        Ok(Self {
+            scheme: scheme.to_string(),
+            text: format!("{scheme}://{authority}"),
+            authority,
             path: String::new(),
-            text: "https://github.com".to_string(),
-        }
+        })
     }
 
-    pub fn is_github_com(&self) -> bool {
-        matches!(self.authority.as_str(), "github.com" | "www.github.com")
+    pub fn is_ssh(&self) -> bool {
+        self.scheme == "ssh"
     }
 
-    pub fn api_base(&self) -> String {
-        if self.is_github_com() {
-            "https://api.github.com".to_string()
-        } else {
-            format!("https://{}/api/v3", self.authority)
-        }
+    pub fn web_base(&self) -> String {
+        format!("{}://{}", self.scheme, self.authority)
+    }
+
+    pub fn is_same_server(&self, other: &Self) -> bool {
+        self.scheme == other.scheme && self.authority.trim_start_matches("www.") == other.authority.trim_start_matches("www.")
     }
 }
 
@@ -127,4 +149,35 @@ pub fn clean_excluded_paths(paths: &[String]) -> Result<Vec<String>, String> {
 
 pub fn clean_token(token: Option<&str>) -> Option<String> {
     token.map(str::trim).filter(|token| !token.is_empty()).map(str::to_string)
+}
+
+pub fn clean_username(username: Option<&str>) -> Option<String> {
+    username
+        .map(|username| username.trim().chars().filter(|character| !character.is_control() && *character != ':').collect::<String>())
+        .filter(|username| !username.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_web_addresses() {
+        let url = RepoUrl::parse_any("https://GitLab.example.com:8443/group/sub/repo.git/").unwrap();
+        assert_eq!((url.authority.as_str(), url.path.as_str()), ("gitlab.example.com:8443", "group/sub/repo"));
+        assert_eq!(url.text, "https://gitlab.example.com:8443/group/sub/repo.git");
+        for input in ["https://user:token@github.com/a/b", "https://github.com/a/../b", "https://github.com/a/b?x=1", "file:///etc/a"] {
+            assert!(RepoUrl::parse_any(input).is_err(), "{input}");
+        }
+    }
+
+    #[test]
+    fn accounts_only_match_their_own_server() {
+        let server = RepoUrl::parse_server("github.com").unwrap();
+        let matches = |text: &str| server.is_same_server(&RepoUrl::parse_any(text).unwrap());
+        assert!(matches("https://www.github.com/a/b"));
+        assert!(!matches("http://github.com/a/b"));
+        assert!(!matches("https://github.com.example.com/a/b"));
+        assert!(RepoUrl::parse_server("https://gitlab.com/group").is_err());
+    }
 }

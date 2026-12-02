@@ -18,7 +18,7 @@ impl Drop for ProjectLock {
 pub fn lock_project(project_path: &str) -> Result<ProjectLock, String> {
     let mut running = RUNNING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if !running.insert(project_path.to_string()) {
-        return Err("A GitHub sync is already running for this project. Try again in a moment.".to_string());
+        return Err("A Git sync is already running for this project. Try again in a moment.".to_string());
     }
     Ok(ProjectLock { project_path: project_path.to_string() })
 }

@@ -856,9 +856,9 @@
       <PresentMenu disabled={!app.compiled?.pages.length} onpresent={(layout) => (presentationLayout = layout)} />
 
       {#if app.target && !app.target.standalone}
-        <button class="btn btn-ghost" onclick={openGit} title="Pull and push with GitHub">
-          <Icon icon="ph:github-logo" />
-          GitHub
+        <button class="btn btn-ghost" onclick={openGit} title="Pull and push with Git">
+          <Icon icon="ph:git-branch" />
+          Git
         </button>
       {/if}
 
