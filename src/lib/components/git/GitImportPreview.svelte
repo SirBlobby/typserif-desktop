@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { formatBytes, shortCommit, type GitImportPreview } from "#lib/ts/github";
+  import { formatBytes, shortCommit, type GitImportPreview } from "#lib/ts/git";
 
   let { preview }: { preview: GitImportPreview } = $props();
 </script>

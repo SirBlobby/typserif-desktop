@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import type { GitChange } from "#lib/ts/github";
+  import type { GitChange } from "#lib/ts/git";
 
   let {
     changes,

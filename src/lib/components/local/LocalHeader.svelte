@@ -20,7 +20,7 @@
     onnewdocument: () => void;
     onnewproject: () => void;
     onnewfromtemplate: () => void;
-    onimportgithub: () => void;
+    onimportgit: () => void;
     onimportzip: () => void;
     onnewfolder: () => void;
     onconvert: () => void;
@@ -39,7 +39,7 @@
     onnewdocument,
     onnewproject,
     onnewfromtemplate,
-    onimportgithub,
+    onimportgit,
     onimportzip,
     onnewfolder,
     onconvert,
@@ -50,7 +50,7 @@
   const createOptions = $derived([
     { label: "Project", description: "Multi-file workspace", icon: "ph:folder-star", action: onnewproject },
     { label: "From template", description: "Start from Typst Universe", icon: "ph:squares-four", action: onnewfromtemplate },
-    { label: "From GitHub", description: "Import and sync a repository", icon: "ph:github-logo", action: onimportgithub },
+    { label: "From GitHub", description: "Import and sync a repository", icon: "ph:github-logo", action: onimportgit },
     { label: "From ZIP", description: "Project from a .zip archive", icon: "ph:file-zip", action: onimportzip },
     { label: "Folder", description: "Organize your files", icon: "ph:folder-plus", action: onnewfolder },
     { label: "Convert to Typst", description: "From Word, LaTeX, Markdown or HTML", icon: "ph:file-arrow-up", action: onconvert },

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   import Icon from "@iconify/svelte";
-  import GithubImportPreview from "./GithubImportPreview.svelte";
+  import GitImportPreview from "./GitImportPreview.svelte";
   import {
     githubAccount,
     isGithubComUrl,
@@ -9,7 +9,7 @@
     type GithubAccount,
     type GitImportPreview,
     type GitLinkRequest,
-  } from "#lib/ts/github";
+  } from "#lib/ts/git";
 
   let {
     onpreview,
@@ -152,7 +152,7 @@
   {/if}
 
   {#if preview}
-    <GithubImportPreview {preview} />
+    <GitImportPreview {preview} />
   {/if}
 
   {#if error}

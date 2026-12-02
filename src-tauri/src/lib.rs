@@ -5,7 +5,7 @@ mod compiler;
 mod db;
 mod diagnostics;
 mod fonts;
-mod github;
+mod git;
 mod latex;
 mod live;
 mod local_packages;
@@ -1523,20 +1523,20 @@ pub fn run() {
             local_packages::remove_local_package,
             local_packages::listing::list_local_packages,
             local_packages::listing::local_packages_folder,
-            github::commands::github_account,
-            github::commands::github_connect,
-            github::commands::github_disconnect,
-            github::commands::git_link_status,
-            github::commands::git_linked_projects,
-            github::commands::git_preview_link,
-            github::commands::git_create_link,
-            github::commands::git_update_link,
-            github::commands::git_delete_link,
-            github::commands::git_changes,
-            github::commands::git_pull,
-            github::commands::git_push,
-            github::commands::git_preview_import,
-            github::commands::git_import_project,
+            git::commands::github_account,
+            git::commands::github_connect,
+            git::commands::github_disconnect,
+            git::commands::git_link_status,
+            git::commands::git_linked_projects,
+            git::commands::git_preview_link,
+            git::commands::git_create_link,
+            git::commands::git_update_link,
+            git::commands::git_delete_link,
+            git::commands::git_changes,
+            git::commands::git_pull,
+            git::commands::git_push,
+            git::commands::git_preview_import,
+            git::commands::git_import_project,
             citations::commands::citation_lookup,
             citations::commands::citation_files,
             citations::commands::citation_add,

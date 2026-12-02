@@ -33,8 +33,8 @@
   import TemplatesView from "#lib/components/templates/TemplatesView.svelte";
   import LocalPackageModal from "#lib/components/LocalPackageModal.svelte";
   import PackagesView from "#lib/components/packages/PackagesView.svelte";
-  import GithubModal from "#lib/components/github/GithubModal.svelte";
-  import GithubImportModal from "#lib/components/github/GithubImportModal.svelte";
+  import GitModal from "#lib/components/git/GitModal.svelte";
+  import GitImportModal from "#lib/components/git/GitImportModal.svelte";
   import { createFromTemplate, type TemplateAuthor, type UniverseTemplate } from "#lib/ts/templates";
   import { isLatexPath, languageLabel, sourceExtension, type DocumentLanguage } from "#lib/ts/document-language";
   import { previewMode, splitRatio } from "#lib/ts/preview-mode.svelte";
@@ -99,8 +99,8 @@
     | { kind: "none" }
     | { kind: "new-project" }
     | { kind: "install-local-package"; entry: BrowseEntry }
-    | { kind: "github"; path: string }
-    | { kind: "import-github" }
+    | { kind: "git"; path: string }
+    | { kind: "import-git" }
     | { kind: "new-folder" }
     | { kind: "new-document" }
     | { kind: "rename-entry"; entry: BrowseEntry }
@@ -237,13 +237,13 @@
     }
   }
 
-  async function openGithub() {
+  async function openGit() {
     if (!app.target) return;
     if (app.dirty) await saveActiveFile();
-    dialog = { kind: "github", path: app.target.path };
+    dialog = { kind: "git", path: app.target.path };
   }
 
-  async function githubChanged(path: string) {
+  async function gitChanged(path: string) {
     if (app.view === "editor" && app.target?.path === path) await refreshTarget();
     else await refreshEntries();
   }
@@ -856,7 +856,7 @@
       <PresentMenu disabled={!app.compiled?.pages.length} onpresent={(layout) => (presentationLayout = layout)} />
 
       {#if app.target && !app.target.standalone}
-        <button class="btn btn-ghost" onclick={openGithub} title="Pull and push with GitHub">
+        <button class="btn btn-ghost" onclick={openGit} title="Pull and push with GitHub">
           <Icon icon="ph:github-logo" />
           GitHub
         </button>
@@ -986,8 +986,8 @@
             onnewproject={() => (dialog = { kind: "new-project" })}
             onnewfromtemplate={() => (app.scope = "templates")}
             oninstallpackage={(entry) => (dialog = { kind: "install-local-package", entry })}
-            ongithub={(entry) => (dialog = { kind: "github", path: entry.path })}
-            onimportgithub={() => (dialog = { kind: "import-github" })}
+            ongit={(entry) => (dialog = { kind: "git", path: entry.path })}
+            onimportgit={() => (dialog = { kind: "import-git" })}
             onimportzip={importZip}
             onnewfolder={() => (dialog = { kind: "new-folder" })}
             onnewdocument={() => (dialog = { kind: "new-document" })}
@@ -1237,11 +1237,11 @@
 {:else if dialog.kind === "install-local-package"}
   {@const target = dialog}
   <LocalPackageModal path={target.entry.path} onclose={close} />
-{:else if dialog.kind === "github"}
+{:else if dialog.kind === "git"}
   {@const target = dialog}
-  <GithubModal path={target.path} onchanged={() => githubChanged(target.path)} onclose={close} />
-{:else if dialog.kind === "import-github"}
-  <GithubImportModal parent={app.currentDir} onimported={openImportedProject} onclose={close} />
+  <GitModal path={target.path} onchanged={() => gitChanged(target.path)} onclose={close} />
+{:else if dialog.kind === "import-git"}
+  <GitImportModal parent={app.currentDir} onimported={openImportedProject} onclose={close} />
 {:else if dialog.kind === "new-folder"}
   <PromptModal
     title="New folder"

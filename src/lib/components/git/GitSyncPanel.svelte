@@ -2,10 +2,10 @@
   import { onMount } from "svelte";
   import Icon from "@iconify/svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import GithubChangeList from "./GithubChangeList.svelte";
-  import GithubLinkSettings from "./GithubLinkSettings.svelte";
+  import GitChangeList from "./GitChangeList.svelte";
+  import GitLinkSettings from "./GitLinkSettings.svelte";
   import { formatDate } from "#lib/ts/local-entries";
-  import { gitChanges, pullGit, pushGit, shortCommit, type GitChanges, type GitLink, type GitResolution } from "#lib/ts/github";
+  import { gitChanges, pullGit, pushGit, shortCommit, type GitChanges, type GitLink, type GitResolution } from "#lib/ts/git";
 
   let {
     path,
@@ -130,7 +130,7 @@
       {:else if changes.remote.length === 0}
         <p class="text-[var(--color-ink-muted)]">New commits are available, but they do not change files in this project.</p>
       {:else}
-        <GithubChangeList changes={changes.remote} conflicts={changes.conflicts} />
+        <GitChangeList changes={changes.remote} conflicts={changes.conflicts} />
       {/if}
     </section>
 
@@ -139,7 +139,7 @@
       {#if changes.local.length === 0}
         <p class="text-[var(--color-ink-muted)]">Nothing to commit.</p>
       {:else}
-        <GithubChangeList changes={changes.local} conflicts={changes.conflicts} selectable bind:selected />
+        <GitChangeList changes={changes.local} conflicts={changes.conflicts} selectable bind:selected />
         <input bind:value={commitMessage} placeholder="Describe your changes" maxlength="5000" class="field text-sm" />
         {#if changes.behind}
           <p class="text-[var(--color-warning)]">Pull the new commits before pushing.</p>
@@ -174,7 +174,7 @@
       <Icon icon={showSettings ? "ph:caret-down" : "ph:caret-right"} /> Link settings
     </button>
     {#if showSettings}
-      <GithubLinkSettings {path} {link} onupdated={onlinkchanged} {onunlinked} />
+      <GitLinkSettings {path} {link} onupdated={onlinkchanged} {onunlinked} />
     {/if}
   </section>
 </div>

@@ -11,7 +11,7 @@
     type GithubAccount,
     type GitLink,
     type GitLinkUpdate,
-  } from "#lib/ts/github";
+  } from "#lib/ts/git";
 
   let {
     path,

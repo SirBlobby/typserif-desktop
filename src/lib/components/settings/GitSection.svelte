@@ -5,7 +5,7 @@
   import SettingsHeader from "./SettingsHeader.svelte";
   import SettingsCard from "./SettingsCard.svelte";
   import SettingsRow from "./SettingsRow.svelte";
-  import { connectGithub, disconnectGithub, githubAccount, TOKEN_PAGE_URL, type GithubAccount } from "#lib/ts/github";
+  import { connectGithub, disconnectGithub, githubAccount, TOKEN_PAGE_URL, type GithubAccount } from "#lib/ts/git";
 
   let { fieldClass }: { fieldClass: string } = $props();
 

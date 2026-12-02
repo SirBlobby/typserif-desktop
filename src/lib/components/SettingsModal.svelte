@@ -10,7 +10,7 @@
   import ToggleSwitch from "./settings/ToggleSwitch.svelte";
   import EditorSection from "./settings/EditorSection.svelte";
   import CitationsSection from "./settings/CitationsSection.svelte";
-  import GithubSection from "./settings/GithubSection.svelte";
+  import GitSection from "./settings/GitSection.svelte";
   import AccountAvatar from "./AccountAvatar.svelte";
   import * as api from "#lib/ts/api";
   import type { AppInfo, CompatibilityStatus } from "#lib/ts/api";
@@ -54,7 +54,7 @@
     | "accessibility"
     | "account"
     | "citations"
-    | "github"
+    | "git"
     | "lsp"
     | "hotkeys"
     | "about";
@@ -66,7 +66,7 @@
     { id: "accessibility", label: "Accessibility", icon: "ph:wheelchair" },
     { id: "account", label: "Account", icon: "ph:user-circle" },
     { id: "citations", label: "Citations", icon: "ph:quotes" },
-    { id: "github", label: "GitHub", icon: "ph:github-logo" },
+    { id: "git", label: "GitHub", icon: "ph:github-logo" },
     { id: "lsp", label: "Language Server", icon: "ph:plugs-connected" },
     { id: "hotkeys", label: "Hotkeys", icon: "ph:keyboard" },
     { id: "about", label: "About", icon: "ph:info" },
@@ -545,8 +545,8 @@
         </div>
       {:else if section === "citations"}
         <CitationsSection {fieldClass} />
-      {:else if section === "github"}
-        <GithubSection {fieldClass} />
+      {:else if section === "git"}
+        <GitSection {fieldClass} />
       {:else if section === "lsp"}
         <SettingsHeader title="Language Server" description="Autocomplete, diagnostics and hover help from tinymist." icon="ph:plugs-connected" />
         <div class="flex flex-col gap-4">
@@ -634,7 +634,7 @@
       section === "editor" ||
       section === "accessibility" ||
       section === "citations" ||
-      section === "github" ||
+      section === "git" ||
       section === "lsp" ||
       section === "hotkeys"}
     <button

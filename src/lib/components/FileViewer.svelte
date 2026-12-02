@@ -46,8 +46,8 @@
     onlink: (entry: BrowseEntry) => void;
     onsavetocloud: (entry: BrowseEntry) => void;
     oninstallpackage: (entry: BrowseEntry) => void;
-    ongithub: (entry: BrowseEntry) => void;
-    onimportgithub: () => void;
+    ongit: (entry: BrowseEntry) => void;
+    onimportgit: () => void;
     onimportzip: () => void;
     onviewfile: (paths: string[], index: number) => void;
   }
@@ -64,8 +64,8 @@
     onlink,
     onsavetocloud,
     oninstallpackage,
-    ongithub,
-    onimportgithub,
+    ongit,
+    onimportgit,
     onimportzip,
     onviewfile,
   }: Props = $props();
@@ -344,7 +344,7 @@
         <button
           class="menu-item"
           onclick={() => {
-            ongithub(entry);
+            ongit(entry);
             menuFor = null;
           }}
         >
@@ -399,7 +399,7 @@
     {onnewdocument}
     {onnewproject}
     {onnewfromtemplate}
-    {onimportgithub}
+    {onimportgit}
     {onimportzip}
     {onnewfolder}
     {onconvert}
