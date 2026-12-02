@@ -13,7 +13,6 @@
     showTrail: boolean;
     inShortcut: boolean;
     dropTarget: string | null;
-    searchQuery: string;
     ondragovercrumb: (event: DragEvent, path: string) => void;
     ondragleavecrumb: (path: string) => void;
     ondropcrumb: (event: DragEvent, path: string) => void;
@@ -33,7 +32,6 @@
     showTrail,
     inShortcut,
     dropTarget,
-    searchQuery = $bindable(""),
     ondragovercrumb,
     ondragleavecrumb,
     ondropcrumb,
@@ -79,9 +77,9 @@
   </button>
 {/snippet}
 
-<header class="shrink-0 px-6 pb-4 pt-5">
+<header class="shrink-0 px-8 pb-5 pt-7">
   {#if showTrail}
-    <nav class="mb-1.5 flex flex-wrap items-center gap-0.5 text-xs text-[var(--color-ink-muted)]" aria-label="Location">
+    <nav class="mb-2.5 flex flex-wrap items-center gap-0.5 text-xs text-[var(--color-ink-muted)]" aria-label="Location">
       {#if !inShortcut}
         {@render crumb("", "Workspace", "ph:hard-drives")}
       {/if}
@@ -94,19 +92,8 @@
     </nav>
   {/if}
 
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap items-center gap-3">
     <h1 class="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>
-
-    <div class="relative">
-      <Icon icon="ph:magnifying-glass" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-[var(--color-ink-subtle)]" />
-      <input
-        type="search"
-        bind:value={searchQuery}
-        placeholder="Filter this view"
-        aria-label="Filter items"
-        class="field field-sm h-7 w-56 pl-8"
-      />
-    </div>
 
     <button class="btn btn-secondary" onclick={onupload}>
       <Icon icon="ph:upload-simple" />

@@ -37,11 +37,6 @@ export function parseTimestamp(value: string | null) {
   return Number.isNaN(time) ? 0 : time;
 }
 
-export function matchesQuery(name: string, query: string) {
-  const normalized = query.trim().toLowerCase();
-  return !normalized || name.toLowerCase().includes(normalized);
-}
-
 export function sortByFilters<T>(items: T[], filters: ViewFilters, keysOf: (item: T) => SortKeys): T[] {
   const direction = filters.sortDirection === "asc" ? 1 : -1;
   return [...items].sort((firstItem, secondItem) => {

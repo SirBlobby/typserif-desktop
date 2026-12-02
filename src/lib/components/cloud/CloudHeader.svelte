@@ -10,7 +10,6 @@
     showActions: boolean;
     loading: boolean;
     dropTarget: string | null;
-    searchQuery?: string;
     onnavigate: (folderId: string | null) => void;
     ondragovercrumb: (event: DragEvent, folderId: string) => void;
     ondragleavecrumb: (folderId: string) => void;
@@ -29,7 +28,6 @@
     showActions,
     loading,
     dropTarget,
-    searchQuery = $bindable(""),
     onnavigate,
     ondragovercrumb,
     ondragleavecrumb,
@@ -80,9 +78,9 @@
   </button>
 {/snippet}
 
-<header class="mb-5">
+<header class="mb-6">
   {#if folderPath.length > 0}
-    <nav class="mb-1.5 flex flex-wrap items-center gap-0.5 text-xs text-[var(--color-ink-muted)]" aria-label="Folder path">
+    <nav class="mb-2.5 flex flex-wrap items-center gap-0.5 text-xs text-[var(--color-ink-muted)]" aria-label="Folder path">
       {@render crumb("", rootLabel, rootIcon)}
       {#each folderPath.slice(0, -1) as folder (folder.id)}
         <Icon icon="ph:caret-right" class="text-[10px] text-[var(--color-ink-subtle)]" />
@@ -99,18 +97,7 @@
       {/if}
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="relative">
-        <Icon icon="ph:magnifying-glass" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-[var(--color-ink-subtle)]" />
-        <input
-          type="search"
-          bind:value={searchQuery}
-          placeholder="Filter this view"
-          aria-label="Filter items"
-          class="field field-sm h-7 w-56 pl-8"
-        />
-      </div>
-
+    <div class="flex flex-wrap items-center gap-3">
       {#if showActions}
         <button class="btn btn-secondary" onclick={onupload}>
           <Icon icon="ph:upload-simple" />

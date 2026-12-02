@@ -49,6 +49,8 @@
   import EditorTabBar from "#lib/components/editor/EditorTabBar.svelte";
   import { editorTabs } from "#lib/ts/editor/tabs.svelte";
   import { editorSettingsStore } from "#lib/ts/editor/settings";
+  import SearchBar from "#lib/components/search/SearchBar.svelte";
+  import { library } from "#lib/ts/library.svelte";
   import InsertDialogs from "#lib/components/editor/insert/InsertDialogs.svelte";
   import ReviewLayer from "#lib/components/review/ReviewLayer.svelte";
   import ReviewBar from "#lib/components/review/ReviewBar.svelte";
@@ -129,6 +131,7 @@
   let dialog = $state<Dialog>({ kind: "none" });
   let createLanguage = $state<DocumentLanguage>("typst");
   let editorView = $state<EditorView | null>(null);
+  let searchBar = $state<SearchBar | null>(null);
   const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor)];
   let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
   let pendingSelection = $state<{ path: string; offset: number } | null>(null);
@@ -266,13 +269,14 @@
 
   const renameEntry = (entry: BrowseEntry, name: string) =>
     guard(async () => {
-      await api.renameEntry(entry.path, name);
+      library.moved(entry.path, await api.renameEntry(entry.path, name));
       await refreshEntries();
     });
 
   const deleteEntry = (entry: BrowseEntry) =>
     guard(async () => {
       await api.deleteEntry(entry.path);
+      library.removed(entry.path);
       await refreshEntries();
       setStatus(`Deleted '${entry.name}'`);
     });
@@ -670,6 +674,11 @@
       }
     });
 
+    registerHotkey("search", (event) => {
+      if (app.view !== "files" || !searchBar) return;
+      event.preventDefault();
+      searchBar.focus();
+    });
     registerHotkey("save", (event) => {
       event.preventDefault();
       if (app.view === "editor") saveAndCompile();
@@ -739,7 +748,7 @@
 <div class="flex h-screen flex-col">
   <header
     data-tauri-drag-region
-    class="flex h-11 shrink-0 select-none items-center gap-1 border-b border-[var(--color-line)] bg-[var(--color-surface)] pl-2"
+    class="flex h-14 shrink-0 select-none items-center gap-1.5 border-b border-[var(--color-line)] bg-[var(--color-surface)] pl-4"
   >
     {#if app.view === "editor"}
       <button
@@ -787,6 +796,11 @@
     {/if}
 
     <div data-tauri-drag-region class="h-full flex-1"></div>
+
+    {#if app.view === "files" && (app.scope === "local" || app.scope === "cloud")}
+      <SearchBar bind:this={searchBar} />
+      <div data-tauri-drag-region class="h-full flex-1"></div>
+    {/if}
 
     {#if app.view === "editor"}
       {#if app.account && (app.target?.cloud_project_id || app.documentLink) && !app.collabIntent}
@@ -965,7 +979,7 @@
 
   <div class="flex min-h-0 flex-1">
     {#if app.view === "files"}
-      <BrowserSidebar onsettings={() => (dialog = { kind: "settings" })} />
+      <BrowserSidebar onsettings={() => (dialog = { kind: "settings" })} onsignin={() => (dialog = { kind: "login" })} />
       <div class="min-w-0 flex-1">
         {#if app.scope === "local"}
           <FileViewer

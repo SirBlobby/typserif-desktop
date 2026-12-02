@@ -34,7 +34,7 @@
 </script>
 
 <div
-  class="card group relative flex cursor-pointer flex-row items-center py-2.5 pl-2.5 pr-3
+  class="card group relative flex cursor-pointer flex-row items-center py-3.5 pl-4 pr-3
     {entry.syncState === 'pending' ? 'border-[var(--color-accent)]/50' : ''}
     {dropActive ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]' : 'card-interactive'}"
   role="button"
@@ -52,13 +52,13 @@
 >
   {#if isFolder}
     <div
-      class="pointer-events-none mr-2.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
+      class="pointer-events-none mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
       style={folderTileStyle(entry.color)}
     >
       <Icon icon="ph:folder-fill" class="text-xl" style={folderIconStyle(entry.color)} />
     </div>
   {:else}
-    <div class="pointer-events-none mr-2.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--color-accent-soft)]">
+    <div class="pointer-events-none mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--color-accent-soft)]">
       <Icon icon="ph:folder-star-fill" class="text-xl text-[var(--color-accent)]" />
     </div>
   {/if}
@@ -71,7 +71,7 @@
   </div>
 
   <button
-    class="icon-btn icon-btn-sm absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+    class="icon-btn icon-btn-sm absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
     aria-label="{entry.kind === 'folder' ? 'Folder' : 'Project'} actions"
     onclick={openMenuFromButton}
   >

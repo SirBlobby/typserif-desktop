@@ -86,6 +86,8 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Error bar**: Errors show below the preview with the file, line, code and hints. Click one to jump to it.
 - **ZIP import**: Choose **New document > From ZIP** to turn a `.zip` archive into a project.
 - **Tabs**: Keep several project files open. Each tab remembers its cursor and scroll position, and tabs reopen with the project.
+- **Search**: Search the open folder and its subfolders from the title bar (`Ctrl+F`), with filters such as `type:image`, `modified:week`, `is:pending` or `larger:5mb`. `doc:` searches the text inside local documents and projects.
+- **Starred and recent**: Star folders, projects and documents to keep them in the sidebar, next to the ones you opened last.
 - **Editor settings**: Word wrap, indent size, closing brackets, tabs, preview sync, error bar, font, font size, spell checking, line numbers and a minimap with three sizes.
 - **Review**: For cloud documents and projects open live, see who else is editing with their profile pictures, comment on text, reply and resolve threads, suggest edits that others accept or reject, save versions and browse, compare and restore version history.
 - **Export**: PDF, PNG, SVG, HTML and the source file, plus Word, LaTeX, Markdown and HTML through `pandoc`. LaTeX files are read as LaTeX by `pandoc`. Word, LaTeX, Markdown and HTML files can also be converted into Typst documents.

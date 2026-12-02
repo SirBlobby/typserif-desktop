@@ -26,7 +26,7 @@
 
 <div class="flex items-center">
   <button
-    class="flex h-11 w-11 items-center justify-center text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]"
+    class="flex h-14 w-12 items-center justify-center text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]"
     onclick={() => appWindow.minimize()}
     aria-label="Minimize"
   >
@@ -34,7 +34,7 @@
   </button>
 
   <button
-    class="flex h-11 w-11 items-center justify-center text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]"
+    class="flex h-14 w-12 items-center justify-center text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]"
     onclick={async () => {
       await appWindow.toggleMaximize();
       sync();
@@ -45,7 +45,7 @@
   </button>
 
   <button
-    class="flex h-11 w-11 items-center justify-center text-[var(--color-ink-muted)] transition-colors hover:bg-[#e81123] hover:text-white"
+    class="flex h-14 w-12 items-center justify-center text-[var(--color-ink-muted)] transition-colors hover:bg-[#e81123] hover:text-white"
     onclick={() => appWindow.close()}
     aria-label="Close"
   >

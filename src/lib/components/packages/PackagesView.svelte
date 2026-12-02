@@ -56,7 +56,7 @@
 </script>
 
 <div class="flex h-full flex-col bg-[var(--color-surface-muted)]">
-  <header class="shrink-0 px-6 pb-4 pt-5">
+  <header class="shrink-0 px-8 pb-5 pt-7">
     <div class="flex flex-wrap items-center gap-2">
       <div class="min-w-0 flex-1">
         <h1 class="truncate text-xl font-semibold tracking-tight">Packages</h1>
@@ -85,7 +85,7 @@
     </div>
   </header>
 
-  <div class="scroll-thin flex-1 overflow-y-auto px-6 pb-6">
+  <div class="scroll-thin flex-1 overflow-y-auto px-8 pb-8">
     {#if loading && packages.length === 0}
       <p class="flex items-center gap-2 py-10 text-sm text-[var(--color-ink-muted)]">
         <Icon icon="ph:spinner" class="animate-spin" /> Loading packages...

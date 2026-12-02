@@ -41,7 +41,7 @@
 </script>
 
 <div class="card overflow-hidden" role="table" aria-label="Drive items">
-  <div role="row" class="grid {columns} gap-3 border-b border-[var(--color-line)] px-4 py-2 section-label">
+  <div role="row" class="grid {columns} gap-3 border-b border-[var(--color-line)] px-5 py-3 section-label">
     <span role="columnheader">Name</span>
     <span role="columnheader">Type</span>
     <span role="columnheader">Modified</span>
@@ -56,7 +56,7 @@
       role="row"
       tabindex="0"
       draggable="true"
-      class="group grid {columns} cursor-pointer items-center gap-3 border-b border-[var(--color-line)] px-4 py-2 text-[13px] transition-colors last:border-b-0
+      class="group grid {columns} cursor-pointer items-center gap-3 border-b border-[var(--color-line)] px-5 py-3 text-[13px] transition-colors last:border-b-0
         {dropTarget === entry.id && isFolder ? 'bg-[var(--color-accent-soft)]' : 'hover:bg-[var(--color-surface-sunken)]/60'}"
       onclick={entry.open}
       onkeydown={(event) => event.key === "Enter" && entry.open()}

@@ -18,7 +18,7 @@
   }
 </script>
 
-<div class="mb-5 flex flex-wrap items-center justify-end gap-1.5">
+<div class="mb-6 flex flex-wrap items-center justify-end gap-2">
   <label class="btn btn-secondary relative cursor-pointer pr-7 font-normal text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]">
     <Icon icon="ph:sort-ascending" class="shrink-0 text-sm" />
     <span class="sr-only">Sort by</span>
@@ -36,7 +36,7 @@
   </label>
 
   <button
-    class="btn btn-secondary w-7 px-0 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
+    class="btn btn-secondary w-8 px-0 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
     title={filters.sortDirection === "asc" ? "Ascending" : "Descending"}
     aria-label={filters.sortDirection === "asc" ? "Sort ascending" : "Sort descending"}
     onclick={toggleSortDirection}
@@ -44,7 +44,7 @@
     <Icon icon={filters.sortDirection === "asc" ? "ph:arrow-up" : "ph:arrow-down"} class="text-sm" />
   </button>
 
-  <div class="flex h-7 items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface-sunken)] p-0.5" role="radiogroup" aria-label="Layout">
+  <div class="flex h-8 items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface-sunken)] p-0.5" role="radiogroup" aria-label="Layout">
     {#each layoutOptions as option (option.value)}
       <button
         role="radio"

@@ -11,6 +11,7 @@ mod lsp;
 mod pandoc;
 mod preview_sync;
 mod review;
+mod search;
 mod shortcuts;
 mod sidecar;
 mod spaces;
@@ -1522,6 +1523,8 @@ pub fn run() {
             create_document_entry,
             create_project_entry,
             zip_import::import_zip_project,
+            search::search_entries,
+            search::search_text,
             rename_entry,
             move_entry,
             duplicate_entry,

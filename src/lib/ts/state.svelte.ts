@@ -8,6 +8,7 @@ import {
   syncBeforeOpening,
 } from "./cloud-sync";
 import { clearCloudSpaces, refreshCloudSpaces } from "./cloud-spaces";
+import { library } from "./library.svelte";
 import { editorTabs } from "./editor/tabs.svelte";
 import type { CollabSession } from "./yjs-client";
 import { recordCompileInput, type CompileInput } from "./preview-sync.svelte";
@@ -582,6 +583,7 @@ export async function openTarget(path: string) {
   try {
     const target = await api.targetInfo(path);
     app.target = target;
+    library.opened({ path, kind: target.standalone ? "document" : "project" });
     app.view = "editor";
     app.activePath = null;
     app.editorContent = "";

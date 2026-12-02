@@ -27,6 +27,8 @@
     refreshCloud,
     setError,
   } from "#lib/ts/state.svelte";
+  import { driveSearch } from "#lib/ts/drive-search.svelte";
+  import { teamIcon } from "#lib/ts/team-icons";
   import { activeCloudSpace, canChangeActiveSpace } from "#lib/ts/cloud-spaces";
   import { readStoredPreference, writeStoredPreference } from "#lib/ts/view-filters";
   import CloudActionMenu from "./CloudActionMenu.svelte";
@@ -79,7 +81,6 @@
   const FILTERS_KEY = "typst-desktop-cloud-filters";
   const VIEW_MODE_KEY = "typst-desktop-cloud-view-mode";
 
-  let searchQuery = $state("");
   let filters = $state<CloudFilters>(readStoredPreference(FILTERS_KEY, defaultCloudFilters));
   let viewMode = $state<ViewMode>(readStoredPreference(VIEW_MODE_KEY, "grid"));
   let menu = $state<{ entry: CloudEntry; x: number; y: number } | null>(null);
@@ -125,7 +126,7 @@
   ]);
 
   const visibleEntries = $derived(
-    sortEntries(allEntries.filter((entry) => matchesSearch(entry, searchQuery)), filters),
+    sortEntries(allEntries.filter((entry) => matchesSearch(entry, driveSearch.tokens, driveSearch.text)), filters),
   );
   const containerEntries = $derived([
     ...visibleEntries.filter((entry) => entry.kind === "folder"),
@@ -227,7 +228,7 @@
   }
 </script>
 
-<div class="scroll-thin h-full overflow-y-auto bg-[var(--color-surface-muted)] px-6 pb-6 pt-5">
+<div class="scroll-thin h-full overflow-y-auto bg-[var(--color-surface-muted)] px-8 pb-8 pt-7">
   {#if !app.account}
     <CloudEmptyState
       icon="ph:cloud-slash"
@@ -246,11 +247,10 @@
       {title}
       {folderPath}
       rootLabel={inShared ? "Shared with me" : homeLabel}
-      rootIcon={inShared ? "ph:users-three" : team ? "ph:users-four" : "ph:cloud"}
+      rootIcon={inShared ? "ph:users-three" : team ? teamIcon(team) : "ph:cloud"}
       showActions={!inShared && canChangeActiveSpace()}
       loading={app.cloudLoading}
       {dropTarget}
-      bind:searchQuery
       onnavigate={navigate}
       ondragovercrumb={allowDrop}
       ondragleavecrumb={leaveDrop}
@@ -315,9 +315,9 @@
       />
     {:else}
       {#if containerEntries.length > 0}
-        <section class="mb-7">
+        <section class="mb-9">
           <CloudSectionTitle title="Folders & projects" />
-          <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
+          <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
             {#each containerEntries as entry (entry.key)}
               <CloudRowCard
                 {entry}
@@ -338,7 +338,7 @@
       {#if tileEntries.length > 0}
         <section>
           <CloudSectionTitle title="Files" />
-          <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
+          <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
             {#each tileEntries as entry (entry.key)}
               <CloudTileCard
                 {entry}

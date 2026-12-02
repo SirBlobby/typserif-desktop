@@ -25,6 +25,7 @@ export interface HotkeyDef {
 }
 
 export const HOTKEY_DEFS: HotkeyDef[] = [
+  { id: "search", group: "Files", label: "Search", defaultKeys: "command+f,ctrl+f" },
   { id: "save", group: "Editor", label: "Save and compile", defaultKeys: "command+s,ctrl+s" },
   { id: "undo", group: "Editor", label: "Undo", defaultKeys: "command+z,ctrl+z" },
   {

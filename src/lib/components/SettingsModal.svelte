@@ -37,7 +37,7 @@
     type ThemePreference,
     type TextScale,
   } from "#lib/ts/state.svelte";
-  import { clearCloudSpaces } from "#lib/ts/cloud-spaces";
+  import { signOut } from "#lib/ts/account";
 
   interface Props {
     initialSection?: Section;
@@ -302,19 +302,6 @@
       setError(error);
     } finally {
       saving = false;
-    }
-  }
-
-  async function signOut() {
-    try {
-      await api.cloudLogout();
-      app.account = null;
-      app.cloudProjects = [];
-      await clearCloudSpaces();
-      app.scope = "local";
-      app.settings = await api.getSettings();
-    } catch (error) {
-      setError(error);
     }
   }
 

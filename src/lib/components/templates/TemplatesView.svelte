@@ -25,7 +25,7 @@
 </script>
 
 <div class="flex h-full flex-col bg-[var(--color-surface-muted)]">
-  <header class="shrink-0 px-6 pb-4 pt-5">
+  <header class="shrink-0 px-8 pb-5 pt-7">
     <h1 class="text-xl font-semibold tracking-tight">New from template</h1>
     <p class="mt-0.5 flex items-center gap-1 text-xs text-[var(--color-ink-muted)]">
       Start a document or project from a Typst Universe template. It is created in
@@ -34,7 +34,7 @@
     </p>
   </header>
 
-  <div class="scroll-thin flex-1 overflow-y-auto px-6 pb-6">
+  <div class="scroll-thin flex-1 overflow-y-auto px-8 pb-8">
     <TemplateBrowser onselect={(template) => (selected = template)} />
   </div>
 </div>

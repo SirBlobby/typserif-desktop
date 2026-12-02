@@ -169,6 +169,19 @@ export const renameEntry = (path: string, newName: string) =>
 export const deleteEntry = (path: string) =>
   invoke<void>("delete_entry", { path });
 
+export interface TextMatch {
+  target: string;
+  file: string | null;
+  snippet: string;
+  match_count: number;
+}
+
+export const searchEntries = (folder: string) =>
+  invoke<BrowseEntry[]>("search_entries", { folder });
+
+export const searchText = (folder: string, query: string) =>
+  invoke<TextMatch[]>("search_text", { folder, query });
+
 export const moveEntry = (path: string, destination: string) =>
   invoke<string>("move_entry", { path, destination });
 
@@ -437,6 +450,9 @@ export interface CloudSpace {
   name: string;
   role: string;
   member_count: number;
+  description?: string | null;
+  icon?: string | null;
+  color?: string | null;
 }
 
 export const cloudListSpaces = () => invoke<CloudSpace[]>("cloud_list_spaces");

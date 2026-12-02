@@ -14,6 +14,12 @@ pub struct CloudSpace {
     pub name: String,
     pub role: String,
     pub member_count: i64,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub icon: Option<String>,
+    #[serde(default)]
+    pub color: Option<String>,
 }
 
 fn active_space() -> Option<String> {

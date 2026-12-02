@@ -2,11 +2,11 @@ import * as api from "./api";
 import {
   allSortOptions,
   defaultViewFilters,
-  matchesQuery,
   parseTimestamp,
   sortByFilters,
   type ViewFilters,
 } from "./view-filters";
+import { matchesSearch as matchesFilters, type SearchState, type SearchToken } from "./search-filters";
 import type {
   CloudDocument,
   CloudFile,
@@ -38,6 +38,7 @@ export interface CloudEntry {
   id: string;
   name: string;
   detail: string;
+  role: string | null;
   modified: string | null;
   localPath: string | null;
   thumbnailSvg: string | null;
@@ -86,6 +87,7 @@ export function folderEntry(folder: CloudFolder, handlers: CloudHandlers): Cloud
     id: folder.id,
     name: folder.name,
     detail: "Folder",
+    role: null,
     modified: null,
     localPath: null,
     thumbnailSvg: null,
@@ -124,6 +126,7 @@ export function projectEntry(
     id: project.id,
     name: project.name,
     detail: project.role === "owner" ? "Project" : capitalize(project.role),
+    role: project.role,
     modified: project.updated_at,
     localPath: linked?.path ?? null,
     thumbnailSvg: null,
@@ -161,6 +164,7 @@ export function documentEntry(
     id: document.id,
     name: document.title,
     detail: document.role === "owner" ? "Document" : capitalize(document.role),
+    role: document.role,
     modified: document.updated_at,
     localPath: linked?.path ?? null,
     thumbnailSvg: document.thumbnail_svg ?? null,
@@ -180,6 +184,7 @@ export function fileEntry(file: CloudFile, handlers: CloudHandlers): CloudEntry 
     id: file.id,
     name: file.name,
     detail: fileKindLabel(file.name),
+    role: null,
     modified: file.created_at,
     localPath: null,
     thumbnailSvg: null,
@@ -214,8 +219,12 @@ export function fileIcon(name: string) {
   return "ph:file";
 }
 
-export function matchesSearch(entry: CloudEntry, query: string) {
-  return matchesQuery(entry.name, query);
+export function matchesSearch(entry: CloudEntry, tokens: SearchToken[], text: string) {
+  const states: SearchState[] = ["cloud"];
+  if (entry.localPath) states.push("device");
+  if (entry.syncState === "pending") states.push("pending");
+  if (entry.role && entry.role !== "owner") states.push("shared");
+  return matchesFilters({ name: entry.name, kind: entry.kind, modified: entry.modified, role: entry.role, states }, tokens, text, "cloud");
 }
 
 export function sortEntries(entries: CloudEntry[], filters: CloudFilters) {

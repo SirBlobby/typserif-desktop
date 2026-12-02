@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { matchesSearch, type SearchItem, type SearchState } from "#lib/ts/search-filters";
   import Icon from "@iconify/svelte";
   import * as api from "#lib/ts/api";
   import type { BrowseEntry } from "#lib/ts/api";
   import { clampMenu } from "#lib/ts/menu-position";
+  import TextMatches from "./search/TextMatches.svelte";
+  import { driveSearch } from "#lib/ts/drive-search.svelte";
+  import { library } from "#lib/ts/library.svelte";
   import PageThumbnail from "./PageThumbnail.svelte";
   import FolderColorSwatches from "./FolderColorSwatches.svelte";
   import FilterBar from "./FilterBar.svelte";
@@ -14,7 +18,6 @@
   import {
     allSortOptions,
     defaultViewFilters,
-    matchesQuery,
     readStoredPreference,
     sortByFilters,
     writeStoredPreference,
@@ -72,17 +75,43 @@
 
   let menuFor = $state<string | null>(null);
   let menuAt = $state({ x: 0, y: 0 });
-  let searchQuery = $state("");
+  let nestedEntries = $state<BrowseEntry[] | null>(null);
   let filters = $state<ViewFilters>(readStoredPreference(FILTERS_KEY, defaultViewFilters));
   let viewMode = $state<ViewMode>(readStoredPreference(VIEW_MODE_KEY, "grid"));
 
   $effect(() => writeStoredPreference(FILTERS_KEY, filters));
   $effect(() => writeStoredPreference(VIEW_MODE_KEY, viewMode));
 
+  const MAX_SEARCH_THUMBNAILS = 60;
+  const searching = $derived(driveSearch.active);
+  const searchedEntries = $derived(searching ? (nestedEntries ?? app.entries) : app.entries);
+
   $effect(() => {
-    app.currentDir;
-    searchQuery = "";
+    app.entries;
+    const folder = app.currentDir;
+    if (!searching) {
+      nestedEntries = null;
+      return;
+    }
+    let cancelled = false;
+    api.searchEntries(folder).then(
+      (found) => {
+        if (!cancelled) nestedEntries = found;
+      },
+      (error) => {
+        if (!cancelled) setError(error);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
   });
+
+  function parentLabel(entry: BrowseEntry) {
+    const base = app.currentDir ? `${app.currentDir}/` : "";
+    const relative = entry.path.slice(base.length);
+    return relative.includes("/") ? `In ${relative.slice(0, relative.lastIndexOf("/"))}` : "";
+  }
 
   function openContextMenu(event: MouseEvent, path: string) {
     event.preventDefault();
@@ -96,9 +125,16 @@
   const ancestors = $derived(trail.slice(0, -1));
   const inShortcut = $derived(shortcutForPath(app.currentDir) !== null);
 
+  function searchItem(entry: BrowseEntry): SearchItem {
+    const states: SearchState[] = ["device"];
+    if (entry.cloud_project_id || entry.cloud_linked) states.push("cloud");
+    if (entry.sync_state === "pending") states.push("pending");
+    return { name: entry.name, kind: entry.kind, modified: entry.modified, size: entry.size, states };
+  }
+
   const visibleEntries = $derived(
     sortByFilters(
-      app.entries.filter((entry) => matchesQuery(entry.name, searchQuery)),
+      searchedEntries.filter((entry) => matchesSearch(searchItem(entry), driveSearch.tokens, driveSearch.text, "local")),
       filters,
       (entry) => entry,
     ),
@@ -109,7 +145,8 @@
   let thumbs = $state<Record<string, { kind: string; data: string }>>({});
 
   $effect(() => {
-    const pending = app.entries.filter((entry) => !isContainer(entry)).map((entry) => entry.path);
+    const shown = searching ? visibleDocuments.slice(0, MAX_SEARCH_THUMBNAILS) : visibleDocuments;
+    const pending = shown.map((entry) => entry.path);
     let cancelled = false;
 
     (async () => {
@@ -148,7 +185,7 @@
     const parent = source.includes("/") ? source.slice(0, source.lastIndexOf("/")) : "";
     if (parent === destination) return;
     try {
-      await api.moveEntry(source, destination);
+      library.moved(source, await api.moveEntry(source, destination));
       await refreshEntries();
     } catch (error) {
       setError(error);
@@ -239,6 +276,17 @@
     >
       {#if entry.kind === "folder"}
         <FolderColorSwatches color={entry.color} onchoose={(color) => changeFolderColor(entry, color)} />
+      {/if}
+      {#if entry.kind !== "file"}
+        <button
+          class="menu-item"
+          onclick={() => {
+            library.toggleStar({ path: entry.path, kind: entry.kind });
+            menuFor = null;
+          }}
+        >
+          {library.isStarred(entry.path) ? "Remove star" : "Add star"}
+        </button>
       {/if}
       {#if entry.kind === "project" || entry.kind === "document"}
         <button
@@ -344,7 +392,6 @@
     showTrail={trail.length > 0 && (!inShortcut || ancestors.length > 0)}
     {inShortcut}
     {dropTarget}
-    bind:searchQuery
     ondragovercrumb={allowDrop}
     ondragleavecrumb={leaveDrop}
     ondropcrumb={handleDrop}
@@ -358,8 +405,10 @@
     {onconvert}
   />
 
-  <div class="scroll-thin flex-1 overflow-y-auto px-6 pb-6">
-    {#if app.entries.length === 0}
+  <div class="scroll-thin flex-1 overflow-y-auto px-8 pb-8">
+    {#if driveSearch.documentText !== null}
+      <TextMatches query={driveSearch.documentText} />
+    {:else if app.entries.length === 0}
       <div class="empty-state h-full gap-3">
         <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-surface-sunken)]">
           <Icon icon="ph:folder-open" class="text-3xl text-[var(--color-ink-muted)]" />
@@ -393,14 +442,14 @@
           ondrop={handleDrop}
         />
       {:else}
-        <div class="flex flex-col gap-6">
+        <div class="flex flex-col gap-9">
           {#if visibleContainers.length > 0}
-            <section class="flex flex-col gap-2.5">
+            <section class="flex flex-col gap-4">
               {@render sectionTitle("Folders", visibleContainers.length)}
-              <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
+              <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
                 {#each visibleContainers as entry (entry.path)}
                   <div
-                    class="card card-interactive group relative flex items-center gap-2.5 py-2.5 pl-3 pr-2
+                    class="card card-interactive group relative flex items-center gap-3 py-3.5 pl-4 pr-3
                       {dropTarget === entry.path
                       ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
                       : ''}"
@@ -438,8 +487,7 @@
                         <span
                           class="block truncate text-[11px] text-[var(--color-ink-muted)]"
                         >
-                          {entry.kind === "project" ? "Project · " : ""}{entry.child_count}
-                          items
+                          {searching && parentLabel(entry) ? `${parentLabel(entry)} · ` : ""}{entry.kind === "project" ? "Project · " : ""}{entry.child_count === 1 ? "1 item" : `${entry.child_count} items`}
                         </span>
                       </span>
                     </button>
@@ -452,9 +500,9 @@
           {/if}
 
           {#if visibleDocuments.length > 0}
-            <section class="flex flex-col gap-2.5">
+            <section class="flex flex-col gap-4">
               {@render sectionTitle("Documents", visibleDocuments.length)}
-              <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
+              <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
                 {#each visibleDocuments as entry (entry.path)}
                   <div
                     class="card card-interactive group relative flex flex-col overflow-hidden"
@@ -479,7 +527,7 @@
                       />
                     </button>
 
-                    <div class="flex items-center gap-1 py-2 pl-3 pr-1.5">
+                    <div class="flex items-center gap-1.5 py-3 pl-4 pr-2.5">
                       <button
                         class="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
                         onclick={() => activate(entry)}
@@ -494,7 +542,9 @@
                           <LocalSyncBadge {entry} />
                         </span>
                         <span class="text-[11px] text-[var(--color-ink-muted)]">
-                          {#if entry.cloud_linked && entry.sync_state === "pending"}
+                          {#if searching && parentLabel(entry)}
+                            {parentLabel(entry)}
+                          {:else if entry.cloud_linked && entry.sync_state === "pending"}
                             Not synced
                           {:else if entry.cloud_linked}
                             Synced {relativeTime(entry.last_synced_at)}

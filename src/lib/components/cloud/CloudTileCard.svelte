@@ -61,7 +61,7 @@
     {/if}
   </div>
 
-  <div class="flex flex-grow flex-col py-2.5 pl-3 pr-2">
+  <div class="flex flex-grow flex-col py-3 pl-4 pr-2.5">
     <div class="flex items-center justify-between gap-1">
       <h3 class="pointer-events-none truncate text-[13px] font-medium text-[var(--color-ink)]" title={entry.name}>{entry.name}</h3>
       <button
