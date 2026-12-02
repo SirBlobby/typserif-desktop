@@ -30,6 +30,7 @@
   import { driveSearch } from "#lib/ts/drive-search.svelte";
   import type { CreateOption } from "#lib/ts/menu-actions";
   import { teamIcon } from "#lib/ts/team-icons";
+  import type { ShareItem } from "#lib/ts/sharing";
   import { cloudSearch } from "#lib/ts/cloud-search.svelte";
   import { cloudStars } from "#lib/ts/cloud-stars.svelte";
   import { activeCloudSpace, canChangeActiveSpace } from "#lib/ts/cloud-spaces";
@@ -39,6 +40,7 @@
   import EmptyState from "../drive/EmptyState.svelte";
   import FilterBar from "../drive/FilterBar.svelte";
   import CloudTextMatches from "../search/CloudTextMatches.svelte";
+  import ShareModal from "../sharing/ShareModal.svelte";
   import CloudListView from "./CloudListView.svelte";
   import CloudRowCard from "./CloudRowCard.svelte";
   import SectionTitle from "../drive/SectionTitle.svelte";
@@ -90,6 +92,7 @@
   let filters = $state<CloudFilters>(readStoredPreference(FILTERS_KEY, defaultCloudFilters));
   let viewMode = $state<ViewMode>(readStoredPreference(VIEW_MODE_KEY, "grid"));
   let menu = $state<{ entry: CloudEntry; x: number; y: number } | null>(null);
+  let sharing = $state<ShareItem | null>(null);
   let dragging = $state<CloudEntry | null>(null);
   let dropTarget = $state<string | null>(null);
   let thumbnails = $state<Record<string, { kind: string; data: string }>>({});
@@ -117,6 +120,7 @@
     openFile: (fileId, name) => onopenfile(fileId, name),
     renameFile: (file) => onrenamefile(file),
     deleteFile: (fileId) => ondeletefile(fileId),
+    share: (item) => (sharing = item),
     isStarred: (kind, id) => cloudStars.has(kind, id),
     toggleStar: (kind, id) => cloudStars.toggle(kind, id),
   };
@@ -421,4 +425,8 @@
     onsetcolor={menu.entry.setColor}
     onclose={() => (menu = null)}
   />
+{/if}
+
+{#if sharing}
+  <ShareModal item={sharing} onclose={() => (sharing = null)} />
 {/if}

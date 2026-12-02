@@ -61,7 +61,7 @@ fn is_safe_id(id: &str) -> bool {
     !id.is_empty() && id.chars().all(|character| character.is_ascii_alphanumeric() || character == '-')
 }
 
-fn checked_id(id: &str) -> Result<&str, String> {
+pub fn checked_id(id: &str) -> Result<&str, String> {
     if is_safe_id(id) {
         Ok(id)
     } else {

@@ -1,6 +1,7 @@
 mod assets;
 mod citations;
 mod cloud_library;
+mod cloud_sharing;
 mod compile_cache;
 mod compiler;
 mod db;
@@ -1538,6 +1539,12 @@ pub fn run() {
             cloud_library::cloud_empty_trash,
             cloud_library::cloud_search_text,
             cloud_library::cloud_storage,
+            cloud_sharing::cloud_share_info,
+            cloud_sharing::cloud_collaborators,
+            cloud_sharing::cloud_invite,
+            cloud_sharing::cloud_remove_collaborator,
+            cloud_sharing::cloud_link_status,
+            cloud_sharing::cloud_save_link,
             cloud_sign_in_url,
             cloud_user_avatar,
             cloud_room_id,

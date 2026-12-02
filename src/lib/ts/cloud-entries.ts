@@ -1,4 +1,5 @@
 import * as api from "./api";
+import type { ShareItem } from "./sharing";
 import type { MenuAction } from "./menu-actions";
 import {
   allSortOptions,
@@ -58,6 +59,7 @@ export interface CloudHandlers {
   openFile: (fileId: string, name: string) => void;
   renameFile: (file: CloudFile) => void;
   deleteFile: (fileId: string) => void;
+  share: (item: ShareItem) => void;
   isStarred: (kind: "document" | "project", id: string) => boolean;
   toggleStar: (kind: "document" | "project", id: string) => void;
 }
@@ -74,6 +76,10 @@ export function formatShortDate(value: string | null) {
 
 function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function shareAction(item: ShareItem, handlers: CloudHandlers): MenuAction {
+  return { label: "Share", icon: "mdi:share-variant-outline", color: "text-sky-500", run: () => handlers.share(item) };
 }
 
 function starAction(kind: "document" | "project", id: string, handlers: CloudHandlers): MenuAction {
@@ -104,6 +110,7 @@ export function folderEntry(folder: CloudFolder, handlers: CloudHandlers): Cloud
     actions: [
       { label: "Open", icon: "mdi:folder-open-outline", color: "text-yellow-500", run: () => handlers.openFolder(folder) },
       { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFolder(folder) },
+      shareAction({ kind: "folder", id: folder.id, name: folder.name }, handlers),
       { label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteFolder(folder) },
     ],
   };
@@ -122,7 +129,7 @@ export function projectEntry(
       ? { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: open }
       : { label: "Download to this device", icon: "mdi:download", color: "text-teal-500", run: open },
   ];
-  actions.push(starAction("project", project.id, handlers));
+  actions.push(starAction("project", project.id, handlers), shareAction({ kind: "project", id: project.id, name: project.name }, handlers));
   if (project.role === "owner") {
     actions.push({ label: "Publish as package", icon: "mdi:package-variant-closed", color: "text-indigo-500", run: () => handlers.publishProject(project.id, project.name) });
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteProject(project.id) });
@@ -162,7 +169,7 @@ export function documentEntry(
   if (linked) {
     actions.push({ label: "Remove from this device", icon: "mdi:minus-circle-outline", color: "text-orange-500", run: () => handlers.removeDownload(linked.path) });
   }
-  actions.push(starAction("document", document.id, handlers));
+  actions.push(starAction("document", document.id, handlers), shareAction({ kind: "document", id: document.id, name: document.title }, handlers));
   if (document.role === "owner") {
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteDocument(document.id) });
   }
