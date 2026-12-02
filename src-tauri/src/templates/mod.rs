@@ -7,7 +7,7 @@ use std::time::Duration;
 
 const REGISTRY_URL: &str = "https://packages.typst.org";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
-const USER_AGENT: &str = "TypstDesktop (templates)";
+const USER_AGENT: &str = "TypserifDesktop (templates)";
 
 fn http_agent() -> ureq::Agent {
     ureq::AgentBuilder::new()

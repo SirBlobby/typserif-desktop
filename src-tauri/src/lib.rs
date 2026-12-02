@@ -58,7 +58,7 @@ fn failure(message: String) -> CompileFailure {
 
 fn cloud_credentials(app: &AppHandle, store: &Store) -> Result<(String, String), String> {
     let settings = load_settings(app, store)?;
-    let token = settings.device_token.ok_or("Not signed in to TypstDrive")?;
+    let token = settings.device_token.ok_or("Not signed in to Typserif")?;
     Ok((settings.server_url, token))
 }
 
@@ -804,7 +804,7 @@ fn cloud_login(
     code: String,
 ) -> Result<Account, String> {
     let server_url = server_url.trim_end_matches('/').to_string();
-    let device_name = format!("Typst Desktop ({})", std::env::consts::OS);
+    let device_name = format!("Typserif Desktop ({})", std::env::consts::OS);
     let response = sync::login_with_code(&server_url, &code, &device_name)?;
 
     let mut settings = load_settings(&app, &store)?;

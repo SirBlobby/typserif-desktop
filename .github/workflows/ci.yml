@@ -44,12 +44,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          path: typst-desktop
+          path: typserif-desktop
 
       - name: Clone Typst compiler
         run: |
-          git clone https://github.com/typst/typst.git typst-desktop/typst
-          git -C typst-desktop/typst checkout "$TYPST_COMMIT"
+          git clone https://github.com/typst/typst.git typserif-desktop/typst
+          git -C typserif-desktop/typst checkout "$TYPST_COMMIT"
 
       - name: Install build dependencies
         run: |
@@ -70,14 +70,14 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            typst-desktop/src-tauri/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('typst-desktop/src-tauri/Cargo.lock') }}
+            typserif-desktop/src-tauri/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('typserif-desktop/src-tauri/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
 
       - name: Fetch sidecar binaries
-        working-directory: typst-desktop
+        working-directory: typserif-desktop
         run: bun run fetch:sidecars
 
       - name: Check and test
-        working-directory: typst-desktop/src-tauri
+        working-directory: typserif-desktop/src-tauri
         run: cargo test --lib

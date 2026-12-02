@@ -56,7 +56,7 @@ impl LspState {
             .map_err(|e| {
                 format!(
                     "Could not start the Typst language server (tinymist): {}. \
-                     Reinstall Typst Desktop or install tinymist on your PATH.",
+                     Reinstall Typserif Desktop or install tinymist on your PATH.",
                     e
                 )
             })?;

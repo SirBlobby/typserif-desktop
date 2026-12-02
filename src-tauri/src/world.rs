@@ -71,7 +71,7 @@ impl ProjectWorld {
         let main = project_file_id(&entrypoint)
             .unwrap_or_else(|| project_file_id("main.typ").expect("main.typ is a valid path"));
 
-        let downloader = SystemDownloader::new("TypstDesktop (typst-kit)");
+        let downloader = SystemDownloader::new("TypserifDesktop (typst-kit)");
         let packages = SystemPackages::new(downloader);
 
         let mut fonts = Vec::new();

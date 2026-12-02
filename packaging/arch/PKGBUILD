@@ -1,14 +1,17 @@
 # Maintainer: SirBlobby
-pkgname=typst-desktop
+pkgname=typserif-desktop
 pkgver=2.3.1
 pkgrel=1
-pkgdesc="A desktop editor for Typst documents with a built-in compiler, live preview, and optional TypstDrive sync"
+pkgdesc="A desktop editor for Typst documents with a built-in compiler, live preview, and optional Typserif sync"
 arch=('x86_64')
-url="https://github.com/SirBlobby/typst-desktop.git"
+url="https://github.com/SirBlobby/typserif-desktop.git"
 license=('Apache-2.0')
 depends=('webkit2gtk-4.1' 'gtk3' 'openssl' 'xdg-utils' 'pandoc-cli' 'tinymist')
 makedepends=('rust' 'git' 'bun' 'webkit2gtk-4.1' 'gtk3' 'openssl')
 optdepends=('noto-fonts-emoji: emoji rendering in documents')
+provides=('typst-desktop')
+conflicts=('typst-desktop')
+replaces=('typst-desktop')
 options=('!lto')
 source=("$pkgname.desktop")
 sha256sums=('SKIP')
@@ -34,8 +37,8 @@ build() {
 package() {
   cd "$srcdir/$pkgname-src"
 
-  install -Dm755 "$srcdir/target/release/typst-desktop" \
-    "$pkgdir/usr/bin/typst-desktop"
+  install -Dm755 "$srcdir/target/release/typserif-desktop" \
+    "$pkgdir/usr/bin/typserif-desktop"
 
   install -Dm644 "$srcdir/$pkgname.desktop" \
     "$pkgdir/usr/share/applications/$pkgname.desktop"

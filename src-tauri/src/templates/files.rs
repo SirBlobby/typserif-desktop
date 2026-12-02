@@ -61,7 +61,7 @@ pub fn template_files(template: &Template) -> Result<Vec<TemplateFile>, String> 
     let spec: PackageSpec = format!("@preview/{}:{}", template.name, template.version)
         .parse()
         .map_err(|_| "Invalid template name".to_string())?;
-    let packages = SystemPackages::new(SystemDownloader::new("TypstDesktop (typst-kit)"));
+    let packages = SystemPackages::new(SystemDownloader::new("TypserifDesktop (typst-kit)"));
     let root = packages
         .obtain(&spec)
         .map_err(|error| format!("Could not download the template: {error}"))?;

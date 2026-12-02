@@ -48,8 +48,8 @@ impl BibliographyFormat {
 
     pub fn generated_notice(self) -> &'static str {
         match self {
-            Self::Bibtex => "% Synced from Zotero by Typst Desktop. Changes made here are replaced on the next sync.\n\n",
-            Self::Hayagriva => "# Synced from Zotero by Typst Desktop. Changes made here are replaced on the next sync.\n\n",
+            Self::Bibtex => "% Synced from Zotero by Typserif Desktop. Changes made here are replaced on the next sync.\n\n",
+            Self::Hayagriva => "# Synced from Zotero by Typserif Desktop. Changes made here are replaced on the next sync.\n\n",
         }
     }
 

@@ -82,12 +82,12 @@ pub fn check_compatibility(server_url: &str) -> CompatibilityStatus {
 
             let message = if server_too_old {
                 Some(format!(
-                    "This app requires a TypstDrive server v{} or newer (server is running v{}). Ask the administrator to update it.",
+                    "This app requires a Typserif server v{} or newer (server is running v{}). Ask the administrator to update it.",
                     MIN_SERVER_VERSION, info.server_version
                 ))
             } else if desktop_too_old {
                 Some(format!(
-                    "This TypstDrive server requires typst-desktop v{} or newer (you have v{}). Please update the app.",
+                    "This Typserif server requires Typserif Desktop v{} or newer (you have v{}). Please update the app.",
                     info.min_desktop_version, desktop_version
                 ))
             } else {

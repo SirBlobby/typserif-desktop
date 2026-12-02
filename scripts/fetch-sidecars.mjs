@@ -88,7 +88,7 @@ async function fetchSidecar(sidecar, target) {
   }
 
   const url = sidecar.archiveUrl(sidecar.version, archiveSuffix);
-  const workDir = join(tmpdir(), `typst-desktop-${sidecar.name}-${process.pid}`);
+  const workDir = join(tmpdir(), `typserif-desktop-${sidecar.name}-${process.pid}`);
   const archivePath = join(workDir, url.split("/").pop());
 
   mkdirSync(workDir, { recursive: true });

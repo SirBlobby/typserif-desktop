@@ -343,7 +343,7 @@
         await api.cloudUploadFile(source, folderId);
       }
       await refreshCloud();
-      setStatus(`Uploaded ${sources.length} file(s) to TypstDrive`);
+      setStatus(`Uploaded ${sources.length} file(s) to Typserif`);
     });
 
   const renameCloudFile = (file: CloudFile, name: string) =>
@@ -754,9 +754,9 @@
         <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]" title="Unsaved changes"></span>
       {/if}
     {:else}
-      <img src="/favicon.png" alt="Typst Desktop" class="ml-1 h-5 w-5 rounded-md" />
+      <img src="/favicon.png" alt="Typserif Desktop" class="ml-1 h-5 w-5 rounded-md" />
       <span data-tauri-drag-region class="ml-1 text-[13px] font-semibold tracking-tight">
-        Typst Desktop
+        Typserif Desktop
       </span>
     {/if}
 
@@ -1297,7 +1297,7 @@
   {@const target = dialog}
   <ConfirmModal
     title="Delete cloud folder"
-    message="'{target.folder.name}' will be permanently removed from TypstDrive. It must be empty first."
+    message="'{target.folder.name}' will be permanently removed from Typserif. It must be empty first."
     onconfirm={() => deleteCloudFolder(target.folder)}
     onclose={close}
   />
@@ -1305,7 +1305,7 @@
   {@const target = dialog}
   <ConfirmModal
     title="Delete cloud project"
-    message="This permanently deletes the project and its files from TypstDrive. Local copies are kept."
+    message="This permanently deletes the project and its files from Typserif. Local copies are kept."
     onconfirm={() => deleteCloudProject(target.id)}
     onclose={close}
   />
@@ -1313,7 +1313,7 @@
   {@const target = dialog}
   <ConfirmModal
     title="Delete cloud document"
-    message="This permanently deletes the document from TypstDrive. A local copy, if downloaded, is kept."
+    message="This permanently deletes the document from Typserif. A local copy, if downloaded, is kept."
     onconfirm={() => deleteCloudDocument(target.id)}
     onclose={close}
   />
@@ -1321,7 +1321,7 @@
   {@const target = dialog}
   <ConfirmModal
     title="Delete cloud file"
-    message="This permanently deletes the file from TypstDrive."
+    message="This permanently deletes the file from Typserif."
     onconfirm={() => deleteCloudFile(target.id)}
     onclose={close}
   />
@@ -1393,7 +1393,7 @@
       close();
       await refreshAccount();
       app.scope = "cloud";
-      setStatus("Connected to TypstDrive");
+      setStatus("Connected to Typserif");
     }}
     onclose={close}
   />

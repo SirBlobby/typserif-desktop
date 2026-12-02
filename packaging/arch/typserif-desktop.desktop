@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Typserif Desktop
+Comment=A desktop editor for Typst documents with a built-in compiler, live preview, and optional Typserif sync
+Exec=typserif-desktop %U
+Icon=typserif-desktop
+Terminal=false
+Categories=Office;Utility;TextEditor;
+StartupWMClass=typserif-desktop

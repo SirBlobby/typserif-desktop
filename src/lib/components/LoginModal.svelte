@@ -24,7 +24,7 @@
 
   async function openSignInPage() {
     if (!url.trim()) {
-      error = "Enter your TypstDrive server address";
+      error = "Enter your Typserif server address";
       return;
     }
     error = "";
@@ -39,7 +39,7 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!url.trim()) {
-      error = "Enter your TypstDrive server address";
+      error = "Enter your Typserif server address";
       return;
     }
     if (!code.trim()) {
@@ -60,7 +60,7 @@
   }
 </script>
 
-<Modal title="Connect to TypstDrive" icon="ph:cloud" {onclose}>
+<Modal title="Connect to Typserif" icon="ph:cloud" {onclose}>
   <form id="login-form" class="flex flex-col gap-4" onsubmit={submit}>
     <label class="flex flex-col gap-1 text-xs">
       <span class="font-medium text-[var(--color-ink-muted)]">Server</span>
@@ -69,7 +69,7 @@
 
     <div class="flex flex-col gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] p-3">
       <p class="text-xs text-[var(--color-ink-muted)]">
-        Sign in to TypstDrive in your browser. It will show a one-time key you can paste below.
+        Sign in to Typserif in your browser. It will show a one-time key you can paste below.
       </p>
       <button
         type="button"

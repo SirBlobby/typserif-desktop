@@ -41,13 +41,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          path: typst-desktop
+          path: typserif-desktop
 
       - name: Clone Typst compiler
         shell: bash
         run: |
-          git clone https://github.com/typst/typst.git typst-desktop/typst
-          git -C typst-desktop/typst checkout "$TYPST_COMMIT"
+          git clone https://github.com/typst/typst.git typserif-desktop/typst
+          git -C typserif-desktop/typst checkout "$TYPST_COMMIT"
 
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
@@ -84,23 +84,23 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            typst-desktop/src-tauri/target
-          key: cargo-release-${{ matrix.target }}-${{ hashFiles('typst-desktop/src-tauri/Cargo.lock') }}
+            typserif-desktop/src-tauri/target
+          key: cargo-release-${{ matrix.target }}-${{ hashFiles('typserif-desktop/src-tauri/Cargo.lock') }}
           restore-keys: cargo-release-${{ matrix.target }}-
 
       - name: Install frontend dependencies
-        working-directory: typst-desktop
+        working-directory: typserif-desktop
         run: bun install --frozen-lockfile
 
       - name: Build application
-        working-directory: typst-desktop
+        working-directory: typserif-desktop
         run: bun run tauri build --target ${{ matrix.target }}
 
       - name: Collect packages
         shell: bash
         run: |
           mkdir -p packages
-          bundle_dir="typst-desktop/src-tauri/target/${{ matrix.target }}/release/bundle"
+          bundle_dir="typserif-desktop/src-tauri/target/${{ matrix.target }}/release/bundle"
           find "$bundle_dir" -type f \( \
             -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" \
             -o -name "*.msi" -o -name "*-setup.exe" \
@@ -117,7 +117,7 @@ jobs:
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
-          name: typst-desktop-${{ matrix.name }}
+          name: typserif-desktop-${{ matrix.name }}
           path: packages/*
           if-no-files-found: error
 
@@ -137,7 +137,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          path: typst-desktop
+          path: typserif-desktop
 
       - name: Create unprivileged build user
         run: |
@@ -146,25 +146,25 @@ jobs:
 
       - name: Set package version from tag
         if: startsWith(github.ref, 'refs/tags/v')
-        working-directory: typst-desktop/packaging/arch
+        working-directory: typserif-desktop/packaging/arch
         run: sed -i "s/^pkgver=.*/pkgver=${TAG#v}/" PKGBUILD
         env:
           TAG: ${{ github.ref_name }}
 
       - name: Build package
-        working-directory: typst-desktop/packaging/arch
+        working-directory: typserif-desktop/packaging/arch
         run: runuser -u builder -- env TYPST_COMMIT="$TYPST_COMMIT" makepkg --noconfirm
 
       - name: Collect package
         run: |
           mkdir -p packages
-          find typst-desktop/packaging/arch -maxdepth 1 -name "*.pkg.tar.zst" -exec cp {} packages/ \;
+          find typserif-desktop/packaging/arch -maxdepth 1 -name "*.pkg.tar.zst" -exec cp {} packages/ \;
           ls -la packages
 
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
-          name: typst-desktop-arch-x86_64
+          name: typserif-desktop-arch-x86_64
           path: packages/*
           if-no-files-found: error
 

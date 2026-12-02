@@ -98,7 +98,7 @@
     </div>
     {#if app.account}
       <div class="space-y-0.5">
-        {@render groupLabel("TypstDrive")}
+        {@render groupLabel("Typserif")}
         {@render navItem("Home", "ph:cloud", inCloudHome, () => openCloudSpace(null))}
         {@render navItem("Shared", "ph:users-three", inShared, () => openCloudSpace(null, "shared"))}
       </div>

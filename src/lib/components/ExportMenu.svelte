@@ -71,7 +71,7 @@
       {/each}
       {#if pandocChecked && !pandocVersion}
         <p class="px-2.5 pb-1.5 pt-1 text-[11px] leading-snug text-[var(--color-ink-muted)]">
-          Pandoc could not be started. Reinstall Typst Desktop to restore it.
+          Pandoc could not be started. Reinstall Typserif Desktop to restore it.
         </p>
       {/if}
     </div>

@@ -9,7 +9,7 @@ use super::file_rules::MAX_FILE_BYTES;
 const REQUEST_TIMEOUT_SECONDS: u64 = 120;
 const MAX_ERROR_BODY_BYTES: u64 = 64 * 1024;
 const MAX_MESSAGE_CHARACTERS: usize = 300;
-const USER_AGENT: &str = "TypstDesktop (GitHub sync)";
+const USER_AGENT: &str = "TypserifDesktop (GitHub sync)";
 const SERVICE: &str = "GitHub";
 
 pub struct Client {

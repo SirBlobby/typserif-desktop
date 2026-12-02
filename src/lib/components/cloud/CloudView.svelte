@@ -232,7 +232,7 @@
     <CloudEmptyState
       icon="ph:cloud-slash"
       heading="Not connected"
-      message="Connect a TypstDrive account to sync your documents and projects across devices."
+      message="Connect a Typserif account to sync your documents and projects across devices."
     >
       <button
         class="btn btn-primary"

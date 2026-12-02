@@ -17,5 +17,5 @@ fn main() {
     #[cfg(target_os = "linux")]
     apply_linux_graphics_defaults();
 
-    typst_desktop_lib::run()
+    typserif_desktop_lib::run()
 }

@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.png" width="96" alt="Typst Desktop icon" />
+  <img src="src-tauri/icons/icon.png" width="96" alt="Typserif Desktop icon" />
 </p>
 
-# Typst Desktop
+# Typserif Desktop
 
-[![Version](https://img.shields.io/badge/version-2.3.1-blue.svg)](https://github.com/SirBlobby/typst-desktop.git)
+[![Version](https://img.shields.io/badge/version-2.3.1-blue.svg)](https://github.com/SirBlobby/typserif-desktop.git)
 [![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
 [![Typst Version](https://img.shields.io/badge/Typst-0.15.1-239dad?logo=typst&logoColor=white)](https://typst.app/)
 [![Rust](https://img.shields.io/badge/Rust-1.82+-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
@@ -14,59 +14,59 @@
 [![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/gRsKdTYj7A)
 
-A desktop editor for Typst. Your documents stay as plain files on your own drive, and can optionally sync to a [TypstDrive](https://github.com/SirBlobby/TypstDrive.git) server so the same notes open on any device.
+A desktop editor for Typst. Your documents stay as plain files on your own drive, and can optionally sync to a [Typserif](https://github.com/SirBlobby/TypstDrive.git) server so the same notes open on any device.
 
-Questions and ideas are welcome on the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A).
+Questions and ideas are welcome on the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
 
 The Typst compiler, the `tinymist` language server and `pandoc` are built into the app, so there is nothing extra to install to write, check and export documents.
 
 ## Install
 
-Packages are attached to each [release](https://github.com/SirBlobby/typst-desktop/releases). Set the version you want first:
+Packages are attached to each [release](https://github.com/SirBlobby/typserif-desktop/releases). Set the version you want first:
 
 ```bash
 VERSION=2.3.1
-BASE=https://github.com/SirBlobby/typst-desktop/releases/download/v$VERSION
+BASE=https://github.com/SirBlobby/typserif-desktop/releases/download/v$VERSION
 ```
 
 ### Windows
 
-Download and run `typst-desktop_${VERSION}_x64-setup.exe`, or `typst-desktop_${VERSION}_x64_en-US.msi` for managed installs. The installer can install for the current user or the whole machine, and installs the WebView2 runtime if it is missing.
+Download and run `typserif-desktop_${VERSION}_x64-setup.exe`, or `typserif-desktop_${VERSION}_x64_en-US.msi` for managed installs. The installer can install for the current user or the whole machine, and installs the WebView2 runtime if it is missing.
 
 ### macOS
 
-Download `typst-desktop_${VERSION}_aarch64.dmg` for Apple Silicon or `typst-desktop_${VERSION}_x64.dmg` for Intel Macs, open it and drag the app into **Applications**. macOS 10.15 or newer is required. The app is not signed yet, so see [Platform notes](#platform-notes) for opening it the first time.
+Download `typserif-desktop_${VERSION}_aarch64.dmg` for Apple Silicon or `typserif-desktop_${VERSION}_x64.dmg` for Intel Macs, open it and drag the app into **Applications**. macOS 10.15 or newer is required. The app is not signed yet, so see [Platform notes](#platform-notes) for opening it the first time.
 
 ### Debian and Ubuntu
 
 ```bash
-wget "$BASE/typst-desktop_${VERSION}_amd64.deb"
-sudo apt install "./typst-desktop_${VERSION}_amd64.deb"
+wget "$BASE/typserif-desktop_${VERSION}_amd64.deb"
+sudo apt install "./typserif-desktop_${VERSION}_amd64.deb"
 ```
 
 Installing with `apt` rather than `dpkg -i` pulls in `libwebkit2gtk-4.1-0`, `libgtk-3-0`, `libssl3` and `xdg-utils` for you. Debian 12 or Ubuntu 22.04 and newer carry a new enough WebKit.
 
-Remove it with `sudo apt remove typst-desktop`.
+Remove it with `sudo apt remove typserif-desktop`.
 
 ### Fedora
 
 ```bash
-wget "$BASE/typst-desktop-${VERSION}-1.x86_64.rpm"
-sudo dnf install "./typst-desktop-${VERSION}-1.x86_64.rpm"
+wget "$BASE/typserif-desktop-${VERSION}-1.x86_64.rpm"
+sudo dnf install "./typserif-desktop-${VERSION}-1.x86_64.rpm"
 ```
 
 `dnf` installs WebKitGTK 4.1, GTK 3, OpenSSL 3 and `xdg-utils` for you. The package requires them by library name, so it also installs with `zypper` on openSUSE.
 
-Remove it with `sudo dnf remove typst-desktop`.
+Remove it with `sudo dnf remove typserif-desktop`.
 
 ### Arch
 
 ```bash
-wget "$BASE/typst-desktop-${VERSION}-1-x86_64.pkg.tar.zst"
-sudo pacman -U "typst-desktop-${VERSION}-1-x86_64.pkg.tar.zst"
+wget "$BASE/typserif-desktop-${VERSION}-1-x86_64.pkg.tar.zst"
+sudo pacman -U "typserif-desktop-${VERSION}-1-x86_64.pkg.tar.zst"
 ```
 
-Remove it with `sudo pacman -R typst-desktop`.
+Remove it with `sudo pacman -R typserif-desktop`.
 
 `pacman` installs `webkit2gtk-4.1`, `gtk3`, `openssl`, `xdg-utils`, `pandoc-cli` and `tinymist` from the Arch repositories.
 
@@ -79,23 +79,23 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Local first**: Every document is an ordinary file in a folder you choose. Nothing is locked in a database, and any other editor can open the same files.
 - **Two views**: A file viewer for browsing local and cloud files, and an editor view for writing.
 - **Single files or projects**: Open a lone `.typ` or `.tex` file, or a project folder with its own `typst.toml`, chapters, bibliography, and assets.
-- **LaTeX**: Create LaTeX documents and projects by picking the language when you create them. LaTeX is converted to Typst with [MiTeX](https://github.com/mitex-rs/mitex), so basic documents, sections, lists, tables, figures and math work, while packages, `\input` and bibliographies do not. `.tex` files get a LaTeX editor, toolbar and keyboard shortcuts, and sync with TypstDrive LaTeX documents.
+- **LaTeX**: Create LaTeX documents and projects by picking the language when you create them. LaTeX is converted to Typst with [MiTeX](https://github.com/mitex-rs/mitex), so basic documents, sections, lists, tables, figures and math work, while packages, `\input` and bibliographies do not. `.tex` files get a LaTeX editor, toolbar and keyboard shortcuts, and sync with Typserif LaTeX documents.
 - **Live preview**: The preview recompiles as you type, and follows whichever file you are editing rather than only the entrypoint. Saving is not required to see changes. The **View** menu shows the editor and preview, the editor only, or the preview only. Drag the line between the editor and preview to resize them, or double-click it to reset. In a Typst file, click the text to scroll the preview there, or click the preview to jump to its source.
 - **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, snippet autocompletion, a formatting toolbar with heading sizes and quotes, page settings, inline diagnostics, Format document (`Shift+Alt+F` or the toolbar), and hover help and richer diagnostics from the bundled `tinymist` language server.
 - **Editor tools**: Find and search and replace, `Ctrl+/` to comment out lines, and quick insert for images, tables, project files, symbols and emoji.
 - **Editor settings**: Font, font size, spell checking, line numbers and a minimap with three sizes.
 - **Review**: For cloud documents and projects open live, see who else is editing with their profile pictures, comment on text, reply and resolve threads, suggest edits that others accept or reject, save versions and browse, compare and restore version history.
 - **Export**: PDF, PNG, SVG, HTML and the source file, plus Word, LaTeX, Markdown and HTML through `pandoc`. LaTeX files are read as LaTeX by `pandoc`. Word, LaTeX, Markdown and HTML files can also be converted into Typst documents.
-- **Team spaces**: Browse and work in the TypstDrive team spaces you belong to from the sidebar.
-- **Viewer**: Open PDFs and images from the file browser, the project file tree, or TypstDrive.
+- **Team spaces**: Browse and work in the Typserif team spaces you belong to from the sidebar.
+- **Viewer**: Open PDFs and images from the file browser, the project file tree, or Typserif.
 - **Presenting**: Show the pages as full-screen slides with a laser pointer, pen, highlighter, slide overview and timer, or open a speaker view with the next slide and speaker notes while the slides play in a second window. See [Presenting](#presenting).
 - **Local folders**: Add shortcuts to folders anywhere on your computer to browse and edit them alongside the workspace, and give folders colors.
 - **File explorer**: Folder selection, a right-click menu, drag and drop, rename, duplicate, move, reveal in your file manager, search, sorting by name, date or size, and grid or list views.
-- **Cloud workspace**: Browse your TypstDrive folders, documents, projects, and everything shared with you in a layout that matches the TypstDrive web drive, with search, sorting and grid or list view. Download what you want on this device and open it straight from the cloud view.
+- **Cloud workspace**: Browse your Typserif folders, documents, projects, and everything shared with you in a layout that matches the Typserif web drive, with search, sorting and grid or list view. Download what you want on this device and open it straight from the cloud view.
 - **Sync**: Three-way merge with a conflict resolver, plus optional automatic sync on a timer.
 - **Autosave**: Off by default, or every 5, 10, or 15 seconds.
 - **Citations**: Paste a DOI, arXiv, PubMed, PMC or Semantic Scholar ID to add a BibTeX or Hayagriva entry to a bibliography file, and sync Zotero libraries and collections into `.bib` or `.yml` files.
-- **Images and fonts**: Import from anywhere on disk, drag and drop, or pull from your TypstDrive assets. A searchable asset browser with previews sits in the editor toolbar.
+- **Images and fonts**: Import from anywhere on disk, drag and drop, or pull from your Typserif assets. A searchable asset browser with previews sits in the editor toolbar.
 - **Thumbnails**: Documents and projects show their first compiled page; images show a preview.
 - **Image viewer**: Open images full screen with zoom and folder navigation.
 - **Templates**: Start a document or project from any template on Typst Universe, with the authors filled in. See [Templates](#templates).
@@ -132,7 +132,7 @@ Packages installed in the `@local` namespace live in the standard Typst package 
 | Appearance | Light, dark or system mode, color theme and accent color. |
 | Editor | Font, font size, spell checking, line numbers, minimap and minimap size. |
 | Accessibility | Text size, reduced motion and high contrast. |
-| Account | TypstDrive server, sign in and out, automatic sync interval. |
+| Account | Typserif server, sign in and out, automatic sync interval. |
 | Citations | Connect or disconnect Zotero with an API key. |
 | GitHub | Connect or disconnect a GitHub account with an access token. |
 | Language Server | Status of the bundled `tinymist` language server. |
@@ -141,11 +141,11 @@ Packages installed in the `@local` namespace live in the standard Typst package 
 
 ## Fonts and Images
 
-Fonts and images work the same way as in TypstDrive. A file is available to the compiler by its name.
+Fonts and images work the same way as in Typserif. A file is available to the compiler by its name.
 
 ### Fonts
 
-Import `.ttf`, `.otf`, `.ttc`, or `.otc` files through **Assets**, or place them in a folder beside your document. Typst Desktop reads the family name embedded in the file and registers every weight and style under it.
+Import `.ttf`, `.otf`, `.ttc`, or `.otc` files through **Assets**, or place them in a folder beside your document. Typserif Desktop reads the family name embedded in the file and registers every weight and style under it.
 
 ```typst
 #set text(font: "JetBrains Mono")
@@ -170,13 +170,13 @@ Open **Citations** from the Insert group of the editor toolbar.
 - **Add reference**: Paste a DOI, arXiv ID, PubMed ID (PMID), PMC ID or Semantic Scholar paper ID, or a link to any of them, pick a bibliography file or name a new one, then **Look up** and **Add to** the file. Files ending in `.bib` get BibTeX entries and `.yml` or `.yaml` files get Hayagriva entries. **Insert citation** puts `@key`, or `\cite{key}` in a LaTeX file, at the cursor.
 - **Zotero**: Connect Zotero once in **Settings → Citations** with a read-only API key from zotero.org. The key is stored on this computer. In the **Zotero** tab, pick a library, an optional collection and a file, then **Sync to** it. The refresh button updates the file later. Syncing replaces the whole file, so keep your own entries in a separate one.
 
-Bibliography files are ordinary files in the project or next to a single document, so they sync to TypstDrive like any other file. Lookups contact doi.org, with api.crossref.org as a fallback, api.ncbi.nlm.nih.gov for PubMed and PMC, and api.semanticscholar.org. Zotero sync contacts api.zotero.org.
+Bibliography files are ordinary files in the project or next to a single document, so they sync to Typserif like any other file. Lookups contact doi.org, with api.crossref.org as a fallback, api.ncbi.nlm.nih.gov for PubMed and PMC, and api.semanticscholar.org. Zotero sync contacts api.zotero.org.
 
 ## Cloud Workspace
 
 Cloud features are optional. Without an account the app is entirely local.
 
-1. Open **Settings**, go to **Account**, enter your TypstDrive server URL, and click **Open sign-in page**. Sign in to TypstDrive in your browser, copy the one-time key it shows, paste it into the app and click **Connect**.
+1. Open **Settings**, go to **Account**, enter your Typserif server URL, and click **Open sign-in page**. Sign in to Typserif in your browser, copy the one-time key it shows, paste it into the app and click **Connect**.
 2. Switch the file viewer to **Cloud**.
 
 The cloud view has two places to look. **Home** shows your folders, documents, projects, and uploaded images and fonts. **Shared with me** shows everything other people have shared with you, along with the role you were given.
@@ -191,7 +191,7 @@ Cards show whether an item is on this device and whether it has local changes wa
 
 To publish a local project, choose **Upload to cloud** on it in the Local view. That creates a Space from its contents.
 
-Deleting a cloud item from the app moves it to the TypstDrive trash, where it can be restored from the web drive until the server removes it for good.
+Deleting a cloud item from the app moves it to the Typserif trash, where it can be restored from the web drive until the server removes it for good.
 
 ### Sync
 
@@ -212,7 +212,7 @@ When a cloud document or project is open with live collaboration, the bar above 
 - In **Suggesting** mode your edits become suggestions. Owners and editors accept or reject them from the **Suggestions** tab. People shared a document with the suggester role are always in suggesting mode.
 - **Version history** (documents only) lists every version with who edited and when. Compare a version with the one before it or with the current document, name it, or restore it.
 
-These features need a TypstDrive server that supports them. Versions are also saved automatically when you leave a document after editing it.
+These features need a Typserif server that supports them. Versions are also saved automatically when you leave a document after editing it.
 
 ### Conflicts
 
@@ -232,7 +232,7 @@ Any Typst project with a `typst.toml` can be installed as a package in the `@loc
 
 The name, version and entrypoint come from the project's `typst.toml`. Installing the same version again replaces it, and installed versions can be removed from the same dialog.
 
-The **Packages** section in the sidebar lists every package in the `@local` namespace on this computer, including ones installed outside Typst Desktop. Each package shows its description, authors, license and import line, and each version can be opened in its folder or removed.
+The **Packages** section in the sidebar lists every package in the `@local` namespace on this computer, including ones installed outside Typserif Desktop. Each package shows its description, authors, license and import line, and each version can be opened in its folder or removed.
 
 ## GitHub
 
@@ -262,7 +262,7 @@ Speaker notes come from [Touying](https://touying-typ.github.io/) `#speaker-note
 
 ## Language Server
 
-Typst Desktop uses [`tinymist`](https://github.com/Myriad-Dreamin/tinymist) for hover documentation, go-to-definition, and richer diagnostics. It ships with the app, and its license is installed alongside it. If the bundled copy is missing, a `tinymist` on your `PATH` is used instead. The Arch package depends on the `tinymist` and `pandoc-cli` packages rather than bundling them.
+Typserif Desktop uses [`tinymist`](https://github.com/Myriad-Dreamin/tinymist) for hover documentation, go-to-definition, and richer diagnostics. It ships with the app, and its license is installed alongside it. If the bundled copy is missing, a `tinymist` on your `PATH` is used instead. The Arch package depends on the `tinymist` and `pandoc-cli` packages rather than bundling them.
 
 The editor header shows the language server status. Without `tinymist` the editor still has syntax highlighting, autocompletion, and compiler diagnostics.
 
@@ -319,7 +319,7 @@ On Linux, use `bun run build:linux` instead. It is the same command with `NO_STR
 
 The Windows installers embed the WebView2 bootstrapper and run it when the runtime is missing. Windows 10 (April 2018 or later) and Windows 11 already ship it, so this only affects older systems. The NSIS installer asks whether to install for the current user or the whole machine.
 
-macOS builds are unsigned. Gatekeeper blocks unsigned apps on first launch, so open the app once with right-click then **Open**, or run `xattr -dr com.apple.quarantine /Applications/typst-desktop.app` after installing.
+macOS builds are unsigned. Gatekeeper blocks unsigned apps on first launch, so open the app once with right-click then **Open**, or run `xattr -dr com.apple.quarantine /Applications/typserif-desktop.app` after installing.
 
 On Linux the app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` and `__NV_DISABLE_EXPLICIT_SYNC=1` at startup unless they are already set. This avoids blank windows and `Error 71` crashes with some GPU drivers, most often NVIDIA. If rendering still fails on an AMD GPU with a newer WebKitGTK, try starting the app with `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1`. Prefer the `.deb`, `.rpm` or Arch package over the AppImage, because those use your system's WebKitGTK, which matches your graphics drivers.
 
@@ -361,10 +361,10 @@ On Arch, `packaging/arch/PKGBUILD` builds and installs a native package via `mak
 
 ## Acknowledgements
 
-Typst Desktop is built on the work of many open-source projects and services:
+Typserif Desktop is built on the work of many open-source projects and services:
 
 - [Typst](https://typst.app/) and its open-source [compiler](https://github.com/typst/typst), which turns documents into PDF, PNG, SVG and HTML (Apache License 2.0). Thanks to the Typst team and contributors for making it possible to build tools like this.
-- The authors of the packages and templates on [Typst Universe](https://typst.app/universe), which Typst Desktop downloads and offers as templates.
+- The authors of the packages and templates on [Typst Universe](https://typst.app/universe), which Typserif Desktop downloads and offers as templates.
 - [tinymist](https://github.com/Myriad-Dreamin/tinymist) for language server features such as completions and hover help.
 - [MiTeX](https://github.com/mitex-rs/mitex) for rendering LaTeX documents with Typst.
 - [Hayagriva](https://github.com/typst/hayagriva), Typst's bibliography format, used for `.yml` reference files.
@@ -376,23 +376,23 @@ Typst Desktop is built on the work of many open-source projects and services:
 - The services behind the citation tools: [doi.org](https://www.doi.org/), [Crossref](https://www.crossref.org/), [DataCite](https://datacite.org/), [arXiv](https://arxiv.org/), the [National Library of Medicine](https://www.ncbi.nlm.nih.gov/) for PubMed and PMC, [Semantic Scholar](https://www.semanticscholar.org/) and [Zotero](https://www.zotero.org/).
 - The [GitHub REST API](https://docs.github.com/en/rest) for linking projects to repositories.
 
-Each project keeps its own license. Typst Desktop is not affiliated with any of them.
+Each project keeps its own license. Typserif Desktop is not affiliated with any of them.
 
 ## License
 
-Typst Desktop is released under the [Apache License 2.0](LICENSE).
+Typserif Desktop is released under the [Apache License 2.0](LICENSE).
 
-Typst Desktop uses the [Typst](https://github.com/typst/typst) compiler, which is also released under the Apache License 2.0.
+Typserif Desktop uses the [Typst](https://github.com/typst/typst) compiler, which is also released under the Apache License 2.0.
 
 ## Disclaimer
 
-Typst Desktop is a community application and is not affiliated with, endorsed by, or supported by the official Typst project. "Typst" is used only to describe the document language Typst Desktop works with. Links to Typst documentation and Typst Universe open the official Typst website in your browser.
+Typserif Desktop is a community application and is not affiliated with, endorsed by, or supported by the official Typst project. "Typst" is used only to describe the document language Typserif Desktop works with. Links to Typst documentation and Typst Universe open the official Typst website in your browser.
 
 ## Previews
 
-<img src="images/preview1.png" alt="Typst Desktop editor preview" />
-<img src="images/preview2.png" alt="Typst Desktop project editor preview" />
-<img src="images/preview3.png" alt="Typst Desktop editor preview" />
+<img src="images/preview1.png" alt="Typserif Desktop editor preview" />
+<img src="images/preview2.png" alt="Typserif Desktop project editor preview" />
+<img src="images/preview3.png" alt="Typserif Desktop editor preview" />
 
 ## Donate
 If you like this project, consider donating to me. It will help me to maintain this project and make more projects like this.

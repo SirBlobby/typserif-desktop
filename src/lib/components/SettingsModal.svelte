@@ -269,12 +269,12 @@
     },
     {
       label: "GitHub Repository",
-      url: "https://github.com/SirBlobby/typst-desktop.git",
+      url: "https://github.com/SirBlobby/typserif-desktop.git",
       icon: "ph:github-logo",
     },
     {
       label: "Report an Issue",
-      url: "https://github.com/SirBlobby/typst-desktop/issues",
+      url: "https://github.com/SirBlobby/typserif-desktop/issues",
       icon: "ph:bug",
     },
   ];
@@ -402,7 +402,7 @@
 
     <div class="scroll-thin min-w-0 flex-1 overflow-y-auto bg-[var(--color-surface-muted)] px-6 py-5">
       {#if section === "files"}
-        <SettingsHeader title="Files" description="Where Typst Desktop keeps your work and when it saves." icon="ph:folder" />
+        <SettingsHeader title="Files" description="Where Typserif Desktop keeps your work and when it saves." icon="ph:folder" />
         <div class="flex flex-col gap-4">
           <SettingsCard>
             <SettingsRow label="Workspace folder" description="Projects and documents are stored as plain files here." stacked>
@@ -428,7 +428,7 @@
           </SettingsCard>
         </div>
       {:else if section === "appearance"}
-        <SettingsHeader title="Appearance" description="The same themes as TypstDrive, in light or dark." icon="ph:palette" />
+        <SettingsHeader title="Appearance" description="The same themes as Typserif, in light or dark." icon="ph:palette" />
         <div class="flex flex-col gap-4">
           <SettingsCard title="Theme">
             <SettingsRow label="Mode" description="System follows your operating system and updates live.">
@@ -496,7 +496,7 @@
           </SettingsRow>
         </SettingsCard>
       {:else if section === "account"}
-        <SettingsHeader title="Account" description="Connect to a TypstDrive server to sync projects and documents." icon="ph:user-circle" />
+        <SettingsHeader title="Account" description="Connect to a Typserif server to sync projects and documents." icon="ph:user-circle" />
         <div class="flex flex-col gap-4">
           <SettingsCard>
             <div class="flex items-center gap-3 px-4 py-3">
@@ -523,7 +523,7 @@
           </SettingsCard>
 
           <SettingsCard title="Server">
-            <SettingsRow label="TypstDrive server" description="The address of your TypstDrive instance." stacked>
+            <SettingsRow label="Typserif server" description="The address of your Typserif instance." stacked>
               <div class="flex w-full flex-col gap-1">
                 <input class="{fieldClass} w-full" bind:value={serverUrl} />
                 {#if checkingCompatibility}
@@ -579,14 +579,14 @@
               </div>
             </div>
             <p class="px-4 py-3 text-xs text-[var(--color-ink-muted)]">
-              Typst Desktop uses <span class="font-medium text-[var(--color-ink)]">tinymist</span>, the official Typst
-              language server. It ships with Typst Desktop; a tinymist on your PATH is used as a fallback.
+              Typserif Desktop uses <span class="font-medium text-[var(--color-ink)]">tinymist</span>, the official Typst
+              language server. It ships with Typserif Desktop; a tinymist on your PATH is used as a fallback.
             </p>
           </SettingsCard>
 
           {#if app.lspStatus === "unavailable"}
             <div class="rounded-lg border border-[var(--color-danger)]/25 bg-[var(--color-danger)]/8 p-3 text-xs text-[var(--color-danger)]">
-              tinymist could not be started. Reinstall Typst Desktop or install tinymist on your PATH, then reopen the file.
+              tinymist could not be started. Reinstall Typserif Desktop or install tinymist on your PATH, then reopen the file.
             </div>
           {/if}
         </div>
@@ -605,9 +605,9 @@
         <div class="flex flex-col gap-4">
           <SettingsCard>
             <div class="flex items-center gap-3 px-4 py-3">
-              <img src="/favicon.png" alt="Typst Desktop" class="h-11 w-11 rounded-xl" />
+              <img src="/favicon.png" alt="Typserif Desktop" class="h-11 w-11 rounded-xl" />
               <div>
-                <p class="text-sm font-semibold">Typst Desktop</p>
+                <p class="text-sm font-semibold">Typserif Desktop</p>
                 <p class="text-xs text-[var(--color-ink-muted)]">A local editor for Typst documents</p>
               </div>
             </div>
@@ -632,7 +632,7 @@
           </SettingsCard>
 
           <p class="text-[11px] leading-relaxed text-[var(--color-ink-muted)]">
-            Typst Desktop is a community application and is not affiliated with, endorsed by, or supported by the
+            Typserif Desktop is a community application and is not affiliated with, endorsed by, or supported by the
             official Typst project. The links above open the official Typst website in your browser.
           </p>
         </div>

@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::identifiers::{Identifier, ARXIV_DOI_PREFIX};
 
 const REQUEST_TIMEOUT_SECONDS: u64 = 15;
-const USER_AGENT: &str = "Typst Desktop (citation lookup)";
+const USER_AGENT: &str = "Typserif Desktop (citation lookup)";
 
 pub struct JsonRequest {
     pub url: String,

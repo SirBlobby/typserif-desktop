@@ -29,7 +29,7 @@ fn run_pandoc(working_dir: &Path, arguments: &[&str]) -> Result<(), String> {
         .output()
         .map_err(|error| {
             if error.kind() == std::io::ErrorKind::NotFound {
-                "Pandoc could not be found. Reinstall Typst Desktop to restore it.".to_string()
+                "Pandoc could not be found. Reinstall Typserif Desktop to restore it.".to_string()
             } else {
                 format!("Could not start pandoc: {}", error)
             }
