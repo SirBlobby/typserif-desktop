@@ -160,6 +160,9 @@ export const createDocumentEntry = (parent: string, name: string, language: Docu
 export const createProjectEntry = (parent: string, name: string, language: DocumentLanguage) =>
   invoke<string>("create_project_entry", { parent, name, language });
 
+export const importZipProject = (parent: string, source: string) =>
+  invoke<string>("import_zip_project", { parent, source });
+
 export const renameEntry = (path: string, newName: string) =>
   invoke<string>("rename_entry", { path, newName });
 

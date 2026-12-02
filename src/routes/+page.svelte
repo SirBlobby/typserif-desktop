@@ -497,6 +497,21 @@
     }
   }
 
+  async function importZip() {
+    const [source] = await pickFiles("archives");
+    if (!source) return;
+
+    try {
+      setStatus("Importing the archive...");
+      const path = await api.importZipProject(app.currentDir, source);
+      await refreshEntries();
+      await openTarget(path);
+      setStatus(`Imported '${path.split("/").pop()}'`);
+    } catch (error) {
+      setError(error);
+    }
+  }
+
   async function convertDocuments() {
     const sources = await pickFiles("convertible");
     if (sources.length === 0) return;
@@ -954,6 +969,7 @@
             oninstallpackage={(entry) => (dialog = { kind: "install-local-package", entry })}
             ongithub={(entry) => (dialog = { kind: "github", path: entry.path })}
             onimportgithub={() => (dialog = { kind: "import-github" })}
+            onimportzip={importZip}
             onnewfolder={() => (dialog = { kind: "new-folder" })}
             onnewdocument={() => (dialog = { kind: "new-document" })}
             onupload={importFiles}

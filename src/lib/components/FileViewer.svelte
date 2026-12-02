@@ -45,6 +45,7 @@
     oninstallpackage: (entry: BrowseEntry) => void;
     ongithub: (entry: BrowseEntry) => void;
     onimportgithub: () => void;
+    onimportzip: () => void;
     onviewfile: (paths: string[], index: number) => void;
   }
 
@@ -62,6 +63,7 @@
     oninstallpackage,
     ongithub,
     onimportgithub,
+    onimportzip,
     onviewfile,
   }: Props = $props();
 
@@ -351,6 +353,7 @@
     {onnewproject}
     {onnewfromtemplate}
     {onimportgithub}
+    {onimportzip}
     {onnewfolder}
     {onconvert}
   />

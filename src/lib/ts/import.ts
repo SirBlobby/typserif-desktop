@@ -5,11 +5,13 @@ export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "svg", "webp"];
 export const FONT_EXTENSIONS = ["ttf", "otf", "ttc", "otc"];
 export const DATA_EXTENSIONS = ["bib", "csl", "json", "yaml", "yml", "csv", "toml"];
 
-export type PickKind = "all" | "assets" | "images" | "fonts" | "convertible";
+export type PickKind = "all" | "assets" | "images" | "fonts" | "convertible" | "archives";
 
 export async function pickFiles(kind: PickKind = "all"): Promise<string[]> {
   const filters =
-    kind === "convertible"
+    kind === "archives"
+      ? [{ name: "ZIP archive", extensions: ["zip"] }]
+      : kind === "convertible"
       ? [{ name: "Word, LaTeX, Markdown or HTML", extensions: pandocImportExtensions }]
       : kind === "images"
         ? [{ name: "Images", extensions: IMAGE_EXTENSIONS }]
@@ -31,7 +33,7 @@ export async function pickFiles(kind: PickKind = "all"): Promise<string[]> {
                 },
               ];
 
-  const selected = await open({ multiple: true, filters });
+  const selected = await open({ multiple: kind !== "archives", filters });
 
   if (!selected) return [];
   return Array.isArray(selected) ? selected : [selected];

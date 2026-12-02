@@ -23,6 +23,7 @@ mod viewer;
 mod workspace;
 mod world;
 mod ws;
+mod zip_import;
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use serde::{Deserialize, Serialize};
@@ -1520,6 +1521,7 @@ pub fn run() {
             create_folder_entry,
             create_document_entry,
             create_project_entry,
+            zip_import::import_zip_project,
             rename_entry,
             move_entry,
             duplicate_entry,
