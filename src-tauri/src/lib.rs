@@ -250,6 +250,7 @@ fn rename_entry(app: AppHandle, store: State<'_, Store>, path: String, new_name:
     std::fs::rename(&from, &to).map_err(|e| e.to_string())?;
     store.rename_project(&path, &target_path)?;
     store.move_folder_colors(&path, &target_path)?;
+    store.move_previews(&path, &target_path)?;
     Ok(target_path)
 }
 
@@ -269,10 +270,10 @@ fn delete_entry(app: AppHandle, store: State<'_, Store>, path: String) -> Result
         std::fs::remove_dir_all(&full).map_err(|e| e.to_string())?;
         store.forget_project(&path)?;
         store.forget_folder_colors(&path)?;
-        Ok(())
     } else {
-        std::fs::remove_file(&full).map_err(|e| e.to_string())
+        std::fs::remove_file(&full).map_err(|e| e.to_string())?;
     }
+    store.forget_previews(&path)
 }
 
 #[tauri::command]
@@ -310,6 +311,7 @@ fn move_entry(
     std::fs::rename(&from, &to).map_err(|e| e.to_string())?;
     store.rename_project(&path, &target_path)?;
     store.move_folder_colors(&path, &target_path)?;
+    store.move_previews(&path, &target_path)?;
     Ok(target_path)
 }
 

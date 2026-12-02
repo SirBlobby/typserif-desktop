@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use typst::diag::Warned;
 use typst::format::Complete;
@@ -17,7 +17,7 @@ use crate::world::ProjectWorld;
 
 const PAGE_GAP_PT: f64 = 10.0;
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct DocumentStats {
     pub pages: usize,
     pub words: usize,

@@ -5,6 +5,7 @@ import { visiblePages } from "./viewport";
 type Pages = Record<string, string>;
 
 type LiveMessage =
+  | { type: "cached"; pages: string[]; stats: DocumentStats }
   | { type: "update"; seq: number; hashes: string[]; pages: Pages; stats: DocumentStats; diagnostics: Diagnostic[] }
   | { type: "rest"; seq: number; pages: Pages; notes: (SpeakerNote | null)[] | null }
   | { type: "failed"; seq: number; diagnostics: Diagnostic[] };
@@ -72,6 +73,11 @@ export class LivePreview {
 
   private receive(message: LiveMessage) {
     if (this.closed) return;
+    if (message.type === "cached") {
+      this.result = { ...this.result, pages: message.pages, stats: message.stats };
+      this.events.onresult(this.result, 0);
+      return;
+    }
     if (message.type === "failed") {
       this.events.onfailed(message.diagnostics, message.seq);
       this.answer(message.seq);

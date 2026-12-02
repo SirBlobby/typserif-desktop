@@ -80,7 +80,7 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Two views**: A file viewer for browsing local and cloud files, and an editor view for writing.
 - **Single files or projects**: Open a lone `.typ` or `.tex` file, or a project folder with its own `typst.toml`, chapters, bibliography, and assets.
 - **LaTeX**: Create LaTeX documents and projects by picking the language when you create them. LaTeX is converted to Typst with [MiTeX](https://github.com/mitex-rs/mitex), so basic documents, sections, lists, tables, figures and math work, while packages, `\input` and bibliographies do not. `.tex` files get a LaTeX editor, toolbar and keyboard shortcuts, and sync with Typserif LaTeX documents.
-- **Live preview**: The preview recompiles as you type, and follows whichever file you are editing rather than only the entrypoint. Saving is not required to see changes. The **View** menu shows the editor and preview, the editor only, or the preview only. Drag the line between the editor and preview to resize them, or double-click it to reset. In a Typst file, click the text to scroll the preview there, or click the preview to jump to its source.
+- **Live preview**: The preview recompiles as you type, redraws only the pages that changed with the ones on screen first, and follows whichever file you are editing rather than only the entrypoint. Saving is not required to see changes. The **View** menu shows the editor and preview, the editor only, or the preview only. Drag the line between the editor and preview to resize them, or double-click it to reset. In a Typst file, click the text to scroll the preview there, or click the preview to jump to its source.
 - **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, snippet autocompletion, a formatting toolbar with heading sizes and quotes, page settings, inline diagnostics, Format document (`Shift+Alt+F` or the toolbar), and hover help and richer diagnostics from the bundled `tinymist` language server.
 - **Editor tools**: Find and search and replace, `Ctrl+/` to comment out lines, and quick insert for images, tables, project files, symbols and emoji.
 - **Error bar**: Errors show below the preview with the file, line, code and hints. Click one to jump to it.
@@ -119,7 +119,7 @@ Inside the workspace:
 | `<workspace>/.assets/` | Shared images and fonts available to every project. |
 | `<project>/.typst-desktop.json` | Marks a folder as a project when it has no `typst.toml`, such as a LaTeX project. |
 
-Application data — settings, sync state, GitHub links and tokens, and the thumbnail cache — is kept in a SQLite database in the platform's app-data directory. Documents themselves are never stored there.
+Application data — settings, sync state, GitHub links and tokens, the thumbnail cache, and the last preview of up to 30 documents — is kept in a SQLite database in the platform's app-data directory. Documents themselves are never stored there.
 
 Packages installed in the `@local` namespace live in the standard Typst package folder, shared with the Typst CLI and tinymist:
 

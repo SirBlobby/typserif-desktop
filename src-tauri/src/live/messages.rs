@@ -16,6 +16,10 @@ pub struct LiveRequest {
 #[derive(Serialize, Clone)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum LiveMessage {
+    Cached {
+        pages: Vec<String>,
+        stats: DocumentStats,
+    },
     Update {
         seq: u64,
         hashes: Vec<String>,

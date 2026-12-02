@@ -20,7 +20,9 @@ pub struct DocumentLink {
     pub synced_at: Option<String>,
 }
 
-const SCHEMA: [&str; 11] = [
+const MAX_PREVIEWS: i64 = 30;
+
+const SCHEMA: [&str; 12] = [
     "CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
@@ -51,6 +53,13 @@ const SCHEMA: [&str; 11] = [
         kind TEXT NOT NULL,
         data TEXT NOT NULL,
         source_modified INTEGER NOT NULL
+    )",
+    "CREATE TABLE IF NOT EXISTS previews (
+        path TEXT NOT NULL,
+        entrypoint TEXT NOT NULL,
+        content TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        PRIMARY KEY (path, entrypoint)
     )",
     "CREATE TABLE IF NOT EXISTS cloud_cache (
         key TEXT PRIMARY KEY,
@@ -474,6 +483,56 @@ impl Store {
     pub fn clear_thumbnails(&self) -> Result<(), String> {
         self.with(|connection| {
             connection.execute("DELETE FROM thumbnails", [])?;
+            Ok(())
+        })
+    }
+
+    pub fn preview(&self, path: &str, entrypoint: &str) -> Result<Option<String>, String> {
+        self.with(|connection| {
+            connection
+                .query_row(
+                    "SELECT content FROM previews WHERE path = ?1 AND entrypoint = ?2",
+                    params![path, entrypoint],
+                    |row| row.get(0),
+                )
+                .optional()
+        })
+    }
+
+    pub fn save_preview(&self, path: &str, entrypoint: &str, content: &str) -> Result<(), String> {
+        let saved_at = chrono::Utc::now().timestamp_millis();
+        self.with(|connection| {
+            connection.execute(
+                "INSERT OR REPLACE INTO previews (path, entrypoint, content, saved_at) VALUES (?1, ?2, ?3, ?4)",
+                params![path, entrypoint, content, saved_at],
+            )?;
+            connection.execute(
+                "DELETE FROM previews WHERE rowid NOT IN (SELECT rowid FROM previews ORDER BY saved_at DESC LIMIT ?1)",
+                params![MAX_PREVIEWS],
+            )?;
+            Ok(())
+        })
+    }
+
+    pub fn move_previews(&self, from: &str, to: &str) -> Result<(), String> {
+        self.with(|connection| {
+            connection.execute(
+                "UPDATE OR REPLACE previews
+                 SET path = ?2 || substr(path, length(?1) + 1)
+                 WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'",
+                params![from, to],
+            )?;
+            Ok(())
+        })
+    }
+
+    pub fn forget_previews(&self, path: &str) -> Result<(), String> {
+        self.with(|connection| {
+            connection.execute(
+                "DELETE FROM previews
+                 WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'",
+                params![path],
+            )?;
             Ok(())
         })
     }

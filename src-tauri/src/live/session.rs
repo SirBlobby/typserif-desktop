@@ -1,7 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
@@ -13,6 +14,7 @@ use typst_svg::SvgOptions;
 use super::drawing;
 use super::files::ReusedFiles;
 use super::messages::{LiveMessage, LiveRequest};
+use super::saved::{self, SavedPreview};
 use crate::compiler::{extract_stats, svg_options};
 use crate::db::Store;
 use crate::diagnostics::{self, Diagnostic};
@@ -20,6 +22,7 @@ use crate::world::{ProjectWorld, SourceCache};
 use crate::{latex, speaker_notes, workspace};
 
 const STACK_BYTES: usize = 64 * 1024 * 1024;
+const SAVE_DELAY: Duration = Duration::from_secs(5);
 
 pub struct Compiled {
     pub seq: u64,
@@ -48,6 +51,8 @@ impl Session {
             files: ReusedFiles::default(),
             sources: SourceCache::default(),
             held: HashSet::new(),
+            started: false,
+            unsaved: None,
         };
         std::thread::Builder::new()
             .name("live-preview".to_string())
@@ -76,6 +81,8 @@ struct Worker {
     files: ReusedFiles,
     sources: SourceCache,
     held: HashSet<String>,
+    started: bool,
+    unsaved: Option<(String, Arc<Compiled>)>,
 }
 
 impl Worker {
@@ -93,12 +100,41 @@ impl Worker {
     fn newest_request(&mut self) -> Option<LiveRequest> {
         let mut request = match self.next_request.take() {
             Some(request) => request,
-            None => self.requests.recv().ok()?,
+            None => self.wait_for_request()?,
         };
         while let Ok(newer) = self.requests.try_recv() {
             request = newer;
         }
         Some(request)
+    }
+
+    fn wait_for_request(&mut self) -> Option<LiveRequest> {
+        if self.unsaved.is_some() {
+            match self.requests.recv_timeout(SAVE_DELAY) {
+                Ok(request) => return Some(request),
+                Err(RecvTimeoutError::Timeout) => self.save_preview(),
+                Err(RecvTimeoutError::Disconnected) => {
+                    self.save_preview();
+                    return None;
+                }
+            }
+        }
+        self.requests.recv().ok()
+    }
+
+    fn save_preview(&mut self) {
+        if let Some((entrypoint, compiled)) = self.unsaved.take() {
+            let _ = catch_unwind(AssertUnwindSafe(|| saved::save(&self.app, &self.path, &entrypoint, &compiled.document)));
+        }
+    }
+
+    fn show_saved_preview(&mut self, entrypoint: &str) {
+        if std::mem::replace(&mut self.started, true) {
+            return;
+        }
+        if let Some(SavedPreview { pages, stats }) = saved::load(&self.app, &self.path, entrypoint) {
+            let _ = self.channel.send(LiveMessage::Cached { pages, stats });
+        }
     }
 
     fn superseded(&mut self) -> bool {
@@ -121,6 +157,8 @@ impl Worker {
             Err(message) => return self.fail(seq, vec![Diagnostic::error(message)]),
         };
 
+        self.show_saved_preview(&entrypoint);
+        let opened_file = entrypoint.clone();
         let locatable = !latex::is_latex_file(&entrypoint);
         let (entrypoint, files) = latex::with_generated_entrypoint(entrypoint, files);
         let world = ProjectWorld::with_sources(entrypoint, self.files.refresh(files), false, self.sources.clone());
@@ -130,7 +168,9 @@ impl Worker {
             Err(errors) => return self.fail(seq, diagnostics::collect(&world, locatable, errors)),
         };
         let warnings = diagnostics::collect(&world, locatable, warnings);
-        self.deliver(request.visible, locatable, warnings, Arc::new(Compiled { seq, world, document }));
+        let compiled = Arc::new(Compiled { seq, world, document });
+        self.unsaved = Some((opened_file, compiled.clone()));
+        self.deliver(request.visible, locatable, warnings, compiled);
     }
 
     fn deliver(&mut self, visible_pages: Vec<usize>, locatable: bool, diagnostics: Vec<Diagnostic>, compiled: Arc<Compiled>) {
