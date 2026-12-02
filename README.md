@@ -302,19 +302,13 @@ The pandoc and tinymist versions are set in the `sidecars` list in `scripts/fetc
 
 ## Development
 
-The app compiles Typst from source, so clone the compiler into this repo's `typst/` folder and check out the pinned commit first:
+The app compiles Typst from source, so fetch the compiler into this repo's `typst/` folder first:
 
 ```bash
-git clone https://github.com/typst/typst.git typst
-git -C typst checkout bd5ebec285505889e8ff1d4f68804ab147a699f3
+bun run fetch:typst
 ```
 
-If `typst/` already exists, update it to the pinned commit instead:
-
-```bash
-git -C typst fetch
-git -C typst checkout bd5ebec285505889e8ff1d4f68804ab147a699f3
-```
+Run it again to move an existing `typst/` folder to the pinned commit. The commit is set in `scripts/fetch-typst.mjs`.
 
 Then:
 
@@ -356,15 +350,14 @@ On Linux the app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` and `__NV_DISABLE_EXPLI
 | `macos-latest` | `.dmg` and `.app` for Apple Silicon and for Intel |
 | `archlinux` container | `.pkg.tar.zst` |
 
-It runs on every `v*` tag and can also be started by hand. A tag push also creates a draft GitHub release with every package attached, ready to review and publish. `.github/workflows/ci.yml` type-checks the front end and checks and tests the Rust code on every push to `main` and every pull request. `.github/workflows/code-rules.yml` runs the code rules check on every pull request.
+It runs on every `v*` tag and can also be started by hand. A tag push also creates a draft GitHub release with every package attached, ready to review and publish. The setup shared with `ci.yml` is in `.github/actions/setup`, and the Bun version is in `.bun-version`. The Arch package is built from `packaging/arch/PKGBUILD`, which also lists its dependencies. `.github/workflows/ci.yml` type-checks the front end and checks and tests the Rust code on every push to `main` and every pull request. `.github/workflows/code-rules.yml` runs the code rules check on every pull request.
 
 ### Building locally for another platform
 
 Building on the target platform is the supported path. The Typst compiler is a path dependency, so any machine or runner needs it checked out inside this repository:
 
 ```bash
-git clone https://github.com/typst/typst.git typst
-git -C typst checkout bd5ebec285505889e8ff1d4f68804ab147a699f3
+bun run fetch:typst
 ```
 
 Linux builds also need the WebKit and GTK development packages:

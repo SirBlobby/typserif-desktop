@@ -14,23 +14,20 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  TYPST_COMMIT: bd5ebec285505889e8ff1d4f68804ab147a699f3
-
 jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Type check
         run: bun run check
@@ -42,42 +39,16 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Set up the build
+        uses: ./.github/actions/setup
         with:
-          path: typserif-desktop
-
-      - name: Clone Typst compiler
-        run: |
-          git clone https://github.com/typst/typst.git typserif-desktop/typst
-          git -C typserif-desktop/typst checkout "$TYPST_COMMIT"
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev pkg-config
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            typserif-desktop/src-tauri/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('typserif-desktop/src-tauri/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-
+          cache-name: ci-linux
 
       - name: Fetch sidecar binaries
-        working-directory: typserif-desktop
         run: bun run fetch:sidecars
 
       - name: Check and test
-        working-directory: typserif-desktop/src-tauri
+        working-directory: src-tauri
         run: cargo test --lib

@@ -4,56 +4,47 @@ pkgver=2.3.1
 pkgrel=1
 pkgdesc="A desktop editor for Typst documents with a built-in compiler, live preview, and optional Typserif sync"
 arch=('x86_64')
-url="https://github.com/SirBlobby/typserif-desktop.git"
+url="https://github.com/SirBlobby/typserif-desktop"
 license=('Apache-2.0')
 depends=('webkit2gtk-4.1' 'gtk3' 'openssl' 'xdg-utils' 'pandoc-cli' 'tinymist')
-makedepends=('rust' 'git' 'bun' 'webkit2gtk-4.1' 'gtk3' 'openssl')
+makedepends=('bun' 'git' 'rust')
 optdepends=('noto-fonts-emoji: emoji rendering in documents')
 provides=('typst-desktop')
 conflicts=('typst-desktop')
 replaces=('typst-desktop')
-options=('!lto')
+options=('!lto' '!debug')
 source=("$pkgname.desktop")
 sha256sums=('SKIP')
 
-_typst_commit=${TYPST_COMMIT:-bd5ebec285505889e8ff1d4f68804ab147a699f3}
+_source_dir="$pkgname-src"
 
 prepare() {
-  rm -rf "$srcdir/$pkgname-src"
-  git -C "$startdir/../.." archive --format=tar HEAD | \
-    (mkdir -p "$srcdir/$pkgname-src" && tar -x -C "$srcdir/$pkgname-src")
+  rm -rf "$_source_dir"
+  mkdir "$_source_dir"
+  git -C "$startdir/../.." archive --format=tar HEAD | tar -x -C "$_source_dir"
 
-  git clone https://github.com/typst/typst.git "$srcdir/$pkgname-src/typst"
-  git -C "$srcdir/$pkgname-src/typst" checkout "$_typst_commit"
+  cd "$_source_dir"
+  bun run fetch:typst
+  bun install --frozen-lockfile
 }
 
 build() {
-  cd "$srcdir/$pkgname-src"
+  cd "$_source_dir"
   export CARGO_TARGET_DIR="$srcdir/target"
-  bun install --frozen-lockfile
   bun run tauri build --no-bundle
 }
 
 package() {
-  cd "$srcdir/$pkgname-src"
+  install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+  install -Dm644 "$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
 
-  install -Dm755 "$srcdir/target/release/typserif-desktop" \
-    "$pkgdir/usr/bin/typserif-desktop"
+  cd "$_source_dir"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 
-  install -Dm644 "$srcdir/$pkgname.desktop" \
-    "$pkgdir/usr/share/applications/$pkgname.desktop"
-
-  install -Dm644 src-tauri/icons/32x32.png \
-    "$pkgdir/usr/share/icons/hicolor/32x32/apps/$pkgname.png"
-  install -Dm644 src-tauri/icons/64x64.png \
-    "$pkgdir/usr/share/icons/hicolor/64x64/apps/$pkgname.png"
-  install -Dm644 src-tauri/icons/128x128.png \
-    "$pkgdir/usr/share/icons/hicolor/128x128/apps/$pkgname.png"
-  install -Dm644 "src-tauri/icons/128x128@2x.png" \
-    "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
-  install -Dm644 src-tauri/icons/icon.png \
-    "$pkgdir/usr/share/icons/hicolor/512x512/apps/$pkgname.png"
-
-  install -Dm644 LICENSE \
-    "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  local icons="$pkgdir/usr/share/icons/hicolor"
+  install -Dm644 src-tauri/icons/32x32.png "$icons/32x32/apps/$pkgname.png"
+  install -Dm644 src-tauri/icons/64x64.png "$icons/64x64/apps/$pkgname.png"
+  install -Dm644 src-tauri/icons/128x128.png "$icons/128x128/apps/$pkgname.png"
+  install -Dm644 "src-tauri/icons/128x128@2x.png" "$icons/256x256/apps/$pkgname.png"
+  install -Dm644 src-tauri/icons/icon.png "$icons/512x512/apps/$pkgname.png"
 }

@@ -1,0 +1,61 @@
+name: Set up the app build
+description: Installs the tools, Typst source and dependencies needed to compile the app
+
+inputs:
+  target:
+    description: Rust target to compile for
+    required: false
+    default: ""
+  cache-name:
+    description: Name that keeps this build's cache apart from the others
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Linux libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          build-essential \
+          curl \
+          file \
+          libayatana-appindicator3-dev \
+          libgtk-3-dev \
+          librsvg2-dev \
+          libssl-dev \
+          libwebkit2gtk-4.1-dev \
+          patchelf \
+          pkg-config \
+          wget \
+          xdg-utils
+
+    - name: Set up Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: .bun-version
+
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ inputs.target }}
+
+    - name: Cache Cargo
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          src-tauri/target
+        key: ${{ inputs.cache-name }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+        restore-keys: ${{ inputs.cache-name }}-
+
+    - name: Fetch Typst
+      shell: bash
+      run: bun run fetch:typst
+
+    - name: Install frontend dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
