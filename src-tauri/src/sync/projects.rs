@@ -2,7 +2,6 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use serde::{Deserialize, Serialize};
 
 use super::http::{agent, describe, endpoint};
-use super::local_files::Conflict;
 use crate::workspace::is_text_file;
 
 #[derive(Deserialize, Serialize, Clone)]
