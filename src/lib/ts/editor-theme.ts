@@ -2,9 +2,10 @@ import { EditorView } from "@codemirror/view";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { typstTags } from "codemirror-lang-typst/lezer";
+import { customEditorColors } from "#lib/ts/custom-themes";
 import type { ColorTheme } from "#lib/ts/state.svelte";
 
-interface ThemeColors {
+export interface ThemeColors {
   text: string;
   cursor: string;
   keyword: string;
@@ -81,7 +82,8 @@ const surfaces = {
 };
 
 export function editorTheme(isDark: boolean, colorTheme: ColorTheme) {
-  const colors = (palettes[colorTheme] ?? palettes.catppuccin)[isDark ? "dark" : "light"];
+  const mode = isDark ? "dark" : "light";
+  const colors = customEditorColors(colorTheme, mode) ?? (palettes[colorTheme] ?? palettes.catppuccin)[mode];
 
   const theme = EditorView.theme(
     {

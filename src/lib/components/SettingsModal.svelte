@@ -428,12 +428,27 @@
               </div>
             </SettingsRow>
             <SettingsRow label="Color theme" description="Sets the surfaces, editor colors and default accent.">
-              <div class="flex rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-sunken)] p-0.5">
+              <div class="flex flex-wrap rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-sunken)] p-0.5">
                 {#each colorThemes as entry}
                   {@render choiceButton(app.colorTheme === entry.id, () => applyColorTheme(entry.id), entry.label, entry.icon)}
                 {/each}
               </div>
             </SettingsRow>
+            {#if app.customThemes.length > 0}
+              <SettingsRow label="Custom theme" description="Themes made in Typserif. Edit them in the web app.">
+                <select
+                  class={fieldClass}
+                  aria-label="Custom theme"
+                  value={app.customThemes.some((theme) => theme.key === app.colorTheme) ? app.colorTheme : ""}
+                  onchange={(event) => event.currentTarget.value && applyColorTheme(event.currentTarget.value)}
+                >
+                  <option value="" disabled>Choose a theme</option>
+                  {#each app.customThemes as theme (theme.key)}
+                    <option value={theme.key}>{theme.name}</option>
+                  {/each}
+                </select>
+              </SettingsRow>
+            {/if}
             <SettingsRow label="Accent color" description="Overrides the theme's accent color.">
               <button
                 class="flex h-6 w-6 items-center justify-center rounded-full border transition

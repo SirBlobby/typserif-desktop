@@ -146,6 +146,11 @@ pub fn cloud_storage(app: AppHandle, store: State<'_, Store>) -> Result<CloudSto
     send(&app, &store, "GET", "/storage")?.into_json().map_err(|_| SERVER_TOO_OLD.to_string())
 }
 
+#[tauri::command(async)]
+pub fn cloud_themes(app: AppHandle, store: State<'_, Store>) -> Result<Value, String> {
+    send(&app, &store, "GET", "/themes")?.into_json().map_err(|_| SERVER_TOO_OLD.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_safe_id;

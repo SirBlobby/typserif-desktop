@@ -1,3 +1,13 @@
+import { accentSoft, readableTextOn } from "./colors";
+import {
+  CUSTOM_THEME_NAME,
+  fetchCustomThemes,
+  isCustomTheme,
+  showCustomColors,
+  storeCustomThemes,
+  storedCustomThemes,
+  type CustomTheme,
+} from "./custom-themes";
 import * as api from "./api";
 import {
   closeLiveSession,
@@ -36,7 +46,9 @@ export type LspStatus = "off" | "starting" | "on" | "unavailable";
 export type ThemePreference = "light" | "dark" | "system";
 export type TextScale = "small" | "default" | "large" | "xlarge";
 export type ContrastLevel = "normal" | "high";
-export type ColorTheme = "catppuccin" | "cerberus" | "archlinux" | "sandstone";
+export type ColorTheme = string;
+
+const DEFAULT_COLOR_THEME = "catppuccin";
 
 export const colorThemes: { id: ColorTheme; label: string; accent: string; icon: string }[] = [
   { id: "cerberus", label: "Cerberus", accent: "#4f46e5", icon: "mdi:dog" },
@@ -90,6 +102,7 @@ interface AppState {
   theme: "light" | "dark";
   themePreference: ThemePreference;
   colorTheme: ColorTheme;
+  customThemes: CustomTheme[];
   accent: string | null;
   textScale: TextScale;
   reduceMotion: boolean;
@@ -141,6 +154,7 @@ export const app = $state<AppState>({
   theme: "light",
   themePreference: "light",
   colorTheme: "catppuccin",
+  customThemes: [],
   accent: null,
   textScale: "default",
   reduceMotion: false,
@@ -220,78 +234,30 @@ export function applyTheme(preference: ThemePreference) {
   app.themePreference = preference;
   app.theme = resolveTheme(preference);
   document.documentElement.dataset.theme = app.theme;
+  showCustomColors(app.colorTheme, app.theme);
   localStorage.setItem(THEME_KEY, preference);
 
   if (app.accent) applyAccent(app.accent);
 }
 
-export function applyColorTheme(theme: ColorTheme) {
+function showColorTheme(theme: ColorTheme) {
   app.colorTheme = theme;
-  document.documentElement.dataset.colorTheme = theme;
+  document.documentElement.dataset.colorTheme = isCustomTheme(theme) ? CUSTOM_THEME_NAME : theme;
+  showCustomColors(theme, app.theme);
+}
+
+export function updateCustomThemes(themes: CustomTheme[]) {
+  const removed = isCustomTheme(app.colorTheme) && !themes.some((theme) => theme.key === app.colorTheme);
+  storeCustomThemes(themes);
+  app.customThemes = themes;
+  if (removed) applyColorTheme(DEFAULT_COLOR_THEME);
+  else showColorTheme(app.colorTheme);
+}
+
+export function applyColorTheme(theme: ColorTheme) {
+  showColorTheme(theme);
   localStorage.setItem(COLOR_THEME_KEY, theme);
   applyAccent(null);
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const value = parseInt(hex.replace("#", ""), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
-
-function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  let h = 0;
-  let s = 0;
-
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r:
-        h = (g - b) / d + (g < b ? 6 : 0);
-        break;
-      case g:
-        h = (b - r) / d + 2;
-        break;
-      default:
-        h = (r - g) / d + 4;
-    }
-    h /= 6;
-  }
-
-  return [h * 360, s * 100, l * 100];
-}
-
-function hslToHex(h: number, s: number, l: number): string {
-  s /= 100;
-  l /= 100;
-  const k = (n: number) => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n: number) =>
-    l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
-  const toHex = (n: number) =>
-    Math.round(n * 255)
-      .toString(16)
-      .padStart(2, "0");
-  return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
-}
-
-function accentSoft(hex: string, dark: boolean): string {
-  const [r, g, b] = hexToRgb(hex);
-  const [h, s] = rgbToHsl(r, g, b);
-  return dark
-    ? hslToHex(h, Math.min(s, 55), 22)
-    : hslToHex(h, Math.min(s, 70), 92);
-}
-
-function readableTextOn(hex: string): string {
-  const [r, g, b] = hexToRgb(hex);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.6 ? "#111111" : "#ffffff";
 }
 
 export function applyAccent(color: string | null) {
@@ -369,10 +335,9 @@ export function loadAppearance() {
   );
 
   const storedColorTheme = localStorage.getItem(COLOR_THEME_KEY);
-  const validColorTheme = colorThemes.some((entry) => entry.id === storedColorTheme);
-  const initialColorTheme: ColorTheme = validColorTheme ? (storedColorTheme as ColorTheme) : "catppuccin";
-  document.documentElement.dataset.colorTheme = initialColorTheme;
-  app.colorTheme = initialColorTheme;
+  app.customThemes = storedCustomThemes();
+  const knownThemes = [...colorThemes.map((entry) => entry.id), ...app.customThemes.map((theme) => theme.key)];
+  showColorTheme(storedColorTheme && knownThemes.includes(storedColorTheme) ? storedColorTheme : DEFAULT_COLOR_THEME);
 
   const storedAccent = localStorage.getItem(ACCENT_KEY);
   if (storedAccent) applyAccent(storedAccent);
@@ -431,6 +396,7 @@ export async function refreshAccount() {
   try {
     app.account = await api.cloudAccount();
     if (app.account) {
+      fetchCustomThemes().then(updateCustomThemes, () => {});
       await refreshCloudSpaces();
       await refreshCloudProjects();
     } else {

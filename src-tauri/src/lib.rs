@@ -242,6 +242,7 @@ pub fn run() {
             cloud_library::cloud_empty_trash,
             cloud_library::cloud_search_text,
             cloud_library::cloud_storage,
+            cloud_library::cloud_themes,
             cloud_sharing::cloud_share_info,
             cloud_sharing::cloud_collaborators,
             cloud_sharing::cloud_invite,
