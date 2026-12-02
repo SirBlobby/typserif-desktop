@@ -42,6 +42,7 @@
   import CloudTextMatches from "../search/CloudTextMatches.svelte";
   import ShareModal from "../sharing/ShareModal.svelte";
   import CloudListView from "./CloudListView.svelte";
+  import CloudPreview from "./CloudPreview.svelte";
   import CloudRowCard from "./CloudRowCard.svelte";
   import SectionTitle from "../drive/SectionTitle.svelte";
   import CloudTileCard from "./CloudTileCard.svelte";
@@ -93,6 +94,7 @@
   let viewMode = $state<ViewMode>(readStoredPreference(VIEW_MODE_KEY, "grid"));
   let menu = $state<{ entry: CloudEntry; x: number; y: number } | null>(null);
   let sharing = $state<ShareItem | null>(null);
+  let previewing = $state<{ kind: "document" | "project"; id: string; name: string } | null>(null);
   let dragging = $state<CloudEntry | null>(null);
   let dropTarget = $state<string | null>(null);
   let thumbnails = $state<Record<string, { kind: string; data: string }>>({});
@@ -121,6 +123,7 @@
     renameFile: (file) => onrenamefile(file),
     deleteFile: (fileId) => ondeletefile(fileId),
     share: (item) => (sharing = item),
+    preview: (kind, id, name) => (previewing = { kind, id, name }),
     isStarred: (kind, id) => cloudStars.has(kind, id),
     toggleStar: (kind, id) => cloudStars.toggle(kind, id),
   };
@@ -429,4 +432,8 @@
 
 {#if sharing}
   <ShareModal item={sharing} onclose={() => (sharing = null)} />
+{/if}
+
+{#if previewing}
+  <CloudPreview item={previewing} onclose={() => (previewing = null)} />
 {/if}

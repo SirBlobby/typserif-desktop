@@ -95,6 +95,7 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Shortcuts**: Press `F1` to see every keyboard shortcut.
 - **Search**: Search the open folder and its subfolders from the title bar (`Ctrl+F`), with filters such as `type:image`, `modified:week`, `is:pending` or `larger:5mb`. `doc:` searches the text inside local documents and projects.
 - **Starred and recent**: Star folders, projects and documents to keep them in the sidebar, next to the ones you opened last.
+- **Cloud preview**: Choose **Preview** in the menu of a cloud document or project to see its pages live without downloading it.
 - **Sharing**: Choose **Share** in the menu of a cloud document, project or folder to invite people, change their roles, set up link sharing and see team members.
 - **Cloud search and storage**: In the cloud view, search names across the whole drive, or the text inside cloud documents with `doc:`. The sidebar shows how much storage is used.
 - **Cloud stars and trash**: Cloud stars are the same as on the web. Restore deleted cloud items from **Trash**, or delete them for good.

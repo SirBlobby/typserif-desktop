@@ -7,7 +7,7 @@ export interface CollabSession {
   provider: WebsocketProvider;
 }
 
-function wsUrl(serverUrl: string) {
+export function wsUrl(serverUrl: string) {
   return serverUrl
     .replace(/^https:/, "wss:")
     .replace(/^http:/, "ws:")

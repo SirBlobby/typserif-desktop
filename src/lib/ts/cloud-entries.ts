@@ -60,6 +60,7 @@ export interface CloudHandlers {
   renameFile: (file: CloudFile) => void;
   deleteFile: (fileId: string) => void;
   share: (item: ShareItem) => void;
+  preview: (kind: "document" | "project", id: string, name: string) => void;
   isStarred: (kind: "document" | "project", id: string) => boolean;
   toggleStar: (kind: "document" | "project", id: string) => void;
 }
@@ -80,6 +81,10 @@ function capitalize(value: string) {
 
 function shareAction(item: ShareItem, handlers: CloudHandlers): MenuAction {
   return { label: "Share", icon: "mdi:share-variant-outline", color: "text-sky-500", run: () => handlers.share(item) };
+}
+
+function previewAction(kind: "document" | "project", id: string, name: string, handlers: CloudHandlers): MenuAction {
+  return { label: "Preview", icon: "mdi:eye-outline", color: "text-teal-500", run: () => handlers.preview(kind, id, name) };
 }
 
 function starAction(kind: "document" | "project", id: string, handlers: CloudHandlers): MenuAction {
@@ -129,7 +134,7 @@ export function projectEntry(
       ? { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: open }
       : { label: "Download to this device", icon: "mdi:download", color: "text-teal-500", run: open },
   ];
-  actions.push(starAction("project", project.id, handlers), shareAction({ kind: "project", id: project.id, name: project.name }, handlers));
+  actions.push(previewAction("project", project.id, project.name, handlers), starAction("project", project.id, handlers), shareAction({ kind: "project", id: project.id, name: project.name }, handlers));
   if (project.role === "owner") {
     actions.push({ label: "Publish as package", icon: "mdi:package-variant-closed", color: "text-indigo-500", run: () => handlers.publishProject(project.id, project.name) });
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteProject(project.id) });
@@ -169,7 +174,7 @@ export function documentEntry(
   if (linked) {
     actions.push({ label: "Remove from this device", icon: "mdi:minus-circle-outline", color: "text-orange-500", run: () => handlers.removeDownload(linked.path) });
   }
-  actions.push(starAction("document", document.id, handlers), shareAction({ kind: "document", id: document.id, name: document.title }, handlers));
+  actions.push(previewAction("document", document.id, document.title, handlers), starAction("document", document.id, handlers), shareAction({ kind: "document", id: document.id, name: document.title }, handlers));
   if (document.role === "owner") {
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteDocument(document.id) });
   }
