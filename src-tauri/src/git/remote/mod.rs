@@ -37,17 +37,6 @@ impl Provider {
             .find(|provider| provider.as_str() == value)
     }
 
-    pub fn detect(url: &RepoUrl) -> Self {
-        if url.is_ssh() {
-            return Self::Ssh;
-        }
-        match url.authority.trim_start_matches("www.") {
-            "github.com" => Self::Github,
-            "gitlab.com" => Self::Gitlab,
-            _ => Self::Generic,
-        }
-    }
-
     fn label(self) -> &'static str {
         match self {
             Self::Github => github::SERVICE,
@@ -219,12 +208,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn detects_and_checks_server_types() {
+    fn addresses_must_fit_the_server_type() {
         let url = |text: &str| RepoUrl::parse_any(text).unwrap();
-        assert_eq!(Provider::detect(&url("https://github.com/a/b")), Provider::Github);
-        assert_eq!(Provider::detect(&url("https://gitlab.com/a/b/c")), Provider::Gitlab);
-        assert_eq!(Provider::detect(&url("https://codeberg.org/a/b")), Provider::Generic);
-        assert_eq!(Provider::detect(&url("git@github.com:a/b")), Provider::Ssh);
+        assert!(Provider::Gitlab.check_address(&url("https://gitlab.com/a/b/c")).is_ok());
+        assert!(Provider::Ssh.check_address(&url("git@github.com:a/b")).is_ok());
         assert!(Provider::Github.check_address(&url("git@github.com:a/b")).is_err());
         assert!(Provider::Ssh.check_address(&url("https://github.com/a/b")).is_err());
         assert!(Provider::Github.check_address(&url("https://github.com/a")).is_err());

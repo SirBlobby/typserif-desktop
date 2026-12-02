@@ -58,7 +58,7 @@ export interface GitPreviewFile {
   size: number | null;
 }
 
-export interface GitImportPreview {
+export interface ImportPreview {
   commit: string;
   files: GitPreviewFile[];
   too_large: GitPreviewFile[];
@@ -126,7 +126,7 @@ export const scanHostKey = (repoUrl: string, useAppKey: boolean) =>
 export const gitLinkStatus = (path: string) => invoke<GitLink | null>("git_link_status", { path });
 export const gitLinkedProjects = () => invoke<string[]>("git_linked_projects");
 export const previewGitLink = (path: string, request: GitLinkRequest) =>
-  invoke<GitImportPreview>("git_preview_link", { path, request });
+  invoke<ImportPreview>("git_preview_link", { path, request });
 export const createGitLink = (path: string, request: GitLinkRequest) =>
   invoke<GitLink>("git_create_link", { path, request });
 export const updateGitLink = (path: string, update: GitLinkUpdate) =>
@@ -139,7 +139,7 @@ export const pushGit = (path: string, message: string, paths: string[]) =>
   invoke<GitPushResult>("git_push", { path, message, paths });
 
 export const previewGitImport = (request: GitLinkRequest) =>
-  invoke<GitImportPreview>("git_preview_import", { request });
+  invoke<ImportPreview>("git_preview_import", { request });
 export const importGitProject = (parent: string, name: string, request: GitLinkRequest) =>
   invoke<string>("git_import_project", { parent, name, request });
 

@@ -1,8 +1,8 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { formatBytes, shortCommit, type GitImportPreview } from "#lib/ts/git";
+  import { formatBytes, shortCommit, type ImportPreview } from "#lib/ts/git";
 
-  let { preview }: { preview: GitImportPreview } = $props();
+  let { preview }: { preview: ImportPreview } = $props();
 </script>
 
 <div class="flex flex-col gap-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-muted)] p-3 text-xs">

@@ -10,7 +10,7 @@
     GIT_SERVERS,
     parseExcludedPaths,
     type GitAccount,
-    type GitImportPreview,
+    type ImportPreview,
     type GitLinkRequest,
     type GitProvider,
   } from "#lib/ts/git";
@@ -25,7 +25,7 @@
     ready = true,
     children,
   }: {
-    onpreview: (request: GitLinkRequest) => Promise<GitImportPreview>;
+    onpreview: (request: GitLinkRequest) => Promise<ImportPreview>;
     onsubmit: (request: GitLinkRequest) => Promise<void>;
     submitLabel: string;
     intro: string;
@@ -45,7 +45,7 @@
   let excludedText = $state("");
   let replaceProjectFiles = $state(true);
   let showAdvanced = $state(false);
-  let preview = $state<GitImportPreview | null>(null);
+  let preview = $state<ImportPreview | null>(null);
   let accounts = $state<GitAccount[]>([]);
   let busy = $state<"preview" | "link" | null>(null);
   let error = $state("");

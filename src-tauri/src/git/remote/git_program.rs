@@ -148,7 +148,7 @@ mod tests {
     fn repo(address: &str) -> RemoteRepo {
         let url = RepoUrl::parse_any(address).unwrap();
         RemoteRepo {
-            provider: Provider::detect(&url),
+            provider: if url.is_ssh() { Provider::Ssh } else { Provider::Generic },
             url,
             branch: "main".to_string(),
             folder: String::new(),
