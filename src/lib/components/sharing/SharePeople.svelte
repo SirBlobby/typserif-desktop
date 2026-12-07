@@ -9,10 +9,11 @@
     removeCollaborator,
     shareRoles,
     type Collaborator,
+    type ItemOwner,
     type ShareItem,
   } from "#lib/ts/sharing";
 
-  let { item, canManage }: { item: ShareItem; canManage: boolean } = $props();
+  let { item, canManage, owner }: { item: ShareItem; canManage: boolean; owner: ItemOwner | null } = $props();
 
   let people = $state<Collaborator[]>([]);
   let email = $state("");
@@ -70,9 +71,14 @@
   <p class="text-xs text-[var(--color-danger)]">{problem}</p>
 {/if}
 
-{#if people.length > 0}
+{#if people.length > 0 || owner}
   <section>
     <h3 class="section-label pb-1">People with access</h3>
+    {#if owner}
+      <PersonRow name={owner.username} email={owner.email}>
+        <span class="text-xs text-[var(--color-ink-muted)]">Owner</span>
+      </PersonRow>
+    {/if}
     {#each people as person (person.id)}
       <PersonRow name={person.username} email={person.email}>
         {#if canManage}

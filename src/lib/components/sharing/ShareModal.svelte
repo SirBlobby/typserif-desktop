@@ -17,6 +17,7 @@
   let problem = $state("");
   let copied = $state(false);
 
+  const canManage = $derived(info?.can_manage ?? info?.is_owner ?? false);
   const url = $derived(itemUrl(app.settings?.server_url ?? "", item));
 
   async function copyLink() {
@@ -46,7 +47,7 @@
       {#if item.kind === "folder"}
         <p class="text-xs text-[var(--color-ink-muted)]">People get access to everything inside this folder.</p>
       {/if}
-      <SharePeople {item} canManage={info.is_owner} />
+      <SharePeople {item} {canManage} owner={info.owner ?? null} />
       {#if info.pending_transfer}
         <p class="text-xs text-[var(--color-ink-muted)]">Waiting for {info.pending_transfer.to_username} to accept ownership.</p>
       {/if}
@@ -61,7 +62,7 @@
         </section>
       {/if}
       {#if item.kind !== "folder"}
-        <ShareLink {item} canManage={info.is_owner} />
+        <ShareLink {item} {canManage} />
       {/if}
     {:else if !problem}
       <p class="text-xs text-[var(--color-ink-muted)]">Loading...</p>

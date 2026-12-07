@@ -63,6 +63,7 @@ export interface CloudHandlers {
   preview: (kind: "document" | "project", id: string, name: string) => void;
   isStarred: (kind: "document" | "project", id: string) => boolean;
   toggleStar: (kind: "document" | "project", id: string) => void;
+  canChangeSpace: () => boolean;
 }
 
 export function formatShortDate(value: string | null) {
@@ -77,6 +78,14 @@ export function formatShortDate(value: string | null) {
 
 function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function isOwnedHere(role: string, handlers: CloudHandlers) {
+  return role === "owner" && handlers.canChangeSpace();
+}
+
+function canShare(role: string, handlers: CloudHandlers) {
+  return isOwnedHere(role, handlers) || role === "editor";
 }
 
 function shareAction(item: ShareItem, handlers: CloudHandlers): MenuAction {
@@ -114,9 +123,13 @@ export function folderEntry(folder: CloudFolder, handlers: CloudHandlers): Cloud
     open: () => handlers.openFolder(folder),
     actions: [
       { label: "Open", icon: "mdi:folder-open-outline", color: "text-yellow-500", run: () => handlers.openFolder(folder) },
-      { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFolder(folder) },
-      shareAction({ kind: "folder", id: folder.id, name: folder.name }, handlers),
-      { label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteFolder(folder) },
+      ...(handlers.canChangeSpace()
+        ? [
+            { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFolder(folder) },
+            shareAction({ kind: "folder", id: folder.id, name: folder.name }, handlers),
+            { label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteFolder(folder) },
+          ]
+        : []),
     ],
   };
 }
@@ -134,8 +147,11 @@ export function projectEntry(
       ? { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: open }
       : { label: "Download to this device", icon: "mdi:download", color: "text-teal-500", run: open },
   ];
-  actions.push(previewAction("project", project.id, project.name, handlers), starAction("project", project.id, handlers), shareAction({ kind: "project", id: project.id, name: project.name }, handlers));
-  if (project.role === "owner") {
+  actions.push(previewAction("project", project.id, project.name, handlers), starAction("project", project.id, handlers));
+  if (canShare(project.role, handlers)) {
+    actions.push(shareAction({ kind: "project", id: project.id, name: project.name }, handlers));
+  }
+  if (isOwnedHere(project.role, handlers)) {
     actions.push({ label: "Publish as package", icon: "mdi:package-variant-closed", color: "text-indigo-500", run: () => handlers.publishProject(project.id, project.name) });
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteProject(project.id) });
   }
@@ -174,8 +190,11 @@ export function documentEntry(
   if (linked) {
     actions.push({ label: "Remove from this device", icon: "mdi:minus-circle-outline", color: "text-orange-500", run: () => handlers.removeDownload(linked.path) });
   }
-  actions.push(previewAction("document", document.id, document.title, handlers), starAction("document", document.id, handlers), shareAction({ kind: "document", id: document.id, name: document.title }, handlers));
-  if (document.role === "owner") {
+  actions.push(previewAction("document", document.id, document.title, handlers), starAction("document", document.id, handlers));
+  if (canShare(document.role, handlers)) {
+    actions.push(shareAction({ kind: "document", id: document.id, name: document.title }, handlers));
+  }
+  if (isOwnedHere(document.role, handlers)) {
     actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteDocument(document.id) });
   }
 
@@ -216,8 +235,12 @@ export function fileEntry(file: CloudFile, handlers: CloudHandlers): CloudEntry 
     actions: [
       { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: () => handlers.openFile(file.id, file.name) },
       { label: "Add to assets", icon: "mdi:download", color: "text-teal-500", run: addToAssets },
-      { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFile(file) },
-      { label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteFile(file.id) },
+      ...(handlers.canChangeSpace()
+        ? [
+            { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFile(file) },
+            { label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteFile(file.id) },
+          ]
+        : []),
     ],
   };
 }

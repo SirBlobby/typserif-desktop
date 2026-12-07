@@ -126,6 +126,7 @@
     preview: (kind, id, name) => (previewing = { kind, id, name }),
     isStarred: (kind, id) => cloudStars.has(kind, id),
     toggleStar: (kind, id) => cloudStars.toggle(kind, id),
+    canChangeSpace: () => showActions,
   };
 
   const inShared = $derived(app.cloudFolder === "shared");
