@@ -8,6 +8,9 @@
   import ErrorBar from "#lib/components/ErrorBar.svelte";
   import { trackVisible } from "#lib/ts/preview/viewport";
   import { PreviewPageCache } from "#lib/ts/preview-pages";
+  import PreviewZoomMenu from "#lib/components/editor/PreviewZoomMenu.svelte";
+  import { BASE_PAGE_WIDTH, clampZoom, DEFAULT_PAGE_ASPECT, fittedZoom, steppedZoom, type AvailableSpace, type ZoomMode } from "#lib/ts/preview/preview-zoom";
+  import { contentSpace, currentPage, scrollToPage } from "#lib/ts/preview/preview-navigation";
 
   type JumpTarget = PagePoint & { seq: number };
 
@@ -30,13 +33,50 @@
   const MARKER_DURATION_MS = 900;
   const pageCache = new PreviewPageCache();
 
-  let zoom = $state(1);
+  let zoomMode = $state<ZoomMode>("auto");
+  let manualZoom = $state(1);
+  let space = $state<AvailableSpace>({ width: 0, height: 0 });
+  let pageNumber = $state(0);
   let viewport: HTMLDivElement;
+  let pageCheckQueued = false;
   let marker = $state<JumpTarget | null>(null);
   let markerTimer: ReturnType<typeof setTimeout> | undefined;
 
   const errors = $derived(diagnostics.filter((d) => d.severity === "error"));
   const pages = $derived(pageCache.prepare(compiled?.pages ?? []));
+  const pageAspect = $derived(pages[0]?.size ? pages[0].size.height / pages[0].size.width : DEFAULT_PAGE_ASPECT);
+  const zoom = $derived(zoomMode === "manual" ? manualZoom : clampZoom(fittedZoom(zoomMode, space, pageAspect)));
+
+  $effect(() => {
+    if (!viewport) return;
+    const observer = new ResizeObserver(() => (space = contentSpace(viewport)));
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  });
+
+  $effect(() => {
+    void pages.length;
+    void zoom;
+    queuePageCheck();
+  });
+
+  function queuePageCheck() {
+    if (pageCheckQueued) return;
+    pageCheckQueued = true;
+    requestAnimationFrame(() => {
+      pageCheckQueued = false;
+      if (viewport) pageNumber = pages.length > 0 ? currentPage(viewport) : 0;
+    });
+  }
+
+  function setManualZoom(value: number) {
+    manualZoom = clampZoom(value);
+    zoomMode = "manual";
+  }
+
+  function goToPage(target: number) {
+    if (viewport && pages.length > 0) scrollToPage(viewport, Math.min(pages.length, Math.max(1, target)));
+  }
 
   $effect(() => {
     if (jumpTo) untrack(() => scrollToPoint(jumpTo!));
@@ -135,30 +175,30 @@
       <Icon icon="ph:circle-notch" class="animate-spin text-[var(--color-accent)]" />
     {/if}
 
-    <button
-      class="icon-btn icon-btn-sm"
-      onclick={() => (zoom = Math.max(0.4, zoom - 0.15))}
-      aria-label="Zoom out"
-    >
-      <Icon icon="ph:minus" />
-    </button>
-    <span class="w-10 text-center text-[11px] tabular-nums text-[var(--color-ink-muted)]">
-      {Math.round(zoom * 100)}%
-    </span>
-    <button
-      class="icon-btn icon-btn-sm"
-      onclick={() => (zoom = Math.min(2.5, zoom + 0.15))}
-      aria-label="Zoom in"
-    >
-      <Icon icon="ph:plus" />
-    </button>
+    {#if pages.length > 1}
+      <button class="icon-btn icon-btn-sm" onclick={() => goToPage(pageNumber - 1)} disabled={pageNumber <= 1} aria-label="Previous page">
+        <Icon icon="ph:caret-up" />
+      </button>
+      <span class="whitespace-nowrap text-[11px] tabular-nums text-[var(--color-ink-muted)]">{pageNumber} / {pages.length}</span>
+      <button class="icon-btn icon-btn-sm" onclick={() => goToPage(pageNumber + 1)} disabled={pageNumber >= pages.length} aria-label="Next page">
+        <Icon icon="ph:caret-down" />
+      </button>
+      <div class="divider-v"></div>
+    {/if}
+    <PreviewZoomMenu
+      {zoom}
+      mode={zoomMode}
+      onmode={(mode) => (zoomMode = mode)}
+      onzoom={setManualZoom}
+      onstep={(direction) => setManualZoom(steppedZoom(zoom, direction))}
+    />
   </div>
 
-  <div bind:this={viewport} data-preview-viewport class="scroll-thin flex-1 overflow-auto px-8 py-6">
+  <div bind:this={viewport} onscroll={queuePageCheck} data-preview-viewport class="scroll-thin flex-1 overflow-auto px-8 py-6">
     {#if pages.length > 0}
       <div
         class="mx-auto flex flex-col items-center gap-6"
-        style="width: {Math.round(zoom * 100)}%; max-width: {zoom > 1 ? 'none' : '820px'};"
+        style="width: {Math.round(zoom * BASE_PAGE_WIDTH)}px; max-width: none;"
       >
         {#each pages as page, index}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
