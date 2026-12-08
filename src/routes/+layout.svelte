@@ -6,7 +6,7 @@
 
   let { children } = $props();
 
-  const separateWindows = ["/present", "/preview"];
+  const separateWindows = ["/present", "/preview", "/capture"];
 
   onMount(() => {
     if (!separateWindows.some((path) => page.url.pathname.startsWith(path))) bootstrap();

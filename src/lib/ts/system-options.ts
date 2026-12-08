@@ -8,3 +8,5 @@ export interface SystemOptions {
 export const systemOptions = () => invoke<SystemOptions>("system_options");
 export const setKeepInTray = (enabled: boolean) => invoke<void>("set_keep_in_tray", { enabled });
 export const setLaunchAtLogin = (enabled: boolean) => invoke<void>("set_launch_at_login", { enabled });
+export const quickCaptureEnabled = () => invoke<boolean>("quick_capture_enabled");
+export const setQuickCapture = (enabled: boolean) => invoke<void>("set_quick_capture", { enabled });

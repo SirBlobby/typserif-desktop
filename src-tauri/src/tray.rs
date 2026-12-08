@@ -14,6 +14,7 @@ pub const HIDDEN_ARGUMENT: &str = "--hidden";
 
 const TRAY_ID: &str = "main";
 const OPEN_ITEM: &str = "open";
+const QUICK_NOTE_ITEM: &str = "quick-note";
 const QUIT_ITEM: &str = "quit";
 
 #[derive(Default)]
@@ -51,13 +52,15 @@ fn quit(app: &AppHandle) {
 
 fn build_icon(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, OPEN_ITEM, "Open Typserif Desktop", true, None::<&str>)?;
+    let quick_note = MenuItem::with_id(app, QUICK_NOTE_ITEM, "Quick note", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, QUIT_ITEM, "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit_item])?;
+    let menu = Menu::with_items(app, &[&open, &quick_note, &quit_item])?;
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
         .tooltip("Typserif Desktop")
         .on_menu_event(|app, event| match event.id().as_ref() {
             OPEN_ITEM => show_main_window(app),
+            QUICK_NOTE_ITEM => crate::quick_capture::open_window(app),
             QUIT_ITEM => quit(app),
             _ => {}
         });

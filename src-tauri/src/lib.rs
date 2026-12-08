@@ -20,6 +20,7 @@ mod page_text;
 mod pandoc;
 mod preview_caret;
 mod preview_sync;
+mod quick_capture;
 mod review;
 mod search;
 mod server_packages;
@@ -90,6 +91,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(quick_capture::plugin())
         .setup(|app| {
             let store = Store::open(&app.handle())?;
             let settings = load_settings(app.handle(), &store)?;
@@ -98,6 +100,7 @@ pub fn run() {
             tectonic::connect(app.handle());
             app.state::<BackgroundSync>().set_enabled(app.handle(), settings.background_sync);
             tray::start(app.handle(), settings.keep_in_tray);
+            quick_capture::start(app.handle(), settings.quick_capture);
             compile_cache::spawn_eviction()?;
             let handle = app.handle().clone();
             std::thread::spawn(move || git::context::remove_unused_caches(&handle));
@@ -135,6 +138,9 @@ pub fn run() {
             tray::system_options,
             tray::set_keep_in_tray,
             tray::set_launch_at_login,
+            quick_capture::set_quick_capture,
+            quick_capture::quick_capture_enabled,
+            quick_capture::save_quick_note,
             commands::entries::browse_workspace,
             commands::entries::create_folder_entry,
             commands::entries::create_document_entry,

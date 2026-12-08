@@ -73,6 +73,12 @@ pub struct Settings {
     pub background_sync: bool,
     #[serde(default)]
     pub keep_in_tray: bool,
+    #[serde(default = "turned_on")]
+    pub quick_capture: bool,
+}
+
+fn turned_on() -> bool {
+    true
 }
 
 impl Settings {
@@ -91,6 +97,7 @@ impl Settings {
             sync_seconds: 0,
             background_sync: false,
             keep_in_tray: false,
+            quick_capture: true,
         }
     }
 }
