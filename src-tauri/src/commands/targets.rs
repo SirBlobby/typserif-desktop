@@ -97,6 +97,34 @@ pub fn write_target_file(
     std::fs::write(&full, content).map_err(|e| e.to_string())
 }
 
+fn free_file_name(root: &std::path::Path, file: &str) -> Result<String, String> {
+    let (stem, extension) = match file.rfind('.') {
+        Some(dot) if dot > 0 => (&file[..dot], &file[dot..]),
+        _ => (file, ""),
+    };
+    let mut candidate = file.to_string();
+    let mut copy = 2;
+    while project_file_path(root, &candidate)?.exists() {
+        candidate = format!("{stem}-{copy}{extension}");
+        copy += 1;
+    }
+    Ok(candidate)
+}
+
+#[tauri::command(async)]
+pub fn write_target_bytes(app: AppHandle, store: State<'_, Store>, path: String, file: String, data: String) -> Result<String, String> {
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data.as_bytes()).map_err(|e| e.to_string())?;
+    let target = resolve_target(&app, &store, &path)?;
+    let name = free_file_name(&target.root, &file)?;
+    let full = project_file_path(&target.root, &name)?;
+    if let Some(dir) = full.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&full, bytes).map_err(|e| e.to_string())?;
+    Ok(name)
+}
+
 #[tauri::command(async)]
 pub fn merge_texts(base: String, local: String, other: String) -> Option<String> {
     diffy::merge(&base, &local, &other).ok()

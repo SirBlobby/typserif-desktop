@@ -40,6 +40,7 @@ export const typstSlashCommands: SlashCommand[] = [
   { id: "term-list", label: "Term list", description: "Terms with descriptions", icon: "mdi:format-list-text", group: "Lists", keywords: ["definition", "glossary"], run: wrap("/ ", ": Description", "Term") },
   { id: "image", label: "Image", description: "Search your images or upload one", icon: "mdi:image-outline", group: "Insert", keywords: ["picture", "photo", "upload"], run: dialog("image") },
   { id: "table", label: "Table", description: "Rows and columns", icon: "mdi:table", group: "Insert", keywords: ["grid"], run: dialog("table") },
+  { id: "edit-table", label: "Edit table", description: "Edit the table at the cursor in a grid, or make a new one", icon: "mdi:table-edit", group: "Insert", keywords: ["grid", "spreadsheet", "cells"], run: dialog("table-editor") },
   { id: "figure", label: "Figure", description: "Image with a caption", icon: "mdi:image-frame", group: "Insert", keywords: ["caption"], run: block(FIGURE_TEMPLATE) },
   { id: "link", label: "Link", description: "Clickable web link", icon: "mdi:link-variant", group: "Insert", keywords: ["url", "href"], run: wrap('#link("https://")[', "]", "link text") },
   { id: "footnote", label: "Footnote", description: "Note at the bottom of the page", icon: "mdi:format-superscript", group: "Insert", keywords: ["note"], run: wrap("#footnote[", "]", "Footnote") },

@@ -33,6 +33,7 @@
   import { app } from "#lib/ts/state.svelte";
   import { slashCommands } from "#lib/ts/editor/slash/slash-extension";
   import { keybindModeExtension } from "#lib/ts/editor/keybind-mode";
+  import { imagePaste } from "#lib/ts/editor/image-paste";
   import { editorFileKind, commentMarkerFor, dataFileLanguage } from "#lib/ts/editor/file-kind";
   import type { Diagnostic } from "#lib/ts/api";
 
@@ -161,6 +162,7 @@
       collabSlot.of([]),
       extraSlot.of([]),
       slashSlot.of([]),
+      imagePaste(fileKind),
       ...searchExtensions(),
       ...(isTypst
         ? [autocompletion({ override: [typstCompletions, languageServerCompletions] })]

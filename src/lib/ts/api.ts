@@ -237,6 +237,9 @@ export const readTargetFile = (path: string, file: string) =>
 export const writeTargetFile = (path: string, file: string, content: string) =>
   invoke<void>("write_target_file", { path, file, content });
 
+export const writeTargetBytes = (path: string, file: string, data: string) =>
+  invoke<string>("write_target_bytes", { path, file, data });
+
 export const mergeTexts = (base: string, local: string, other: string) =>
   invoke<string | null>("merge_texts", { base, local, other });
 
