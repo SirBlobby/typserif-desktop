@@ -51,7 +51,8 @@ fn export_formats() -> [Format; 4] {
 }
 
 fn custom_fonts(name: &str, data: &[u8]) -> Vec<Font> {
-    static CACHE: OnceLock<Mutex<HashMap<(String, usize), Vec<Font>>>> = OnceLock::new();
+    type FontCache = Mutex<HashMap<(String, usize), Vec<Font>>>;
+    static CACHE: OnceLock<FontCache> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let key = (name.to_string(), data.len());
 

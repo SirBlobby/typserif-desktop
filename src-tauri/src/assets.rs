@@ -90,7 +90,7 @@ pub fn list_assets(app: &AppHandle, store: &Store) -> Result<Vec<Asset>, String>
         });
     }
 
-    assets.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    assets.sort_by_key(|asset| asset.name.to_lowercase());
     Ok(assets)
 }
 

@@ -62,7 +62,9 @@ fn is_locally_changed(path: &str, local: &HashMap<String, LocalFile>, snapshot: 
     }
 }
 
-fn fetch_all(repo: &RemoteRepo, entries: Vec<RemoteEntry>) -> Result<Vec<(RemoteEntry, Option<Vec<u8>>)>, String> {
+type FetchedEntry = (RemoteEntry, Option<Vec<u8>>);
+
+fn fetch_all(repo: &RemoteRepo, entries: Vec<RemoteEntry>) -> Result<Vec<FetchedEntry>, String> {
     if entries.is_empty() {
         return Ok(Vec::new());
     }

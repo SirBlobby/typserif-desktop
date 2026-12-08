@@ -93,7 +93,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(quick_capture::plugin())
         .setup(|app| {
-            let store = Store::open(&app.handle())?;
+            let store = Store::open(app.handle())?;
             let settings = load_settings(app.handle(), &store)?;
             app.manage(store);
             server_packages::connect(app.handle());
