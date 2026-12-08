@@ -40,7 +40,7 @@
         <ToggleSwitch label="Keep running in the tray" checked={options.keep_in_tray} onchange={(value) => change(setKeepInTray(value))} />
       </SettingsRow>
       <SettingsRow label="Quick note shortcut" description="Press Ctrl+Alt+N (Cmd+Option+N on a Mac) anywhere to write a quick note. The tray menu has Quick note too.">
-        <ToggleSwitch label="Quick note shortcut" checked={quickCapture} onchange={(value) => change(setQuickCapture(value).then(() => (quickCapture = value)))} />
+        <ToggleSwitch label="Quick note shortcut" checked={quickCapture} onchange={(value) => change(setQuickCapture(value).then(() => { quickCapture = value; }))} />
       </SettingsRow>
       <SettingsRow label="Launch at login" description="Starts the app when you sign in. It starts hidden if it keeps running in the tray.">
         <ToggleSwitch label="Launch at login" checked={options.launch_at_login} onchange={(value) => change(setLaunchAtLogin(value))} />

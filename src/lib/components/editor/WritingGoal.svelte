@@ -6,6 +6,7 @@
   let { goalKey, words }: { goalKey: string; words: number } = $props();
 
   let editing = $state(false);
+  let container = $state<HTMLDivElement | null>(null);
   let goalInput = $state("");
 
   let goal = $derived($writingGoalsStore[goalKey] ?? 0);
@@ -34,9 +35,9 @@
   onDestroy(() => focusModeStore.set(false));
 </script>
 
-<svelte:window onkeydown={toggleFocusShortcut} onclick={() => (editing = false)} />
+<svelte:window onkeydown={toggleFocusShortcut} onclick={(event) => { if (!container?.contains(event.target as Node)) editing = false; }} />
 
-<div class="relative flex shrink-0 items-center gap-1">
+<div bind:this={container} class="relative flex shrink-0 items-center gap-1">
   <button class="flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]" onclick={openEditor} title={goal ? "Change the word goal" : "Set a word goal"}>
     <Icon icon={reached ? "ph:flag-checkered" : "ph:flag"} class="text-sm {reached ? 'text-[var(--color-success)]' : ''}" />
     {#if goal}
@@ -53,8 +54,7 @@
     {$focusModeStore ? "Leave focus" : "Focus"}
   </button>
   {#if editing}
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <form onsubmit={save} onclick={(event) => event.stopPropagation()} class="menu absolute right-0 top-full z-50 mt-1 flex w-56 flex-col gap-2 p-3">
+    <form onsubmit={save} class="menu absolute right-0 top-full z-50 mt-1 flex w-56 flex-col gap-2 p-3">
       <label class="text-xs font-semibold" for="writing-goal">Word goal for this document</label>
       <input id="writing-goal" type="number" min="1" max={MAX_GOAL_WORDS} bind:value={goalInput} placeholder="2000" class="field field-sm" />
       <div class="flex justify-end gap-2">
