@@ -32,6 +32,7 @@
   import { loadEditorFont } from "#lib/ts/editor/fonts";
   import { app } from "#lib/ts/state.svelte";
   import { slashCommands } from "#lib/ts/editor/slash/slash-extension";
+  import { keybindModeExtension } from "#lib/ts/editor/keybind-mode";
   import { editorFileKind, commentMarkerFor, dataFileLanguage } from "#lib/ts/editor/file-kind";
   import type { Diagnostic } from "#lib/ts/api";
 
@@ -77,6 +78,8 @@
   const extraSlot = new Compartment();
   const slashSlot = new Compartment();
   const historySlot = new Compartment();
+  const keybindModeSlot = new Compartment();
+  let currentKeybindMode = "";
   let unsubscribePreferences: (() => void) | null = null;
 
   const bridge = new LspBridge();
@@ -143,6 +146,7 @@
     const savedHistory = rememberedHistory(positionKey, content);
     const selection = EditorSelection.single(Math.min(position?.cursor ?? 0, content.length));
     const editorExtensions: Extension = [
+      keybindModeSlot.of([]),
       preferencesSlot.of([]),
       lintGutter(),
       tooltipsInWorkArea,
@@ -186,6 +190,12 @@
 
     unsubscribePreferences = editorSettingsStore.subscribe((settings) => {
       view?.dispatch({ effects: preferencesSlot.reconfigure(editorPreferenceExtensions(settings, isTypst)) });
+      if (settings.keybindMode !== currentKeybindMode) {
+        currentKeybindMode = settings.keybindMode;
+        keybindModeExtension(settings.keybindMode).then((extension) => {
+          if (currentKeybindMode === settings.keybindMode) view?.dispatch({ effects: keybindModeSlot.reconfigure(extension) });
+        });
+      }
       loadEditorFont(settings.fontFamily).then(() => view?.requestMeasure());
     });
 
@@ -255,7 +265,7 @@
   });
 
   $effect(() => {
-    const palette = slash ? slashCommands({ fileKind, context: { commentMarker: commentMarkerFor(fileKind) } }) : [];
+    const palette = slash && $editorSettingsStore.slashCommands ? slashCommands({ fileKind, context: { commentMarker: commentMarkerFor(fileKind) } }) : [];
     laterDispatch((current) => {
       current.dispatch({ effects: slashSlot.reconfigure(palette) });
     });

@@ -9,12 +9,14 @@
     editorSettingsStore,
     errorBarOptions,
     indentSizeOptions,
+    keybindModeOptions,
     maxTabOptions,
     MAX_FONT_SIZE,
     MIN_FONT_SIZE,
     spellCheckLanguages,
     updateEditorSettings,
     type ErrorBarMode,
+    type KeybindMode,
   } from "#lib/ts/editor/settings";
   import { minimapSizeOptions, type MinimapSize } from "#lib/ts/editor/minimap/minimap-sizes";
 
@@ -89,6 +91,21 @@
     </SettingsRow>
     <SettingsRow label="Close brackets and quotes" description="Add the closing character when you type an opening one.">
       <ToggleSwitch label="Close brackets and quotes" checked={$editorSettingsStore.autoCloseBrackets} onchange={(checked) => updateEditorSettings({ autoCloseBrackets: checked })} />
+    </SettingsRow>
+    <SettingsRow label="Slash commands" description="Open the command list when you type / at the start of a line or after a space.">
+      <ToggleSwitch label="Slash commands" checked={$editorSettingsStore.slashCommands} onchange={(checked) => updateEditorSettings({ slashCommands: checked })} />
+    </SettingsRow>
+    <SettingsRow label="Keys" description="Use Vim or Emacs keys in the editor. They take priority over the other shortcuts.">
+      <select
+        class={fieldClass}
+        aria-label="Keys"
+        value={$editorSettingsStore.keybindMode}
+        onchange={(event) => updateEditorSettings({ keybindMode: event.currentTarget.value as KeybindMode })}
+      >
+        {#each keybindModeOptions as option (option.value)}
+          <option value={option.value}>{option.label}</option>
+        {/each}
+      </select>
     </SettingsRow>
     <SettingsRow label="Indent size" description="Spaces added by the Tab key.">
       <select
