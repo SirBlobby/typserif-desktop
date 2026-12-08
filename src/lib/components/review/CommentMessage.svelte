@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import PersonAvatar from "./PersonAvatar.svelte";
+  import { messageParts } from "#lib/ts/review/mentions";
   import CommentComposer from "./CommentComposer.svelte";
   import { reviewSessionStore } from "#lib/ts/review/session";
   import { formatTimestamp } from "#lib/ts/review/session";
@@ -50,7 +51,7 @@
         <CommentComposer placeholder="Edit comment" submitLabel="Save" initialValue={comment.content} onSubmit={saveEdit} onCancel={() => (editing = false)} />
       </div>
     {:else}
-      <p class="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--color-ink)] {clampLines ? 'line-clamp-3' : ''}">{comment.content}</p>
+      <p class="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--color-ink)] {clampLines ? 'line-clamp-3' : ''}">{#each messageParts(comment.content) as part, index (index)}{#if part.kind === "mention"}<span class="rounded bg-[var(--color-accent-soft)] px-1 font-medium text-[var(--color-accent)]">@{part.name}</span>{:else}{part.text}{/if}{/each}</p>
     {/if}
   </div>
 </div>

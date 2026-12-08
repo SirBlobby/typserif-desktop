@@ -4,6 +4,7 @@ use std::io::Read;
 
 const REQUEST_TIMEOUT_SECS: u64 = 30;
 const ALLOWED_PREFIXES: [&str; 5] = ["/documents/", "/comments/", "/suggestions/", "/project-comments/", "/project-suggestions/"];
+const ACCOUNT_PATHS: [&str; 7] = ["/notifications", "/notifications/unread", "/notifications/read", "/snippets", "/grammar", "/mentionable/document/", "/mentionable/file/"];
 const PROJECT_PREFIX: &str = "/projects/";
 const PROJECT_REVIEW_ENDINGS: [&str; 3] = ["/comments", "/suggestions", "/versions"];
 const PROJECT_VERSIONS_PART: &str = "/versions/";
@@ -47,7 +48,8 @@ fn check_request(method: &str, path: &str) -> Result<(), String> {
     if !ALLOWED_METHODS.contains(&method) {
         return Err(format!("Unsupported method {method}"));
     }
-    let known_path = ALLOWED_PREFIXES.iter().any(|prefix| path.starts_with(prefix)) || is_project_review_path(method, path);
+    let account_path = ACCOUNT_PATHS.iter().any(|allowed| if allowed.ends_with('/') { path.starts_with(allowed) } else { path == *allowed });
+    let known_path = account_path || ALLOWED_PREFIXES.iter().any(|prefix| path.starts_with(prefix)) || is_project_review_path(method, path);
     let allowed_path = known_path && !path.contains("..") && !path.contains('?');
     if !allowed_path {
         return Err(format!("Unsupported path {path}"));

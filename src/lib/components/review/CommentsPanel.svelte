@@ -8,6 +8,7 @@
   import { activeSuggestionStore, loadSuggestions, suggestionsStore } from "#lib/ts/review/suggestions";
   import { get } from "svelte/store";
   import { editorViewStore, reviewSessionStore, type ReviewScope } from "#lib/ts/review/session";
+  import { loadMentionablePeople } from "#lib/ts/review/mentions";
   import { resolveRange } from "#lib/ts/review/anchors";
   import {
     activeThreadStore,
@@ -21,7 +22,7 @@
     type CommentView
   } from "#lib/ts/review/comments";
 
-  type PanelTab = "open" | "resolved" | "suggestions";
+  type PanelTab = "open" | "mine" | "resolved" | "suggestions";
 
   let { scope, canComment, canReview, isOwner, onClose }: {
     scope: ReviewScope;
@@ -31,7 +32,7 @@
     onClose: () => void;
   } = $props();
 
-  const { doc } = get(reviewSessionStore)!;
+  const { doc, userId } = get(reviewSessionStore)!;
 
   const REFRESH_INTERVAL_MS = 15000;
 
@@ -45,10 +46,22 @@
   let pendingSuggestionCount = $derived($suggestionsStore.filter((suggestion) => suggestion.status === "pending").length);
   let tabs = $derived<{ value: PanelTab; label: string; count: number }[]>([
     { value: "open", label: "Open", count: openCount },
+    { value: "mine", label: "Mine", count: assignedCount },
     { value: "resolved", label: "Resolved", count: 0 },
     { value: "suggestions", label: "Suggestions", count: pendingSuggestionCount }
   ]);
-  let visibleThreads = $derived(threads.filter((thread) => (filter === "open" ? !thread.root.resolved : thread.root.resolved)));
+  let assignedCount = $derived(threads.filter((thread) => !thread.root.resolved && thread.root.assigned_to === userId).length);
+  let visibleThreads = $derived(
+    threads.filter((thread) => {
+      if (filter === "mine") return !thread.root.resolved && thread.root.assigned_to === userId;
+      return filter === "open" ? !thread.root.resolved : thread.root.resolved;
+    }),
+  );
+
+  $effect(() => {
+    void scope.fileId;
+    loadMentionablePeople(scope);
+  });
 
   async function refresh() {
     try {
@@ -156,7 +169,7 @@
     {:else if visibleThreads.length === 0}
       <div class="empty-state h-full">
         <Icon icon={filter === 'open' ? 'ph:chat-circle' : 'ph:checks'} class="text-3xl" />
-        <p class="text-[13px] text-[var(--color-ink-muted)]">{filter === 'open' ? 'No open comments' : 'No resolved comments'}</p>
+        <p class="text-[13px] text-[var(--color-ink-muted)]">{filter === 'open' ? 'No open comments' : filter === 'mine' ? 'Nothing is assigned to you' : 'No resolved comments'}</p>
         {#if filter === 'open' && canComment}
           <p class="max-w-[16rem] text-xs">Select text in the editor and press Ctrl+Alt+M to comment on it.</p>
         {/if}

@@ -34,6 +34,7 @@
   import { slashCommands } from "#lib/ts/editor/slash/slash-extension";
   import { keybindModeExtension } from "#lib/ts/editor/keybind-mode";
   import { imagePaste } from "#lib/ts/editor/image-paste";
+  import { loadSnippets, snippetCompletions } from "#lib/ts/editor/snippets";
   import { editorFileKind, commentMarkerFor, dataFileLanguage } from "#lib/ts/editor/file-kind";
   import type { Diagnostic } from "#lib/ts/api";
 
@@ -142,6 +143,7 @@
   }
 
   onMount(() => {
+    if (app.account) loadSnippets();
     positionKey = `${targetPath}/${filePath}`;
     const position = rememberedPosition(positionKey);
     const savedHistory = rememberedHistory(positionKey, content);
@@ -164,9 +166,9 @@
       slashSlot.of([]),
       imagePaste(fileKind),
       ...searchExtensions(),
-      ...(isTypst
-        ? [autocompletion({ override: [typstCompletions, languageServerCompletions] })]
-        : []),
+      autocompletion({
+        override: isTypst ? [snippetCompletions(fileKind), typstCompletions, languageServerCompletions] : [snippetCompletions(fileKind)],
+      }),
       keymap.of([
         ...lineCommentKeymap(commentMarkerFor(fileKind)),
         ...searchKeymap,

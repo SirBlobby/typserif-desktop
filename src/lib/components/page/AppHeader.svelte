@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { EditorView } from "@codemirror/view";
+  import NotificationsBell from "./NotificationsBell.svelte";
   import Icon from "@iconify/svelte";
   import ExportMenu from "#lib/components/ExportMenu.svelte";
   import PreviewModeMenu from "#lib/components/PreviewModeMenu.svelte";
@@ -207,6 +208,10 @@
         Sync
       </button>
     {/if}
+  {/if}
+
+  {#if app.account}
+    <NotificationsBell />
   {/if}
 
   <button class="icon-btn" onclick={() => (dialogs.current = { kind: "shortcuts" })} aria-label="Keyboard shortcuts" title="Keyboard shortcuts">

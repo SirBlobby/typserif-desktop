@@ -4,6 +4,8 @@
   import CommentComposer from "./CommentComposer.svelte";
   import { createComment, updateComment, type CommentThread, type CommentView } from "#lib/ts/review/comments";
   import type { ReviewScope } from "#lib/ts/review/session";
+  import PersonAvatar from "./PersonAvatar.svelte";
+  import { mentionablePeopleStore } from "#lib/ts/review/mentions";
 
   let { thread, scope, expanded, canComment, isOwner, onToggle, onRequestDelete }: {
     thread: CommentThread;
@@ -17,6 +19,16 @@
 
   let cardElement = $state<HTMLElement | null>(null);
   let busy = $state(false);
+  let choosingAssignee = $state(false);
+
+  async function assign(userId: string) {
+    choosingAssignee = false;
+    try {
+      await updateComment(scope, thread.root.id, { assigned_to: userId });
+    } catch (err) {
+      alert((err as Error).message);
+    }
+  }
 
   $effect(() => {
     if (expanded) cardElement?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -64,6 +76,12 @@
       onEdit={(content) => edit(thread.root, content)}
       onDelete={() => onRequestDelete(thread.root)}
     />
+    {#if thread.root.assignee}
+      <p class="mt-2 flex items-center gap-1 pl-9 text-xs text-[var(--color-ink-muted)]">
+        <PersonAvatar person={thread.root.assignee} sizeClass="h-4 w-4" textClass="text-[8px]" />
+        Assigned to {thread.root.assignee.name}
+      </p>
+    {/if}
     {#if !expanded && thread.replies.length > 0}
       <p class="mt-2 flex items-center gap-1 pl-9 text-xs font-medium text-[var(--color-accent)]">
         <Icon icon="ph:arrow-bend-up-left" class="text-sm" />
@@ -85,7 +103,28 @@
 
       {#if canComment}
         <CommentComposer placeholder="Reply..." submitLabel="Reply" onSubmit={reply} />
-        <div class="flex justify-end">
+        <div class="relative flex justify-end gap-2">
+          <button type="button" onclick={() => (choosingAssignee = !choosingAssignee)} class="btn btn-secondary gap-1">
+            <Icon icon="ph:user-plus" class="text-sm" />
+            {thread.root.assignee ? "Reassign" : "Assign"}
+          </button>
+          {#if thread.root.assignee}
+            <button type="button" onclick={() => assign("")} class="btn btn-secondary">Unassign</button>
+          {/if}
+          {#if choosingAssignee}
+            <ul class="menu absolute bottom-full right-0 z-20 mb-1 max-h-56 w-56 overflow-y-auto">
+              {#each $mentionablePeopleStore as person (person.id)}
+                <li>
+                  <button type="button" class="menu-item" onclick={() => assign(person.id)}>
+                    <PersonAvatar {person} sizeClass="h-5 w-5" textClass="text-[9px]" />
+                    <span class="truncate">{person.name}</span>
+                  </button>
+                </li>
+              {:else}
+                <li class="px-3 py-1.5 text-xs text-[var(--color-ink-muted)]">Nobody else can open this yet.</li>
+              {/each}
+            </ul>
+          {/if}
           <button type="button" onclick={toggleResolved} disabled={busy} class="btn btn-secondary gap-1">
             <Icon icon={thread.root.resolved ? 'ph:arrows-clockwise' : 'ph:check'} class="text-sm" />
             {thread.root.resolved ? 'Reopen' : 'Resolve'}

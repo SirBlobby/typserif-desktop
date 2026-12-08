@@ -9,6 +9,7 @@ import { bestMatch } from "./fuzzy-match";
 import { latexSlashCommands } from "./latex-slash-commands";
 import { slashGroupOrder, type SlashCommand, type SlashContext } from "./slash-command-types";
 import { typstSlashCommands } from "./typst-slash-commands";
+import { insertSnippet, snippetsFor } from "../snippets";
 
 export interface RankedCommand {
   command: SlashCommand;
@@ -52,8 +53,20 @@ const selectionCommandIds = new Set([
   "inline-math", "block-math", "equation", "add-comment", "toggle-line-comment"
 ]);
 
+function snippetCommands(fileKind: EditorFileKind): SlashCommand[] {
+  return snippetsFor(fileKind).map((entry) => ({
+    id: `snippet-${entry.id}`,
+    label: entry.name,
+    description: entry.owner_name ? `${entry.shortcut} from ${entry.owner_name}` : entry.shortcut,
+    icon: "mdi:text-box-plus-outline",
+    group: "Snippets",
+    keywords: [entry.shortcut],
+    run: (view) => insertSnippet(view, entry.body),
+  }));
+}
+
 function commandsFor(fileKind: EditorFileKind) {
-  const general = [...sharedCommands, ...get(pageActionsStore)];
+  const general = [...snippetCommands(fileKind), ...sharedCommands, ...get(pageActionsStore)];
   if (fileKind === "typst") return [...typstSlashCommands, ...general];
   if (fileKind === "latex") return [...latexSlashCommands, ...general];
   return general;
