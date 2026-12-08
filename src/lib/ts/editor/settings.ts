@@ -22,6 +22,7 @@ export interface EditorSettings {
   slashCommands: boolean;
   writingGoals: boolean;
   formatOnSave: boolean;
+  grammarCheck: boolean;
   keybindMode: KeybindMode;
   previewSync: boolean;
   typeInPreview: boolean;
@@ -80,6 +81,7 @@ export const defaultEditorSettings: EditorSettings = {
   slashCommands: true,
   writingGoals: false,
   formatOnSave: false,
+  grammarCheck: false,
   keybindMode: "default",
   previewSync: true,
   typeInPreview: true

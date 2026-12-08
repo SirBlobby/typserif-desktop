@@ -3,6 +3,7 @@
   import SettingsCard from "./SettingsCard.svelte";
   import SettingsRow from "./SettingsRow.svelte";
   import ToggleSwitch from "./ToggleSwitch.svelte";
+  import { grammarAvailableStore } from "#lib/ts/editor/grammar/grammar-api";
   import { editorFonts, findEditorFont, loadEditorFont } from "#lib/ts/editor/fonts";
   import {
     defaultEditorSettings,
@@ -95,6 +96,11 @@
     <SettingsRow label="Slash commands" description="Open the command list when you type / at the start of a line or after a space.">
       <ToggleSwitch label="Slash commands" checked={$editorSettingsStore.slashCommands} onchange={(checked) => updateEditorSettings({ slashCommands: checked })} />
     </SettingsRow>
+    {#if $grammarAvailableStore}
+      <SettingsRow label="Check grammar and style" description="Underlines grammar, punctuation and style mistakes, checked by your Typserif server. Hover over a mark for fixes.">
+        <ToggleSwitch label="Check grammar and style" checked={$editorSettingsStore.grammarCheck} onchange={(checked) => updateEditorSettings({ grammarCheck: checked })} />
+      </SettingsRow>
+    {/if}
     <SettingsRow label="Format on save" description="Tidy Typst files with the language server each time you save.">
       <ToggleSwitch label="Format on save" checked={$editorSettingsStore.formatOnSave} onchange={(checked) => updateEditorSettings({ formatOnSave: checked })} />
     </SettingsRow>

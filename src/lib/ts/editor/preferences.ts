@@ -5,6 +5,7 @@ import { bracketExtensions } from "#lib/ts/editor-brackets";
 import { minimap } from "./minimap";
 import { findEditorFont } from "./fonts";
 import { spellCheckExtension } from "./spellcheck";
+import { grammarCheckExtension } from "./grammar/grammar-check";
 import type { EditorSettings } from "./settings";
 
 export function editorPreferenceExtensions(settings: EditorSettings, isTypst: boolean): Extension {
@@ -13,6 +14,7 @@ export function editorPreferenceExtensions(settings: EditorSettings, isTypst: bo
     settings.lineNumbers ? lineNumbers() : [],
     settings.minimap ? minimap(settings.minimapSize) : [],
     spellCheckExtension(settings.spellCheck, settings.spellCheckLanguage),
+    grammarCheckExtension(settings.grammarCheck, settings.spellCheckLanguage),
     settings.wordWrap ? EditorView.lineWrapping : [],
     settings.autoCloseBrackets ? bracketExtensions(!isTypst) : [],
     indentUnit.of(" ".repeat(settings.indentSize)),
