@@ -2,3 +2,22 @@
 @import "./styles/theme.css";
 @import "./styles/base.css";
 @import "./styles/components.css";
+
+.focus-mode [data-focus-hidden] {
+  display: none !important;
+}
+
+.focus-mode [data-focus-editor] {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+}
+
+.focus-mode .cm-gutters {
+  display: none;
+}
+
+.focus-mode .cm-content {
+  max-width: 46rem;
+  margin-inline: auto;
+  padding-block: 3rem;
+}

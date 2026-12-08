@@ -20,6 +20,8 @@ export interface EditorSettings {
   indentSize: number;
   autoCloseBrackets: boolean;
   slashCommands: boolean;
+  writingGoals: boolean;
+  formatOnSave: boolean;
   keybindMode: KeybindMode;
   previewSync: boolean;
   typeInPreview: boolean;
@@ -76,6 +78,8 @@ export const defaultEditorSettings: EditorSettings = {
   indentSize: 2,
   autoCloseBrackets: true,
   slashCommands: true,
+  writingGoals: false,
+  formatOnSave: false,
   keybindMode: "default",
   previewSync: true,
   typeInPreview: true

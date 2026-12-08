@@ -95,6 +95,12 @@
     <SettingsRow label="Slash commands" description="Open the command list when you type / at the start of a line or after a space.">
       <ToggleSwitch label="Slash commands" checked={$editorSettingsStore.slashCommands} onchange={(checked) => updateEditorSettings({ slashCommands: checked })} />
     </SettingsRow>
+    <SettingsRow label="Format on save" description="Tidy Typst files with the language server each time you save.">
+      <ToggleSwitch label="Format on save" checked={$editorSettingsStore.formatOnSave} onchange={(checked) => updateEditorSettings({ formatOnSave: checked })} />
+    </SettingsRow>
+    <SettingsRow label="Word goals and focus mode" description="Set a word goal per document, see your progress above the editor, and hide everything but the text with focus mode (Ctrl+Shift+Enter).">
+      <ToggleSwitch label="Word goals and focus mode" checked={$editorSettingsStore.writingGoals} onchange={(checked) => updateEditorSettings({ writingGoals: checked })} />
+    </SettingsRow>
     <SettingsRow label="Keys" description="Use Vim or Emacs keys in the editor. They take priority over the other shortcuts.">
       <select
         class={fieldClass}

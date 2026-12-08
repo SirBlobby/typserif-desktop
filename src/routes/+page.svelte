@@ -1,5 +1,8 @@
 <script lang="ts">
   import type { EditorView } from "@codemirror/view";
+  import WritingGoal from "#lib/components/editor/WritingGoal.svelte";
+  import { focusModeStore } from "#lib/ts/editor/writing-goals";
+  import { formatBeforeSave } from "#lib/ts/editor/format-on-save";
   import Icon from "@iconify/svelte";
   import { listen } from "@tauri-apps/api/event";
   import { onMount, tick, untrack } from "svelte";
@@ -225,9 +228,11 @@
       event.preventDefault();
       if (dialogs.current.kind === "none") dialogs.current = { kind: "shortcuts" };
     });
-    registerHotkey("save", (event) => {
+    registerHotkey("save", async (event) => {
       event.preventDefault();
-      if (app.view === "editor") saveAndCompile();
+      if (app.view !== "editor") return;
+      await formatBeforeSave(editorView, app.activePath);
+      saveAndCompile();
     });
     registerHotkey("undo", (event) => {
       event.preventDefault();
@@ -271,8 +276,10 @@
   });
 </script>
 
-<div class="flex h-screen flex-col">
-  <AppHeader view={editorView} bind:searchBar onpresent={(layout) => (presentationLayout = layout)} />
+<div class="flex h-screen flex-col" class:focus-mode={$focusModeStore}>
+  <div data-focus-hidden class="contents">
+    <AppHeader view={editorView} bind:searchBar onpresent={(layout) => (presentationLayout = layout)} />
+  </div>
   <AppNotices />
 
   <div class="flex min-h-0 flex-1">
@@ -331,7 +338,9 @@
         {/if}
       </div>
     {:else}
-      <EditorSidebar view={editorView} collapsed={sidebarCollapsed} ontoggle={toggleSidebar} />
+      <div data-focus-hidden class="contents">
+        <EditorSidebar view={editorView} collapsed={sidebarCollapsed} ontoggle={toggleSidebar} />
+      </div>
 
       <div
         class="flex min-w-0 flex-1"
@@ -340,15 +349,17 @@
         <div
           class={editorPaneClass}
           data-code-hidden={codeVisible ? undefined : ""}
+          data-focus-editor
         >
           {#if typingInPreview && typing.popup}
             <SourcePopupHeader popup={typing.popup} onclose={() => typing.closePopup()} />
           {/if}
           {#if !typingInPreview && !app.target?.standalone && $editorSettingsStore.multipleTabs}
-            <EditorTabBar tabs={editorTabs.paths} active={app.activePath} onselect={openFile} onclose={closeTab} onreorder={(dragged, target) => editorTabs.reorder(dragged, target)} />
+            <div data-focus-hidden class="contents"><EditorTabBar tabs={editorTabs.paths} active={app.activePath} onselect={openFile} onclose={closeTab} onreorder={(dragged, target) => editorTabs.reorder(dragged, target)} /></div>
           {/if}
           {#if app.activePath && activeFile?.is_text}
             {#if !typingInPreview}
+              <div data-focus-hidden class="contents">
               {#if fileKind === "typst" || fileKind === "latex"}
                 <EditorToolbar
                   view={editorView}
@@ -362,6 +373,7 @@
               {:else}
                 <PlainFileBar view={editorView} label={fileKindLabel(app.activePath)} />
               {/if}
+              </div>
 
               <div
                 class="flex h-9 shrink-0 items-center gap-2 border-b border-[var(--color-line)] bg-[var(--color-editor)] px-4 text-xs"
@@ -372,6 +384,10 @@
                   <span class="chip h-5 bg-[var(--color-surface-sunken)] px-1.5 text-[10px] text-[var(--color-ink-muted)]">Edited</span>
                 {/if}
                 <ReviewBar />
+                {#if $editorSettingsStore.writingGoals && (fileKind === "typst" || fileKind === "latex")}
+                  <span class="flex-1"></span>
+                  <WritingGoal goalKey={`${app.target?.path}/${app.activePath}`} words={app.compiled?.stats.words ?? 0} />
+                {/if}
               </div>
             {/if}
 
@@ -424,11 +440,11 @@
         </div>
 
         {#if viewMode === "split"}
-          <SplitDivider />
+          <div data-focus-hidden class="contents"><SplitDivider /></div>
         {/if}
 
         {#if viewMode !== "editor"}
-          <div class="min-w-0 {viewMode === 'split' ? 'flex-[var(--preview-grow)_1_0%]' : 'flex-1'}">
+          <div class="min-w-0 {viewMode === 'split' ? 'flex-[var(--preview-grow)_1_0%]' : 'flex-1'}" data-focus-hidden>
             {#if fileKind === "markdown" && app.target && app.activePath}
               <MarkdownPreview content={app.editorContent} filePath={app.activePath} targetPath={app.target.path} onopenfile={openProjectLink} />
             {:else}
