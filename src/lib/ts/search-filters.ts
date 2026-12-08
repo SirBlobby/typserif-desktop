@@ -11,6 +11,7 @@ export interface SearchItem {
   size?: number;
   role?: string | null;
   states: SearchState[];
+  tags?: string[];
 }
 
 export interface SearchToken {
@@ -127,6 +128,14 @@ const searchFilters: SearchFilter[] = [
     description: "File extension, such as ext:png",
     scopes: BOTH_SCOPES,
     matches: (item, value) => extensionOf(item.name) === value.replace(/^\./, ""),
+  },
+  {
+    key: "tag",
+    icon: "mdi:tag-multiple-outline",
+    description: "One of your tags, such as tag:thesis",
+    scopes: ["cloud"],
+    allowsSpaces: true,
+    matches: (item, value) => item.tags?.includes(value) ?? false,
   },
   {
     key: "is",

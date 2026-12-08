@@ -1,5 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import TagPickerModal from "./TagPickerModal.svelte";
+  import RecentRow from "./RecentRow.svelte";
+  import { loadTags, tagPickerStore } from "#lib/ts/tags";
   import Icon from "@iconify/svelte";
   import * as api from "#lib/ts/api";
   import type { CloudFile, CloudFolder } from "#lib/ts/api";
@@ -103,7 +106,10 @@
   $effect(() => writeStoredPreference(VIEW_MODE_KEY, viewMode));
 
   $effect(() => {
-    if (app.account) untrack(() => refreshCloud());
+    if (app.account) untrack(() => {
+      refreshCloud();
+      loadTags();
+    });
   });
 
   const handlers: CloudHandlers = {
@@ -127,6 +133,7 @@
     isStarred: (kind, id) => cloudStars.has(kind, id),
     toggleStar: (kind, id) => cloudStars.toggle(kind, id),
     canChangeSpace: () => showActions,
+    editTags: (kind, id, name) => tagPickerStore.set({ kind, id, name }),
   };
 
   const inShared = $derived(app.cloudFolder === "shared");
@@ -333,6 +340,10 @@
       <p class="mb-4 text-xs text-[var(--color-ink-muted)]">Some folders could not be read, so results may be missing.</p>
     {/if}
 
+    {#if app.account && app.cloudFolder === null && !driveSearch.active}
+      <RecentRow {handlers} />
+    {/if}
+
     {#if driveSearch.documentText !== null}
       <CloudTextMatches query={driveSearch.documentText} sharedOnly={inShared} onopen={openTextMatch} />
     {:else if visibleEntries.length === 0 && (app.cloudLoading || (searchingDrive && cloudSearch.loading))}
@@ -437,4 +448,8 @@
 
 {#if previewing}
   <CloudPreview item={previewing} onclose={() => (previewing = null)} />
+{/if}
+
+{#if $tagPickerStore}
+  <TagPickerModal target={$tagPickerStore} />
 {/if}

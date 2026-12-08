@@ -1,6 +1,7 @@
 import * as api from "./api";
 import type { ShareItem } from "./sharing";
 import type { MenuAction } from "./menu-actions";
+import { itemTagNames } from "./tags";
 import {
   allSortOptions,
   defaultViewFilters,
@@ -64,6 +65,7 @@ export interface CloudHandlers {
   isStarred: (kind: "document" | "project", id: string) => boolean;
   toggleStar: (kind: "document" | "project", id: string) => void;
   canChangeSpace: () => boolean;
+  editTags: (kind: CloudKind, id: string, name: string) => void;
 }
 
 export function formatShortDate(value: string | null) {
@@ -74,6 +76,10 @@ export function formatShortDate(value: string | null) {
     day: "numeric",
     year: "numeric",
   });
+}
+
+function tagsAction(kind: CloudKind, id: string, name: string, handlers: CloudHandlers): MenuAction {
+  return { label: "Tags", icon: "mdi:tag-multiple-outline", color: "text-pink-500", run: () => handlers.editTags(kind, id, name) };
 }
 
 function capitalize(value: string) {
@@ -123,6 +129,7 @@ export function folderEntry(folder: CloudFolder, handlers: CloudHandlers): Cloud
     open: () => handlers.openFolder(folder),
     actions: [
       { label: "Open", icon: "mdi:folder-open-outline", color: "text-yellow-500", run: () => handlers.openFolder(folder) },
+      tagsAction("folder", folder.id, folder.name, handlers),
       ...(handlers.canChangeSpace()
         ? [
             { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFolder(folder) },
@@ -147,7 +154,7 @@ export function projectEntry(
       ? { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: open }
       : { label: "Download to this device", icon: "mdi:download", color: "text-teal-500", run: open },
   ];
-  actions.push(previewAction("project", project.id, project.name, handlers), starAction("project", project.id, handlers));
+  actions.push(previewAction("project", project.id, project.name, handlers), starAction("project", project.id, handlers), tagsAction("project", project.id, project.name, handlers));
   if (canShare(project.role, handlers)) {
     actions.push(shareAction({ kind: "project", id: project.id, name: project.name }, handlers));
   }
@@ -190,7 +197,7 @@ export function documentEntry(
   if (linked) {
     actions.push({ label: "Remove from this device", icon: "mdi:minus-circle-outline", color: "text-orange-500", run: () => handlers.removeDownload(linked.path) });
   }
-  actions.push(previewAction("document", document.id, document.title, handlers), starAction("document", document.id, handlers));
+  actions.push(previewAction("document", document.id, document.title, handlers), starAction("document", document.id, handlers), tagsAction("document", document.id, document.title, handlers));
   if (canShare(document.role, handlers)) {
     actions.push(shareAction({ kind: "document", id: document.id, name: document.title }, handlers));
   }
@@ -235,6 +242,7 @@ export function fileEntry(file: CloudFile, handlers: CloudHandlers): CloudEntry 
     actions: [
       { label: "Open", icon: "mdi:open-in-new", color: "text-green-500", run: () => handlers.openFile(file.id, file.name) },
       { label: "Add to assets", icon: "mdi:download", color: "text-teal-500", run: addToAssets },
+      tagsAction("file", file.id, file.name, handlers),
       ...(handlers.canChangeSpace()
         ? [
             { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.renameFile(file) },
@@ -268,7 +276,7 @@ export function matchesSearch(entry: CloudEntry, tokens: SearchToken[], text: st
   if (entry.localPath) states.push("device");
   if (entry.syncState === "pending") states.push("pending");
   if (entry.role && entry.role !== "owner") states.push("shared");
-  return matchesFilters({ name: entry.name, kind: entry.kind, modified: entry.modified, role: entry.role, states }, tokens, text, "cloud");
+  return matchesFilters({ name: entry.name, kind: entry.kind, modified: entry.modified, role: entry.role, states, tags: itemTagNames(entry.kind, entry.id) }, tokens, text, "cloud");
 }
 
 export function sortEntries(entries: CloudEntry[], filters: CloudFilters) {

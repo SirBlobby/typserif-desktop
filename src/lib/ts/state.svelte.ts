@@ -1,5 +1,6 @@
 import { rememberWritten, takeOutsideEdit } from "./outside-edits";
 import { accentSoft, readableTextOn } from "./colors";
+import { recordOpenedTarget } from "./recent";
 import {
   CUSTOM_THEME_NAME,
   fetchCustomThemes,
@@ -563,6 +564,7 @@ export async function openTarget(path: string) {
     app.target = target;
     api.cloudSetOpenItem(path).catch(() => {});
     library.opened({ path, kind: target.standalone ? "document" : "project" });
+    recordOpenedTarget(path);
     app.view = "editor";
     app.activePath = null;
     app.editorContent = "";

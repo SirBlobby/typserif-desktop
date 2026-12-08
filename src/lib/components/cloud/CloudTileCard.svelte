@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
+  import TagChips from "./TagChips.svelte";
   import { fileIcon, formatShortDate, isFontName, type CloudEntry } from "#lib/ts/cloud-entries";
   import CloudSyncBadge from "./CloudSyncBadge.svelte";
   import PageThumbnail from "../PageThumbnail.svelte";
@@ -73,6 +74,7 @@
         <Icon icon="mdi:dots-vertical" class="text-xl" />
       </button>
     </div>
+    <div class="mt-2"><TagChips kind={entry.kind} id={entry.id} /></div>
     <p class="pointer-events-none mt-2 flex items-center gap-1 text-xs text-[var(--color-ink-muted)]">
       <Icon icon={isDocument ? "mdi:clock-outline" : isFontName(entry.name) ? "mdi:format-font" : "mdi:image-outline"} class="text-sm" />
       {dateLabel}

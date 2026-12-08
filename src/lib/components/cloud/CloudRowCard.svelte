@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
+  import TagChips from "./TagChips.svelte";
   import type { CloudEntry } from "#lib/ts/cloud-entries";
   import { folderIconStyle, folderTileStyle } from "#lib/ts/folder-colors";
   import CloudSyncBadge from "./CloudSyncBadge.svelte";
@@ -64,6 +65,7 @@
   {/if}
   <div class="pointer-events-none min-w-0 flex-1 pr-8">
     <p class="truncate text-sm font-medium text-[var(--color-ink)]">{entry.name}</p>
+    <TagChips kind={entry.kind} id={entry.id} compact />
     <div class="mt-0.5 flex items-center gap-1.5">
       <p class="truncate text-xs text-[var(--color-ink-muted)]">{entry.detail}</p>
       <CloudSyncBadge syncState={entry.syncState} />

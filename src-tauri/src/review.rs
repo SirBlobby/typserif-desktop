@@ -4,7 +4,7 @@ use std::io::Read;
 
 const REQUEST_TIMEOUT_SECS: u64 = 30;
 const ALLOWED_PREFIXES: [&str; 5] = ["/documents/", "/comments/", "/suggestions/", "/project-comments/", "/project-suggestions/"];
-const ACCOUNT_PATHS: [&str; 7] = ["/notifications", "/notifications/unread", "/notifications/read", "/snippets", "/grammar", "/mentionable/document/", "/mentionable/file/"];
+const ACCOUNT_PATHS: [&str; 11] = ["/notifications", "/notifications/unread", "/notifications/read", "/snippets", "/grammar", "/mentionable/document/", "/mentionable/file/", "/tags", "/tags/", "/recent", "/recent/"];
 const PROJECT_PREFIX: &str = "/projects/";
 const PROJECT_REVIEW_ENDINGS: [&str; 3] = ["/comments", "/suggestions", "/versions"];
 const PROJECT_VERSIONS_PART: &str = "/versions/";
