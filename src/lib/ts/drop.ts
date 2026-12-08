@@ -1,4 +1,6 @@
+import { get } from "svelte/store";
 import * as api from "#lib/ts/api";
+import { editorViewStore } from "#lib/ts/review/session";
 import {
   app,
   compile,
@@ -97,6 +99,23 @@ async function dropIntoWorkspace(destination: DropDestination & { kind: "workspa
   return imported;
 }
 
+const IMAGE_PATH = /\.(png|jpe?g|gif|svg|webp)$/i;
+
+function insertDroppedImages(imported: string[], projectRoot: boolean) {
+  const view = get(editorViewStore);
+  const activePath = app.activePath;
+  if (!view || !activePath || !isTypstPath(activePath) || view.state.readOnly) return;
+  const images = imported.filter((name) => IMAGE_PATH.test(name));
+  if (images.length === 0) return;
+  const isLatex = activePath.toLowerCase().endsWith(".tex");
+  const lines = images.map((name) => {
+    const path = projectRoot && !isLatex && activePath.includes("/") ? `/${name}` : name;
+    return isLatex ? `\\includegraphics[width=0.8\\linewidth]{${path}}` : `#image("${path}", width: 100%)`;
+  });
+  const position = view.state.selection.main.head;
+  view.dispatch({ changes: { from: position, insert: lines.join("\n") } });
+}
+
 export async function dropPaths(paths: string[], treeFolder: string | null) {
   const destination = dropDestination(paths);
   if (!destination || paths.length === 0) return;
@@ -106,6 +125,7 @@ export async function dropPaths(paths: string[], treeFolder: string | null) {
       destination.kind === "project"
         ? await dropIntoProject(destination.projectPath, treeFolder, paths)
         : await dropIntoWorkspace(destination, paths);
+    if (app.view === "editor" && treeFolder === null) insertDroppedImages(imported, destination.kind === "project");
     setStatus(`Imported ${imported.length} item(s)`);
   } catch (error) {
     setError(error);
