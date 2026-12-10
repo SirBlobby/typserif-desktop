@@ -4,7 +4,7 @@
 
 # Typserif Desktop
 
-[![Version](https://img.shields.io/badge/version-2.4.0-blue.svg)](https://github.com/SirBlobby/typserif-desktop.git)
+[![Version](https://img.shields.io/badge/version-2.5.0-blue.svg)](https://github.com/SirBlobby/typserif-desktop.git)
 [![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
 [![Typst Version](https://img.shields.io/badge/Typst-0.15.1-239dad?logo=typst&logoColor=white)](https://typst.app/)
 [![Rust](https://img.shields.io/badge/Rust-1.82+-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
@@ -25,7 +25,7 @@ The Typst compiler, the `tinymist` language server and `pandoc` are built into t
 Packages are attached to each [release](https://github.com/SirBlobby/typserif-desktop/releases). Set the version you want first:
 
 ```bash
-VERSION=2.4.0
+VERSION=2.5.0
 BASE=https://github.com/SirBlobby/typserif-desktop/releases/download/v$VERSION
 ```
 
