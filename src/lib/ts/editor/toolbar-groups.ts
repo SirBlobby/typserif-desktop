@@ -32,14 +32,29 @@ const COLLAPSED_GROUP_WIDTH = 44;
 const HEADING_SELECT_WIDTH = 132;
 const TOOLBAR_PADDING = 20;
 const FONT_SELECT_WIDTH = 150;
+export const QUICK_ADD_WIDTH = 42;
 
 const COLLAPSE_ORDER = ["find", "math", "lists", "document", "insert", "format"];
+
+export function findGroup(view: EditorView | null, oncomment: (() => void) | null): ToolbarGroup {
+  return {
+    id: "find",
+    label: "Find",
+    icon: "ph:magnifying-glass",
+    items: [
+      ...(oncomment ? [{ icon: "ph:chat-circle-text", label: "Comment on selection", run: oncomment }] : []),
+      { icon: "ph:magnifying-glass", label: "Find", run: () => view && openFind(view) },
+      { icon: "ph:swap", label: "Search and replace", run: () => view && openReplace(view) },
+    ],
+  };
+}
 
 export function buildToolbarGroups(
   view: EditorView | null,
   onassets: () => void,
   onpagesettings: () => void,
   oncitations: () => void,
+  oncomment: (() => void) | null,
 ): ToolbarGroup[] {
   return [
     {
@@ -61,6 +76,7 @@ export function buildToolbarGroups(
         { icon: "ph:sigma", label: "Inline math", run: () => wrapSelection(view, "$", "$", "x = y") },
         { icon: "ph:function", label: "Block math", run: () => wrapSelection(view, "$ \n  ", "\n$", "x = y") },
       ],
+      extraWidth: QUICK_ADD_WIDTH,
     },
     {
       id: "lists",
@@ -95,15 +111,7 @@ export function buildToolbarGroups(
         })),
       },
     },
-    {
-      id: "find",
-      label: "Find",
-      icon: "ph:magnifying-glass",
-      items: [
-        { icon: "ph:magnifying-glass", label: "Find", run: () => view && openFind(view) },
-        { icon: "ph:swap", label: "Search and replace", run: () => view && openReplace(view) },
-      ],
-    },
+    findGroup(view, oncomment),
     {
       id: "document",
       label: "Document",

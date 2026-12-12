@@ -15,6 +15,7 @@
   import type { Awareness } from "y-protocols/awareness";
   import type * as Y from "yjs";
   import { typst_lezer } from "codemirror-lang-typst/lezer";
+  import { latex, latexCompletionSource } from "codemirror-lang-latex";
 
   import { languageServerCompletions, typstCompletions } from "#lib/ts/completions";
   import { editorTheme } from "#lib/ts/editor-theme";
@@ -90,14 +91,13 @@
   const isLatex = $derived(fileKind === "latex");
   const isTypst = $derived(fileKind === "typst");
 
-  async function loadLatexLanguage() {
-    const { latex } = await import("codemirror-lang-latex");
+  function latexLanguage() {
     return latex({
       autoCloseTags: true,
       autoCloseBrackets: false,
       enableLinting: true,
       enableTooltips: true,
-      enableAutocomplete: true,
+      enableAutocomplete: false,
       fileName: filePath,
     });
   }
@@ -158,7 +158,7 @@
       indentOnInput(),
       drawSelection(),
       highlightActiveLine(),
-      languageSlot.of(isTypst ? typst_lezer().language : dataFileLanguage(fileKind)),
+      languageSlot.of(isTypst ? typst_lezer().language : isLatex ? latexLanguage() : dataFileLanguage(fileKind)),
       lspSlot.of([]),
       themeSlot.of(editorTheme(app.theme === "dark", app.colorTheme)),
       collabSlot.of([]),
@@ -167,7 +167,11 @@
       imagePaste(fileKind),
       ...searchExtensions(),
       autocompletion({
-        override: isTypst ? [snippetCompletions(fileKind), typstCompletions, languageServerCompletions] : [snippetCompletions(fileKind)],
+        override: isTypst
+          ? [snippetCompletions(fileKind), typstCompletions, languageServerCompletions]
+          : isLatex
+            ? [snippetCompletions(fileKind), latexCompletionSource(true)]
+            : [snippetCompletions(fileKind)],
       }),
       keymap.of([
         ...lineCommentKeymap(commentMarkerFor(fileKind)),
@@ -183,14 +187,6 @@
       ? EditorState.fromJSON({ doc: content, selection: selection.toJSON(), history: savedHistory }, { extensions: editorExtensions }, historyFields)
       : EditorState.create({ doc: content, selection, extensions: editorExtensions });
     view = new EditorView({ parent: host, scrollTo: position?.scroll, state });
-
-    if (isLatex) {
-      loadLatexLanguage()
-        .then((languageExtension) => {
-          view?.dispatch({ effects: languageSlot.reconfigure(languageExtension) });
-        })
-        .catch(() => {});
-    }
 
     unsubscribePreferences = editorSettingsStore.subscribe((settings) => {
       view?.dispatch({ effects: preferencesSlot.reconfigure(editorPreferenceExtensions(settings, isTypst)) });

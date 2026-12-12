@@ -1,10 +1,14 @@
 import type { EditorView } from "@codemirror/view";
 import { insertText, wrapSelection } from "#lib/ts/editor-actions";
-import { openFind, openReplace } from "#lib/ts/editor/insert";
 import { buildLatexTable, insertList, wrapEnvironment } from "#lib/ts/editor/latex-actions";
-import type { ToolbarGroup } from "#lib/ts/editor/toolbar-groups";
+import { findGroup, QUICK_ADD_WIDTH, type ToolbarGroup } from "#lib/ts/editor/toolbar-groups";
 
-export function buildLatexToolbarGroups(view: EditorView | null, onassets: () => void, oncitations: () => void): ToolbarGroup[] {
+export function buildLatexToolbarGroups(
+  view: EditorView | null,
+  onassets: () => void,
+  oncitations: () => void,
+  oncomment: (() => void) | null,
+): ToolbarGroup[] {
   return [
     {
       id: "format",
@@ -27,6 +31,7 @@ export function buildLatexToolbarGroups(view: EditorView | null, onassets: () =>
         { icon: "ph:function", label: "Display math", run: () => wrapSelection(view, "\\[\n  ", "\n\\]", "x = y") },
         { icon: "ph:hash", label: "Numbered equation", run: () => wrapEnvironment(view, "equation", "x = y") },
       ],
+      extraWidth: QUICK_ADD_WIDTH,
     },
     {
       id: "lists",
@@ -70,14 +75,6 @@ export function buildLatexToolbarGroups(view: EditorView | null, onassets: () =>
         ],
       },
     },
-    {
-      id: "find",
-      label: "Find",
-      icon: "ph:magnifying-glass",
-      items: [
-        { icon: "ph:magnifying-glass", label: "Find", run: () => view && openFind(view) },
-        { icon: "ph:swap", label: "Search and replace", run: () => view && openReplace(view) },
-      ],
-    },
+    findGroup(view, oncomment),
   ];
 }

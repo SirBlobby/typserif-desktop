@@ -14,6 +14,7 @@
   import { currentSectionLevel, latexHeadingOptions, setSectionLevel } from "#lib/ts/editor/latex-actions";
   import type { DocumentLanguage } from "#lib/ts/document-language";
   import { clampMenu } from "#lib/ts/menu-position";
+  import MathQuickAdd from "./editor/MathQuickAdd.svelte";
   import { app } from "#lib/ts/state.svelte";
 
   interface Props {
@@ -23,9 +24,10 @@
     onassets: () => void;
     onpagesettings: () => void;
     oncitations: () => void;
+    oncomment?: (() => void) | null;
   }
 
-  let { view, language = "typst", disabled = false, onassets, onpagesettings, oncitations }: Props = $props();
+  let { view, language = "typst", disabled = false, onassets, onpagesettings, oncitations, oncomment = null }: Props = $props();
 
   let fonts = $state<string[]>([]);
   let selectedFont = $state("");
@@ -41,7 +43,7 @@
   const isLatex = $derived(language === "latex");
   const headingOptions = $derived(isLatex ? latexHeadingOptions : typstHeadingOptions);
   const groups = $derived(
-    isLatex ? buildLatexToolbarGroups(view, onassets, oncitations) : buildToolbarGroups(view, onassets, onpagesettings, oncitations),
+    isLatex ? buildLatexToolbarGroups(view, onassets, oncitations, oncomment) : buildToolbarGroups(view, onassets, onpagesettings, oncitations, oncomment),
   );
   const collapsed = $derived(collapsedGroupIds(groups, toolbarWidth));
 
@@ -150,6 +152,9 @@
           <Icon icon={item.icon} class="text-base" />
         </button>
       {/each}
+      {#if group.id === "math"}
+        <MathQuickAdd {view} {language} {disabled} />
+      {/if}
       {#if group.menu}
         {@render dropdownButton(`${group.id}:menu`, group.menu.icon, group.menu.label)}
       {/if}

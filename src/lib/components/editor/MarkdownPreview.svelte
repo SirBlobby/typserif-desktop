@@ -100,7 +100,7 @@
   .markdown :global(hr) { margin: 1.6em 0; border-color: var(--color-line); }
 
   .markdown :global(code) {
-    border-radius: 4px;
+    border-radius: 2px;
     background: var(--color-surface-sunken);
     padding: 0.1em 0.35em;
     font-family: ui-monospace, monospace;
@@ -109,7 +109,7 @@
 
   .markdown :global(pre) {
     overflow-x: auto;
-    border-radius: 8px;
+    border-radius: 4px;
     background: var(--color-surface-sunken);
     padding: 0.9em 1.1em;
   }
