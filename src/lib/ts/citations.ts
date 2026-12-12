@@ -72,6 +72,9 @@ export const bibliographyFiles = (path: string) => invoke<string[]>("citation_fi
 export const addCitation = (path: string, fileName: string, identifier: string) =>
   invoke<AddedEntry>("citation_add", { path, fileName, identifier });
 
+export const addLibraryItems = (path: string, fileName: string, items: Record<string, unknown>[]) =>
+  invoke<AddedEntry[]>("citation_add_items", { path, fileName, items });
+
 export const zoteroStatus = () => invoke<ZoteroStatus>("zotero_status");
 export const connectZotero = (apiKey: string) => invoke<ZoteroStatus>("zotero_connect", { apiKey });
 export const disconnectZotero = () => invoke<void>("zotero_disconnect");

@@ -2,6 +2,7 @@
   import type { EditorView } from "@codemirror/view";
   import Modal from "../Modal.svelte";
   import AddReferencePanel from "./AddReferencePanel.svelte";
+  import LibraryPanel from "./LibraryPanel.svelte";
   import ZoteroSyncPanel from "./ZoteroSyncPanel.svelte";
 
   interface Props {
@@ -15,12 +16,15 @@
 
   let { path, latex, view, onchanged, onopensettings, onclose }: Props = $props();
 
-  const tabs = [
-    { id: "add", label: "Add reference" },
-    { id: "zotero", label: "Zotero" },
-  ] as const;
+  type Tab = "add" | "library" | "zotero";
 
-  let activeTab = $state<"add" | "zotero">("add");
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "add", label: "Add reference" },
+    { id: "library", label: "Library" },
+    { id: "zotero", label: "Zotero" },
+  ];
+
+  let activeTab = $state<Tab>("add");
 </script>
 
 <Modal title="Citations" icon="ph:quotes" width="max-w-xl" {onclose}>
@@ -43,6 +47,8 @@
 
     {#if activeTab === "add"}
       <AddReferencePanel {path} {latex} {view} {onchanged} />
+    {:else if activeTab === "library"}
+      <LibraryPanel {path} {latex} {view} {onchanged} />
     {:else}
       <ZoteroSyncPanel {path} {onchanged} {onopensettings} />
     {/if}
