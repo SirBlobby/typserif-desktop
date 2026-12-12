@@ -40,7 +40,7 @@ Download `typserif-desktop_${VERSION}_aarch64.dmg` for Apple Silicon or `typseri
 ### Debian and Ubuntu
 
 ```bash
-wget "$BASE/typserif-desktop_${VERSION}_amd64.deb"
+curl -LO "$BASE/typserif-desktop_${VERSION}_amd64.deb"
 sudo apt install "./typserif-desktop_${VERSION}_amd64.deb"
 ```
 
@@ -51,7 +51,7 @@ Remove it with `sudo apt remove typserif-desktop`.
 ### Fedora
 
 ```bash
-wget "$BASE/typserif-desktop-${VERSION}-1.x86_64.rpm"
+curl -LO "$BASE/typserif-desktop-${VERSION}-1.x86_64.rpm"
 sudo dnf install "./typserif-desktop-${VERSION}-1.x86_64.rpm"
 ```
 
@@ -62,7 +62,7 @@ Remove it with `sudo dnf remove typserif-desktop`.
 ### Arch
 
 ```bash
-wget "$BASE/typserif-desktop-${VERSION}-1-x86_64.pkg.tar.zst"
+curl -LO "$BASE/typserif-desktop-${VERSION}-1-x86_64.pkg.tar.zst"
 sudo pacman -U "typserif-desktop-${VERSION}-1-x86_64.pkg.tar.zst"
 ```
 
@@ -79,27 +79,34 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Local first**: Every document is an ordinary file in a folder you choose. Nothing is locked in a database, and any other editor can open the same files.
 - **Two views**: A file viewer for browsing local and cloud files, and an editor view for writing.
 - **Single files or projects**: Open a lone `.typ` or `.tex` file, or a project folder with its own `typst.toml`, chapters, bibliography, and assets.
+- **Minimize instead of closing**: Turn it on in **Settings → System** to keep the app in the taskbar when you close the window. Closing it again from the taskbar quits.
 - **Tray and launch at login**: Keep the app running in the tray after you close the window, and start it when you sign in, in **Settings → System**. On Linux the tray icon needs `libayatana-appindicator`, and GNOME needs an extension to show tray icons. If you cannot see the icon, start the app again to bring the window back.
 - **LaTeX**: Create LaTeX documents and projects by picking the language when you create them. LaTeX is converted to Typst with [MiTeX](https://github.com/mitex-rs/mitex), so basic documents, sections, lists, tables, figures and math work, while packages, `\input` and bibliographies do not. For those, download [Tectonic](https://tectonic-typesetting.github.io) in **Settings → System**. It runs with time and size limits, but LaTeX files can read other files on your computer, so only open ones you trust. File thumbnails and HTML export still use MiTeX. `.tex` files get a LaTeX editor, toolbar and keyboard shortcuts, and sync with Typserif LaTeX documents.
 - **Live preview**: The preview recompiles as you type, redraws only the pages that changed with the ones on screen first, and follows whichever file you are editing rather than only the entrypoint. Saving is not required to see changes. The **View** menu shows the editor and preview, the editor only, or the preview only. Drag the line between the editor and preview to resize them, or double-click it to reset. In a Typst file, click the text to scroll the preview there, or click the preview to jump to its source.
 - **Editor**: Syntax highlighting for Typst, LaTeX, Markdown, BibTeX, YAML and TOML, autocompletion with labels, citations and files from the whole project, go to definition across files (`F12`), a formatting toolbar with heading sizes and quotes, page settings, inline diagnostics, Format document (`Shift+Alt+F` or the toolbar), and hover help and richer diagnostics from the bundled `tinymist` language server.
-- **Editor tools**: Find and search and replace, `Ctrl+/` to comment out lines, and quick insert for images, tables, project files, symbols and emoji.
+- **Editor tools**: Find and search and replace, `Ctrl+/` to comment out lines, and quick insert for images, tables, project files, symbols and emoji. The math menu next to the math buttons inserts fractions, roots, sums, integrals, accents and more, and matrices, determinants, vectors, cases and aligned equations of any size. Type `/matrix 3x3` or `/table 4x5` for the same.
 - **Commands**: Type `/` in the editor, or press `/` with text selected, to insert, format, export or change the view.
 - **Markdown files**: `.md` files in a project get a toolbar and a preview with the project's images. Images from other websites are not loaded.
 - **Type in the preview**: In **Preview only**, click a page and write there. Select text by dragging to format it from a small bar, press `/` for commands, and edit simple tables and images from a bar at the bottom. Comments and other people's cursors in the open file show on the page. Text that comes from code opens in a small editor instead.
 - **Preview window**: Choose **View > Preview in its own window** to move the preview to another screen.
 - **Error bar**: Errors show below the preview with the file, line, code and hints. Click one to jump to it.
-- **ZIP import**: Choose **New document > From ZIP** to turn a `.zip` archive into a project. In a project, drop a `.zip` file on a folder to unpack it there. Existing files are kept.
+- **Create menu**: **New** has the same Create and Import sections as the web: Document, LaTeX document, Project, Drawing, From template and Folder, then File, Word, Google Docs or Notion, ZIP archive and Git repository.
+- **Drawings**: Draw with Excalidraw. Drawings on this device are `.excalidraw` files that save on their own. Like on the web, no image files are made: a document or project file in the same folder can use `#image("Drawing-name.svg")` (or `.png` when it is turned on), with spaces in the name written as `-`. Cloud drawings are drawn together live with people on the web. Both come with templates and a shape library.
+- **Word, Google Docs and Notion**: Choose **New > Word, Google Docs or Notion** to turn a Word file into a Typst or LaTeX project with its pictures, or a Notion export (Markdown and CSV) into a project with a Typst file for each page. For Google Docs, download the document as Word first.
+- **ZIP import**: Choose **New > ZIP archive** to turn a `.zip` archive into a project. In a project, drop a `.zip` file on a folder to unpack it there. Existing files are kept.
 - **Tabs**: Keep several project files open. Each tab remembers its cursor and scroll position, and tabs reopen with the project. Drag tabs to reorder them. Undo history is kept when you switch files.
 - **Find files and text**: `Ctrl+P` opens a file by name, or a command after `/`. `Ctrl+Shift+F` searches the text of every file in a project.
 - **Outline**: Jump to any heading from the outline panel.
 - **Shortcuts**: Press `F1` to see every keyboard shortcut.
-- **Search**: Search the open folder and its subfolders from the title bar (`Ctrl+F`), with filters such as `type:image`, `modified:week`, `is:pending` or `larger:5mb`. `doc:` searches the text inside local documents and projects.
+- **Search**: Search the workspace and every shortcut folder from the title bar (`Ctrl+F`), wherever you are, with filters such as `type:image`, `modified:week`, `is:pending` or `larger:5mb`. `doc:` searches the text inside local documents and projects.
+- **Tags**: Choose **Tags** in an item's menu to tag files, folders, documents, projects and drawings on this device, then find them with `tag:` in search.
 - **Starred and recent**: Star folders, projects and documents to keep them in the sidebar, next to the ones you opened last.
 - **Cloud preview**: Choose **Preview** in the menu of a cloud document or project to see its pages live without downloading it.
 - **Sharing**: Choose **Share** in the menu of a cloud document, project or folder to invite people, change their roles, set up link sharing and see team members.
 - **Cloud search and storage**: In the cloud view, search names across the whole drive, or the text inside cloud documents with `doc:`. The sidebar shows how much storage is used.
-- **Cloud stars and trash**: Cloud stars are the same as on the web. Restore deleted cloud items from **Trash**, or delete them for good.
+- **Cloud stars and trash**: Cloud stars are the same as on the web. Deleting a cloud item moves it to the trash and shows **Undo**. Restore deleted cloud items from **Trash**, or delete them for good.
+- **Sync folder**: In **Settings → Account**, turn on **Keep a folder in sync with Typserif** to mirror your documents, projects and drawings into any workspace folder you choose (marked **Sync** in the file browser), in the same folders as the web drive, with team spaces in `Teams` and items shared with you in `Shared with me`. New items, renames, moves and deletions go both ways. Items deleted on the web move to the hidden `.typserif-trash` folder, and items deleted here move to the trash on the web. Turn it on with the same folder on each device to keep them in step.
+- **Several accounts**: Stay signed in to more than one account, on one server or several, and switch from the account menu or **Settings → Account**. Items you downloaded with one account only sync while that account is in use.
 - **Editor settings**: Word wrap, indent size, closing brackets, tabs, preview sync, error bar, font, font size, spell checking, line numbers and a minimap with three sizes.
 - **Review**: For cloud documents and projects open live, see who else is editing with their profile pictures, comment on text, reply and resolve threads, suggest edits that others accept or reject, save versions and browse, compare and restore version history.
 - **Export**: PDF, PNG, SVG, HTML and the source file, plus Word, LaTeX, Markdown and HTML through `pandoc`. LaTeX files are read as LaTeX by `pandoc`. Word, LaTeX, Markdown and HTML files can also be converted into Typst documents.
@@ -107,13 +114,15 @@ The AppImage runs on any distribution, so it also works as a fallback on Debian 
 - **Viewer**: Open PDFs and images from the file browser, the project file tree, or Typserif.
 - **Presenting**: Show the pages as full-screen slides with a laser pointer, pen, highlighter, slide overview and timer, or open a speaker view with the next slide and speaker notes while the slides play in a second window. See [Presenting](#presenting).
 - **Local folders**: Add shortcuts to folders anywhere on your computer to browse and edit them alongside the workspace, and give folders colors.
+- **Select several items**: Tick the box on a card or row, Ctrl or Cmd click, or Shift click for a range, then move, star or delete them together from the bar at the bottom. Ctrl+A selects everything in the folder and Escape clears.
 - **File explorer**: Folder selection, a right-click menu, drag and drop, rename, duplicate, move, reveal in your file manager, search, sorting by name, date or size, and grid or list views.
 - **Cloud workspace**: Browse your Typserif folders, documents, projects, and everything shared with you in a layout that matches the Typserif web drive, with search, sorting and grid or list view. Download what you want on this device and open it straight from the cloud view.
 - **Sync**: Three-way merge with a conflict resolver, plus optional automatic sync on a timer. Turn on **Sync changes from other apps** to sync every linked item while the app runs. Changes another app makes to the file you are editing live are merged in.
 - **Autosave**: Off by default, or every 5, 10, or 15 seconds.
+- **Backup**: In **Settings → Files**, save one ZIP with the workspace, your fonts and the reference library on this device, and, when signed in, everything in your Typserif account and teams.
 - **Citations**: Paste a DOI, arXiv, PubMed, PMC or Semantic Scholar ID to add a BibTeX or Hayagriva entry to a bibliography file, and sync Zotero libraries and collections into `.bib` or `.yml` files.
 - **Images and fonts**: Import from anywhere on disk, drag and drop, or pull from your Typserif assets. A searchable asset browser with previews sits in the editor toolbar.
-- **Thumbnails**: Documents and projects show their first compiled page; images show a preview.
+- **Thumbnails**: Documents, projects and PDFs show their first page, drawings show their image, and images show a preview.
 - **Image viewer**: Open images full screen with zoom and folder navigation.
 - **Templates**: Start a document or project from any template on Typst Universe, with the authors filled in. See [Templates](#templates).
 - **Server packages and templates**: Import packages from your Typserif server as `@username/name:version`. They are kept for offline use until you sign out. Templates from your server show next to Typst Universe, and cloud projects can be published as packages.
@@ -164,7 +173,9 @@ Fonts and images work the same way as in Typserif. A file is available to the co
 
 ### Fonts
 
-Import `.ttf`, `.otf`, `.ttc`, or `.otc` files through **Assets**, or place them in a folder beside your document. Typserif Desktop reads the family name embedded in the file and registers every weight and style under it.
+The **Fonts** page in the sidebar holds fonts for every document and project on this device. Add `.ttf`, `.otf`, `.ttc` or `.otc` files there, or search Google Fonts and add a whole family with one click, no account needed. When signed in, you can also download the fonts of your account and teams from Typserif and add Google Fonts to them.
+
+For a single project, import font files through **Assets**, or place them in a folder beside your document. Typserif Desktop reads the family name embedded in the file and registers every weight and style under it.
 
 ```typst
 #set text(font: "JetBrains Mono")
@@ -187,7 +198,10 @@ Images in the shared asset library are available to every project. Images inside
 Open **Citations** from the Insert group of the editor toolbar.
 
 - **Add reference**: Paste a DOI, arXiv ID, PubMed ID (PMID), PMC ID or Semantic Scholar paper ID, or a link to any of them, pick a bibliography file or name a new one, then **Look up** and **Add to** the file. Files ending in `.bib` get BibTeX entries and `.yml` or `.yaml` files get Hayagriva entries. **Insert citation** puts `@key`, or `\cite{key}` in a LaTeX file, at the cursor.
+- **Library**: Search the reference library on this device, and when signed in your Typserif and team libraries, and **Cite** a reference. It is added to the bibliography file and cited at the cursor. References already in the file are skipped.
 - **Zotero**: Connect Zotero once in **Settings → Citations** with a read-only API key from zotero.org. The key is stored on this computer. In the **Zotero** tab, pick a library, an optional collection and a file, then **Sync to** it. The refresh button updates the file later. Syncing replaces the whole file, so keep your own entries in a separate one.
+
+The **References** page in the sidebar manages a library kept on this device, which works without an account, and, when signed in, the same libraries as the web: collections, search, editing, adding by DOI, arXiv or PubMed, importing BibTeX, RIS or CSL JSON files, and exporting a `.bib` file.
 
 Bibliography files are ordinary files in the project or next to a single document, so they sync to Typserif like any other file. Lookups contact doi.org, with api.crossref.org as a fallback, api.ncbi.nlm.nih.gov for PubMed and PMC, and api.semanticscholar.org. Zotero sync contacts api.zotero.org.
 
@@ -420,9 +434,27 @@ Typserif Desktop is a community application and is not affiliated with, endorsed
 
 ## Previews
 
-<img src="images/preview1.png" alt="Typserif Desktop editor preview" />
-<img src="images/preview2.png" alt="Typserif Desktop project editor preview" />
-<img src="images/preview3.png" alt="Typserif Desktop editor preview" />
+<table>
+  <tr>
+    <td width="50%"><img src="images/workspace.png" alt="Workspace" width="100%"></td>
+    <td width="50%"><img src="images/editor.png" alt="Typst editor with live preview" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/latex.png" alt="LaTeX editor" width="100%"></td>
+    <td width="50%"><img src="images/drawing.png" alt="Drawing with Excalidraw" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/templates.png" alt="New from a template" width="100%"></td>
+    <td width="50%"><img src="images/references.png" alt="Reference library" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/fonts.png" alt="Fonts and Google Fonts" width="100%"></td>
+    <td width="50%"><img src="images/packages.png" alt="Packages" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/settings.png" alt="Settings" width="100%"></td>
+  </tr>
+</table>
 
 ## Donate
 
