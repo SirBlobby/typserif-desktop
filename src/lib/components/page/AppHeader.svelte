@@ -5,6 +5,7 @@
   import ExportMenu from "#lib/components/ExportMenu.svelte";
   import PreviewModeMenu from "#lib/components/PreviewModeMenu.svelte";
   import WindowControls from "#lib/components/WindowControls.svelte";
+  import AppLogo from "#lib/components/AppLogo.svelte";
   import PresentMenu from "#lib/components/presentation/PresentMenu.svelte";
   import SearchBar from "#lib/components/search/SearchBar.svelte";
   import { dialogs } from "#lib/ts/page/dialogs.svelte";
@@ -97,7 +98,7 @@
       <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]" title="Unsaved changes"></span>
     {/if}
   {:else}
-    <img src="/favicon.png" alt="Typserif Desktop" class="ml-1 h-5 w-5 rounded-md" />
+    <AppLogo sizeClass="ml-1 h-5 w-5" />
     <span data-tauri-drag-region class="ml-1 text-[13px] font-semibold tracking-tight">
       Typserif Desktop
     </span>
