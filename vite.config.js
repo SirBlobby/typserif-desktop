@@ -4,8 +4,8 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { compileBeforeStyles } from "./scripts/compile-before-styles.ts";
+import { excalidrawAssets } from "./scripts/excalidraw-assets.ts";
 
-// @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
 
 const svelteKitOptions = {
@@ -16,7 +16,7 @@ const svelteKitOptions = {
 };
 
 export default defineConfig(async () => ({
-  plugins: [compileBeforeStyles(), tailwindcss(), sveltekit(svelteKitOptions)],
+  plugins: [compileBeforeStyles(), tailwindcss(), sveltekit(svelteKitOptions), excalidrawAssets("static")],
 
   optimizeDeps: {
     rolldownOptions: {
