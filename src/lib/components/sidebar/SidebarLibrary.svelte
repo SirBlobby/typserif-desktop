@@ -10,11 +10,12 @@
     folder: "ph:folder-simple",
     project: "ph:folder-star",
     document: "ph:file-text",
+    drawing: "ph:pencil-simple-line",
     file: "ph:file",
   };
 
   function itemName(path: string) {
-    return (path.split("/").pop() ?? path).replace(/\.(typ|tex)$/i, "");
+    return (path.split("/").pop() ?? path).replace(/\.(typ|tex|excalidraw)$/i, "");
   }
 
   async function openItem(item: LibraryItem) {

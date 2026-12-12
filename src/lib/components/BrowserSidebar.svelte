@@ -132,14 +132,16 @@
     <div class="space-y-px">
       {@render groupLabel("Library")}
       <SidebarItem label="Packages" icon="ph:package" {collapsed} active={app.scope === "packages"} onclick={() => (app.scope = "packages")} />
+      <SidebarItem label="Fonts" icon="ph:text-aa" {collapsed} active={app.scope === "fonts"} onclick={() => (app.scope = "fonts")} />
+      <SidebarItem label="References" icon="ph:quotes" {collapsed} active={app.scope === "references"} onclick={() => (app.scope = "references")} />
       <SidebarItem label="Typst Universe" icon="ph:planet" {collapsed} trailingIcon="ph:arrow-square-out" onclick={() => openUrl(UNIVERSE_URL)} />
     </div>
   </nav>
 
-  <div class="border-t border-[var(--color-line)] {collapsed ? 'space-y-1 p-1.5' : 'px-2 py-1.5'}">
+  <div class="flex flex-col border-t border-[var(--color-line)] {collapsed ? 'gap-1.5 p-1.5' : 'gap-2 px-2 py-3'}">
     <SidebarStorage {collapsed} />
     <AccountMenu {collapsed} {onsettings} {onsignin} />
-    <div class="flex items-center gap-0.5 {collapsed ? 'flex-col' : 'pl-2'}">
+    <div class="flex items-center gap-1 {collapsed ? 'flex-col' : 'pl-1'}">
       {#if !collapsed}
         <span class="flex-1 text-[11px] text-[var(--color-ink-subtle)]">{version ? `v${version}` : ""}</span>
       {/if}

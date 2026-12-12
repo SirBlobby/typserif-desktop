@@ -22,6 +22,7 @@
     folder: { icon: "mdi:folder", color: "text-[var(--color-ink-subtle)]" },
     project: { icon: "mdi:folder-star", color: "text-indigo-500" },
     document: { icon: "mdi:file-document", color: "text-[var(--color-accent)]" },
+    drawing: { icon: "mdi:draw", color: "text-orange-500" },
     file: { icon: "", color: "text-[var(--color-success)]" },
   };
 

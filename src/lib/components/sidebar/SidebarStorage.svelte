@@ -16,6 +16,19 @@
   const isFull = $derived(quota > 0 && used >= quota);
   const label = $derived(quota > 0 ? `${formatBytes(used)} of ${formatBytes(quota)}` : `${formatBytes(used)} used`);
   const spaceName = $derived(activeCloudSpace()?.name ?? "Cloud storage");
+  const breakdown = $derived(
+    storage
+      ? [
+          ["Documents", storage.documents_size_bytes],
+          ["Files", storage.files_size_bytes],
+          ["Projects", storage.projects_size_bytes],
+          ["Fonts", storage.fonts_size_bytes],
+          ["Trash", storage.trash_size_bytes],
+        ]
+          .map(([name, bytes]) => `${name} ${formatBytes(Number(bytes))}`)
+          .join(" · ")
+      : "",
+  );
 
   $effect(() => {
     const space = app.cloudSpace;
@@ -38,11 +51,11 @@
 </script>
 
 {#if storage && collapsed}
-  <div class="flex justify-center py-1.5 {isFull ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]'}" title="{spaceName}: {label}">
+  <div class="flex justify-center py-1.5 {isFull ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]'}" title="{spaceName}: {label}. {breakdown}">
     <Icon icon="ph:hard-drives" class="text-base" />
   </div>
 {:else if storage}
-  <div class="px-2 pb-1.5 pt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+  <div class="px-1 text-[11px] text-[var(--color-ink-muted)]" title={breakdown}>
     <div class="flex justify-between gap-2">
       <span class="truncate">{spaceName}</span>
       <span class="shrink-0 tabular-nums {isFull ? 'text-[var(--color-danger)]' : ''}">{label}</span>

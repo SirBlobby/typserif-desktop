@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import TagPickerModal from "./TagPickerModal.svelte";
   import RecentRow from "./RecentRow.svelte";
-  import { loadTags, tagPickerStore } from "#lib/ts/tags";
+  import { cloudTagLibrary, loadTags, tagPickerStore } from "#lib/ts/tags";
   import Icon from "@iconify/svelte";
   import * as api from "#lib/ts/api";
   import type { CloudFile, CloudFolder } from "#lib/ts/api";
@@ -10,6 +10,7 @@
     cloudSortOptions,
     defaultCloudFilters,
     documentEntry,
+    drawingEntry,
     fileEntry,
     folderEntry,
     matchesSearch,
@@ -31,7 +32,8 @@
     setError,
   } from "#lib/ts/state.svelte";
   import { driveSearch } from "#lib/ts/drive-search.svelte";
-  import type { CreateOption } from "#lib/ts/menu-actions";
+  import { cloudCreateItems } from "#lib/ts/page/create-items";
+  import { openCloudDrawing } from "#lib/ts/drawing/open.svelte";
   import { teamIcon } from "#lib/ts/team-icons";
   import type { ShareItem } from "#lib/ts/sharing";
   import { cloudSearch } from "#lib/ts/cloud-search.svelte";
@@ -64,7 +66,6 @@
     ondeletedocument: (documentId: string) => void;
     onnewcloudproject: () => void;
     onnewclouddocument: () => void;
-    onnewcloudfolder: () => void;
     onrenamecloudfolder: (folder: CloudFolder) => void;
     ondeletecloudfolder: (folder: CloudFolder) => void;
     onsignin: () => void;
@@ -84,7 +85,6 @@
     ondeletedocument,
     onnewcloudproject,
     onnewclouddocument,
-    onnewcloudfolder,
     onrenamecloudfolder,
     ondeletecloudfolder,
     onsignin,
@@ -118,6 +118,7 @@
     downloadDocument: (documentId, title) => ondownloaddocument(documentId, title),
     removeDownload: (path) => onremovedownload(path),
     deleteDocument: (documentId) => ondeletedocument(documentId),
+    openDrawing: (drawing) => openCloudDrawing(drawing.id, drawing.title, drawing.role),
     cloneProject: (projectId, name) => oncloneproject(projectId, name),
     deleteProject: (projectId) => ondeleteproject(projectId),
     publishProject: (projectId, name) => onpublishproject(projectId, name),
@@ -133,7 +134,7 @@
     isStarred: (kind, id) => cloudStars.has(kind, id),
     toggleStar: (kind, id) => cloudStars.toggle(kind, id),
     canChangeSpace: () => showActions,
-    editTags: (kind, id, name) => tagPickerStore.set({ kind, id, name }),
+    editTags: (kind, id, name) => tagPickerStore.set({ kind: kind === "drawing" ? "document" : kind, id, name }),
   };
 
   const inShared = $derived(app.cloudFolder === "shared");
@@ -152,10 +153,7 @@
         ],
   );
 
-  const createOptions: CreateOption[] = [
-    { label: "Project", description: "Multi-file workspace", icon: "mdi:folder-star", color: "text-indigo-500", run: () => onnewcloudproject() },
-    { label: "Folder", description: "Organize your files", icon: "mdi:folder-plus", color: "text-yellow-500", run: () => onnewcloudfolder() },
-  ];
+  const createItems = $derived(cloudCreateItems());
 
   const searchingDrive = $derived(driveSearch.active && driveSearch.documentText === null && !inShared && app.account !== null);
   const shown = $derived(
@@ -187,6 +185,7 @@
     ...shown.folders.map((folder) => folderEntry(folder, handlers)),
     ...shown.projects.map((project) => projectEntry(project, linkedProject(project.id), handlers)),
     ...shown.documents.map((document) => documentEntry(document, linkedDocument(document.id), handlers)),
+    ...app.cloudDrawings.map((drawing) => drawingEntry(drawing, handlers)),
     ...shown.files.map((file) => fileEntry(file, handlers)),
   ]);
 
@@ -198,7 +197,7 @@
     ...visibleEntries.filter((entry) => entry.kind === "project"),
   ]);
   const tileEntries = $derived(
-    visibleEntries.filter((entry) => entry.kind === "document" || entry.kind === "file"),
+    visibleEntries.filter((entry) => entry.kind === "document" || entry.kind === "drawing" || entry.kind === "file"),
   );
 
   $effect(() => {
@@ -256,7 +255,7 @@
     try {
       if (entry.kind === "folder") await api.cloudMoveFolder(entry.id, folderId);
       else if (entry.kind === "project") await api.cloudMoveProject(entry.id, folderId);
-      else if (entry.kind === "document") await api.cloudMoveDocument(entry.id, folderId);
+      else if (entry.kind === "document" || entry.kind === "drawing") await api.cloudMoveDocument(entry.id, folderId);
       else await api.cloudMoveFile(entry.id, folderId);
       await refreshCloud();
     } catch (error) {
@@ -319,13 +318,13 @@
       loading={app.cloudLoading}
       {dropTarget}
       uploadLabel="Upload"
-      {createOptions}
+      {createItems}
+      importItems={[]}
       {controls}
       onnavigate={navigate}
       ondragovercrumb={allowDrop}
       ondragleavecrumb={leaveDrop}
       ondropcrumb={dropOn}
-      onnewdocument={onnewclouddocument}
       onupload={onuploadfile}
     />
 
@@ -451,5 +450,5 @@
 {/if}
 
 {#if $tagPickerStore}
-  <TagPickerModal target={$tagPickerStore} />
+  <TagPickerModal target={$tagPickerStore} library={cloudTagLibrary} onclose={() => tagPickerStore.set(null)} />
 {/if}

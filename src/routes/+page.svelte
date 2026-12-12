@@ -13,8 +13,11 @@
   import PresentationMode from "#lib/components/PresentationMode.svelte";
   import Preview from "#lib/components/Preview.svelte";
   import ShortcutsPanel from "#lib/components/ShortcutsPanel.svelte";
+  import Toasts from "#lib/components/Toasts.svelte";
   import SplitDivider from "#lib/components/SplitDivider.svelte";
   import CloudView from "#lib/components/cloud/CloudView.svelte";
+  import DrawingView from "#lib/components/drawing/DrawingView.svelte";
+  import { isDrawingPath, openDrawing } from "#lib/ts/drawing/open.svelte";
   import TrashView from "#lib/components/cloud/TrashView.svelte";
   import EditorContextMenu from "#lib/components/editor/EditorContextMenu.svelte";
   import EditorTabBar from "#lib/components/editor/EditorTabBar.svelte";
@@ -29,6 +32,8 @@
   import SourcePopupHeader from "#lib/components/editor/SourcePopupHeader.svelte";
   import InsertDialogs from "#lib/components/editor/insert/InsertDialogs.svelte";
   import PackagesView from "#lib/components/packages/PackagesView.svelte";
+  import ReferencesView from "#lib/components/references/ReferencesView.svelte";
+  import FontsView from "#lib/components/fonts/FontsView.svelte";
   import AppDialogs from "#lib/components/page/AppDialogs.svelte";
   import AppHeader from "#lib/components/page/AppHeader.svelte";
   import AppNotices from "#lib/components/page/AppNotices.svelte";
@@ -85,7 +90,8 @@
   import { buildPageActions, registerPageActions } from "#lib/ts/editor/slash/page-actions";
   import { registerHotkey, unregisterAll } from "#lib/ts/hotkeys";
   import { openCloudFile, uploadCloudFiles } from "#lib/ts/page/cloud-actions";
-  import { convertDocuments, createTemplateEntry, importZip, openGit } from "#lib/ts/page/entry-actions";
+  import { requestCloudDelete } from "#lib/ts/page/cloud-delete";
+  import { createTemplateEntry, openGit } from "#lib/ts/page/entry-actions";
   import { exportAs } from "#lib/ts/page/export-actions";
   import { importFiles } from "#lib/ts/page/target-actions";
   import type { PresentationLayout } from "#lib/ts/presentation-sync";
@@ -292,12 +298,8 @@
             onnewfromtemplate={() => (app.scope = "templates")}
             oninstallpackage={(entry) => (dialogs.current = { kind: "install-local-package", entry })}
             ongit={(entry) => (dialogs.current = { kind: "git", path: entry.path })}
-            onimportgit={() => (dialogs.current = { kind: "import-git" })}
-            onimportzip={importZip}
-            onnewfolder={() => (dialogs.current = { kind: "new-folder" })}
             onnewdocument={() => (dialogs.current = { kind: "new-document" })}
             onupload={importFiles}
-            onconvert={convertDocuments}
             onrename={(entry) => (dialogs.current = { kind: "rename-entry", entry })}
             ondelete={(entry) => (dialogs.current = { kind: "delete-entry", entry })}
             onlink={(entry) => (dialogs.current = { kind: "link-entry", entry })}
@@ -307,6 +309,10 @@
           />
         {:else if app.scope === "packages"}
           <PackagesView />
+        {:else if app.scope === "references"}
+          <ReferencesView />
+        {:else if app.scope === "fonts"}
+          <FontsView />
         {:else if app.scope === "trash" && app.account}
           <TrashView />
         {:else if app.scope === "templates"}
@@ -318,25 +324,27 @@
             onremovedownload={removeDownloadedDocument}
             ondownloadfile={downloadCloudFile}
             onopenfile={openCloudFile}
-            ondeletefile={(id) => (dialogs.current = { kind: "delete-cloud-file", id })}
+            ondeletefile={(id) => requestCloudDelete("file", id, { kind: "delete-cloud-file", id })}
             onuploadfile={uploadCloudFiles}
             onrenamefile={(file) => (dialogs.current = { kind: "rename-cloud-file", file })}
             onnewcloudproject={() => (dialogs.current = { kind: "new-cloud-project" })}
             onnewclouddocument={() => (dialogs.current = { kind: "new-cloud-document" })}
-            onnewcloudfolder={() => (dialogs.current = { kind: "new-cloud-folder" })}
             onrenamecloudfolder={(folder) =>
               (dialogs.current = { kind: "rename-cloud-folder", folder })}
-            ondeletecloudfolder={(folder) =>
-              (dialogs.current = { kind: "delete-cloud-folder", folder })}
+            ondeletecloudfolder={(folder) => requestCloudDelete("folder", folder.id, { kind: "delete-cloud-folder", folder })}
             oncloneproject={(id, name) =>
               (dialogs.current = { kind: "clone-cloud-project", id, name })}
-            ondeleteproject={(id) => (dialogs.current = { kind: "delete-cloud-project", id })}
+            ondeleteproject={(id) => requestCloudDelete("project", id, { kind: "delete-cloud-project", id })}
             onpublishproject={(id, name) => (dialogs.current = { kind: "publish-cloud-project", id, name })}
-            ondeletedocument={(id) => (dialogs.current = { kind: "delete-cloud-document", id })}
+            ondeletedocument={(id) => requestCloudDelete("document", id, { kind: "delete-cloud-document", id })}
             onsignin={() => (dialogs.current = { kind: "login" })}
           />
         {/if}
       </div>
+    {:else if app.view === "drawing" && openDrawing.current}
+      {#key openDrawing.current}
+        <DrawingView drawing={openDrawing.current} template={openDrawing.template} />
+      {/key}
     {:else}
       <div data-focus-hidden class="contents">
         <EditorSidebar view={editorView} collapsed={sidebarCollapsed} ontoggle={toggleSidebar} />
@@ -367,6 +375,7 @@
                   onassets={() => (dialogs.current = { kind: "assets" })}
                   onpagesettings={() => (dialogs.current = { kind: "page-settings" })}
                   oncitations={() => (dialogs.current = { kind: "citations" })}
+                  oncomment={commentOnSelection}
                 />
               {:else if fileKind === "markdown"}
                 <MarkdownFormattingBar view={editorView} />
@@ -415,6 +424,11 @@
                 />
               </div>
               <ReviewLayer view={editorView} title={app.target?.path.split("/").pop() ?? app.activePath} />
+            {/key}
+          {:else if app.target && app.activePath && isDrawingPath(app.activePath)}
+            {@const drawingPath = `${app.target.path}/${app.activePath}`}
+            {#key drawingPath}
+              <DrawingView drawing={{ kind: "local", path: drawingPath, name: app.activePath.replace(/\.excalidraw$/i, "") }} template={null} embedded />
             {/key}
           {:else if app.target && app.activePath && api.isViewablePath(app.activePath)}
             {@const viewPath = `${app.target.path}/${app.activePath}`}
@@ -534,6 +548,7 @@
 {/if}
 
 <DropOverlay />
+<Toasts />
 <EntryDialogs />
 <CloudDialogs />
 <TargetDialogs view={editorView} />

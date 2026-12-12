@@ -25,7 +25,7 @@ export async function publishCloudProject(projectId: string) {
   }
 }
 
-const currentCloudFolder = () =>
+export const currentCloudFolder = () =>
   app.cloudFolder === "shared" ? null : app.cloudFolder;
 
 export const linkEntry = (entry: BrowseEntry) =>

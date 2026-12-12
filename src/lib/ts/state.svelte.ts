@@ -21,6 +21,7 @@ import {
 } from "./cloud-sync";
 import { clearCloudSpaces, refreshCloudSpaces } from "./cloud-spaces";
 import { library } from "./library.svelte";
+import { listCloudDrawings } from "./drawing/cloud";
 import { editorTabs } from "./editor/tabs.svelte";
 import type { CollabSession } from "./yjs-client";
 import { LivePreview } from "./preview/live-preview";
@@ -42,8 +43,8 @@ import type {
   TargetInfo,
 } from "./api";
 
-export type Scope = "local" | "cloud" | "packages" | "templates" | "trash";
-export type View = "files" | "editor";
+export type Scope = "local" | "cloud" | "packages" | "templates" | "trash" | "references" | "fonts";
+export type View = "files" | "editor" | "drawing";
 export type LspStatus = "off" | "starting" | "on" | "unavailable";
 export type ThemePreference = "light" | "dark" | "system";
 export type TextScale = "small" | "default" | "large" | "xlarge";
@@ -64,6 +65,8 @@ interface AppState {
   scope: Scope;
   settings: Settings | null;
   account: Account | null;
+  serverFeatures: string[];
+  mirrorFolder: string | null;
 
   currentDir: string;
   entries: BrowseEntry[];
@@ -75,6 +78,7 @@ interface AppState {
   cloudFolders: CloudFolder[];
   cloudFolderTree: CloudFolder[];
   cloudDocuments: CloudDocument[];
+  cloudDrawings: CloudDocument[];
   cloudFiles: CloudFile[];
   cloudLoading: boolean;
   cloudOffline: boolean;
@@ -116,6 +120,8 @@ export const app = $state<AppState>({
   scope: "local",
   settings: null,
   account: null,
+  serverFeatures: [],
+  mirrorFolder: null,
 
   currentDir: "",
   entries: [],
@@ -127,6 +133,7 @@ export const app = $state<AppState>({
   cloudFolders: [],
   cloudFolderTree: [],
   cloudDocuments: [],
+  cloudDrawings: [],
   cloudFiles: [],
   cloudLoading: false,
   cloudOffline: false,
@@ -394,10 +401,22 @@ export async function refreshEntries() {
   await browseTo(app.currentDir);
 }
 
+export type ServerFeature = "drawings" | "references" | "fonts" | "renames" | "drawing-scenes";
+
+export function serverHas(feature: ServerFeature) {
+  return app.account !== null && app.serverFeatures.includes(feature);
+}
+
+async function refreshServerFeatures() {
+  const serverUrl = app.settings?.server_url ?? (await api.getSettings()).server_url;
+  app.serverFeatures = await api.cloudCheckCompatibility(serverUrl).then((status) => status.features ?? [], () => []);
+}
+
 export async function refreshAccount() {
   try {
     app.account = await api.cloudAccount();
     if (app.account) {
+      await refreshServerFeatures();
       fetchCustomThemes().then(updateCustomThemes, () => {});
       await refreshCloudSpaces();
       await refreshCloudProjects();
@@ -423,15 +442,17 @@ export async function refreshCloudProjects() {
 interface CloudSnapshot {
   folders: CloudFolder[];
   documents: CloudDocument[];
+  drawings?: CloudDocument[];
   projects: ProjectSummary[];
   files: CloudFile[];
 }
 
 function cloudCacheKey() {
-  return `cloud:${app.cloudSpace ?? "personal"}:${app.cloudFolder ?? "root"}`;
+  return `cloud:${app.account?.email ?? ""}:${app.cloudSpace ?? "personal"}:${app.cloudFolder ?? "root"}`;
 }
 
 function applyCloudSnapshot(snapshot: CloudSnapshot) {
+  app.cloudDrawings = snapshot.drawings ?? [];
   if (app.cloudFolder === "shared") {
     app.cloudDocuments = snapshot.documents;
     app.cloudProjects = snapshot.projects;
@@ -464,16 +485,17 @@ export async function refreshCloud() {
 
     let snapshot: CloudSnapshot;
     if (app.cloudFolder === "shared") {
-      const shared = await api.cloudListShared();
-      snapshot = { folders: [], documents: shared.documents, projects: shared.projects, files: [] };
+      const [shared, drawings] = await Promise.all([api.cloudListShared(), (serverHas("drawings") ? listCloudDrawings("shared") : Promise.resolve([]))]);
+      snapshot = { folders: [], documents: shared.documents, drawings, projects: shared.projects, files: [] };
     } else {
-      const [folders, documents, projects, files] = await Promise.all([
+      const [folders, documents, projects, files, drawings] = await Promise.all([
         api.cloudListFolders(),
         api.cloudListDocuments(app.cloudFolder),
         api.cloudListProjects(),
         api.cloudListFiles(app.cloudFolder),
+        serverHas("drawings") ? listCloudDrawings(app.cloudFolder) : Promise.resolve([]),
       ]);
-      snapshot = { folders, documents, projects, files };
+      snapshot = { folders, documents, drawings, projects, files };
     }
 
     applyCloudSnapshot(snapshot);

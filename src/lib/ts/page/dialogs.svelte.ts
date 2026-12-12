@@ -10,6 +10,8 @@ export type Dialog =
   | { kind: "import-git" }
   | { kind: "new-folder" }
   | { kind: "new-document" }
+  | { kind: "new-drawing"; cloud: boolean }
+  | { kind: "import-document" }
   | { kind: "rename-entry"; entry: BrowseEntry }
   | { kind: "delete-entry"; entry: BrowseEntry }
   | { kind: "link-entry"; entry: BrowseEntry }

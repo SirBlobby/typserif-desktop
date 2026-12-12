@@ -19,9 +19,12 @@ export function recordOpenedTarget(path: string) {
 
 export async function fetchRecent(): Promise<RecentItem[]> {
   try {
-    const items = await reviewRequest<RecentItem[]>("GET", "/recent");
-    return items.filter((item) => item.language !== "drawing");
+    return await reviewRequest<RecentItem[]>("GET", "/recent");
   } catch {
     return [];
   }
+}
+
+export function clearCloudRecent() {
+  return reviewRequest<void>("DELETE", "/recent");
 }

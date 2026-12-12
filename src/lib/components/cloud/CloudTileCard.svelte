@@ -15,8 +15,8 @@
 
   let { entry, thumbnail, onmenu, ondragstart, ondragend }: Props = $props();
 
-  const isDocument = $derived(entry.kind === "document");
-  const placeholderIcon = $derived(isDocument ? "ph:file-text" : fileIcon(entry.name));
+  const isDocument = $derived(entry.kind === "document" || entry.kind === "drawing");
+  const placeholderIcon = $derived(entry.kind === "drawing" ? "mdi:draw" : isDocument ? "ph:file-text" : fileIcon(entry.name));
   const dateLabel = $derived(
     `${isDocument ? "Edited" : "Uploaded"} ${formatShortDate(entry.modified)}`,
   );
@@ -74,7 +74,7 @@
         <Icon icon="mdi:dots-vertical" class="text-xl" />
       </button>
     </div>
-    <div class="mt-2"><TagChips kind={entry.kind} id={entry.id} /></div>
+    <div class="mt-2"><TagChips kind={entry.kind === "drawing" ? "document" : entry.kind} id={entry.id} /></div>
     <p class="pointer-events-none mt-2 flex items-center gap-1 text-xs text-[var(--color-ink-muted)]">
       <Icon icon={isDocument ? "mdi:clock-outline" : isFontName(entry.name) ? "mdi:format-font" : "mdi:image-outline"} class="text-sm" />
       {dateLabel}

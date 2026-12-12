@@ -40,6 +40,11 @@ class Library {
     this.save();
   }
 
+  clearRecent() {
+    this.recent = [];
+    this.save();
+  }
+
   removed(path: string) {
     const remains = (item: LibraryItem) => item.path !== path && !item.path.startsWith(`${path}/`);
     this.recent = this.recent.filter(remains);

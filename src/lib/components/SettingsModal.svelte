@@ -39,6 +39,11 @@
     type TextScale,
   } from "#lib/ts/state.svelte";
   import { signOut } from "#lib/ts/account";
+  import SavedAccountsCard from "./settings/SavedAccountsCard.svelte";
+  import MirrorCard from "./settings/MirrorCard.svelte";
+  import AppLogo from "./AppLogo.svelte";
+  import BackupCard from "./settings/BackupCard.svelte";
+  import RecentCard from "./settings/RecentCard.svelte";
 
   interface Props {
     initialSection?: Section;
@@ -418,6 +423,8 @@
               </select>
             </SettingsRow>
           </SettingsCard>
+          <RecentCard />
+          <BackupCard />
         </div>
       {:else if section === "appearance"}
         <SettingsHeader title="Appearance" description="The same themes as Typserif, in light or dark." icon="ph:palette" />
@@ -529,6 +536,10 @@
             </div>
           </SettingsCard>
 
+          <SavedAccountsCard {onsignin} />
+
+          <MirrorCard />
+
           <SettingsCard title="Server">
             <SettingsRow label="Typserif server" description="The address of your Typserif instance." stacked>
               <div class="flex w-full flex-col gap-1">
@@ -620,7 +631,7 @@
         <div class="flex flex-col gap-4">
           <SettingsCard>
             <div class="flex items-center gap-3 px-4 py-3">
-              <img src="/favicon.png" alt="Typserif Desktop" class="h-11 w-11 rounded-xl" />
+              <AppLogo sizeClass="h-11 w-11" />
               <div>
                 <p class="text-sm font-semibold">Typserif Desktop</p>
                 <p class="text-xs text-[var(--color-ink-muted)]">A local editor for Typst documents</p>

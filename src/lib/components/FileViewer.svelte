@@ -2,7 +2,9 @@
   import { untrack } from "svelte";
   import { matchesSearch, type SearchItem, type SearchState } from "#lib/ts/search-filters";
   import Icon from "@iconify/svelte";
-  import type { CreateOption } from "#lib/ts/menu-actions";
+  import { localCreateItems, localImportItems } from "#lib/ts/page/create-items";
+  import { openLocalDrawing } from "#lib/ts/drawing/open.svelte";
+  import { pdfThumbnail } from "#lib/ts/pdf";
   import { localActions } from "#lib/ts/local-actions";
   import * as api from "#lib/ts/api";
   import type { BrowseEntry } from "#lib/ts/api";
@@ -18,6 +20,15 @@
   import LocalListView from "./local/LocalListView.svelte";
   import LocalTileCard from "./local/LocalTileCard.svelte";
   import { isContainer } from "#lib/ts/local-entries";
+  import ConfirmModal from "./ConfirmModal.svelte";
+  import SelectionBar from "./drive/SelectionBar.svelte";
+  import FolderPickerModal from "./local/FolderPickerModal.svelte";
+  import { LocalSelection } from "#lib/ts/local-selection.svelte";
+  import { refreshMirrorFolder } from "#lib/ts/mirror";
+  import TagPickerModal from "./cloud/TagPickerModal.svelte";
+  import { deviceTagLibrary, deviceTagNames, deviceTagsByPath, loadDeviceTags } from "#lib/ts/device-tags";
+  import type { TagTarget } from "#lib/ts/tag-library";
+  import { allStarred, deleteEntries, describeEntries, isStarrable, moveEntries, setStarred } from "#lib/ts/local-bulk";
   import {
     allSortOptions,
     defaultViewFilters,
@@ -38,38 +49,30 @@
   } from "#lib/ts/state.svelte";
 
   interface Props {
-    onnewfolder: () => void;
     onnewproject: () => void;
     onnewfromtemplate: () => void;
     onnewdocument: () => void;
     onupload: () => void;
-    onconvert: () => void;
     onrename: (entry: BrowseEntry) => void;
     ondelete: (entry: BrowseEntry) => void;
     onlink: (entry: BrowseEntry) => void;
     onsavetocloud: (entry: BrowseEntry) => void;
     oninstallpackage: (entry: BrowseEntry) => void;
     ongit: (entry: BrowseEntry) => void;
-    onimportgit: () => void;
-    onimportzip: () => void;
     onviewfile: (paths: string[], index: number) => void;
   }
 
   let {
-    onnewfolder,
     onnewproject,
     onnewfromtemplate,
     onnewdocument,
     onupload,
-    onconvert,
     onrename,
     ondelete,
     onlink,
     onsavetocloud,
     oninstallpackage,
     ongit,
-    onimportgit,
-    onimportzip,
     onviewfile,
   }: Props = $props();
 
@@ -92,13 +95,12 @@
 
   $effect(() => {
     app.entries;
-    const folder = app.currentDir;
     if (!searching) {
       nestedEntries = null;
       return;
     }
     let cancelled = false;
-    api.searchEntries(folder).then(
+    api.searchEntries().then(
       (found) => {
         if (!cancelled) nestedEntries = found;
       },
@@ -113,9 +115,11 @@
 
   function parentLabel(entry: BrowseEntry) {
     if (!searching) return "";
-    const base = app.currentDir ? `${app.currentDir}/` : "";
-    const relative = entry.path.slice(base.length);
-    return relative.includes("/") ? `In ${relative.slice(0, relative.lastIndexOf("/"))}` : "";
+    const parent = entry.path.includes("/") ? entry.path.slice(0, entry.path.lastIndexOf("/")) : "";
+    const shortcut = shortcutForPath(entry.path);
+    if (!shortcut) return parent ? `In Workspace/${parent}` : "In Workspace";
+    const inside = parent.slice(shortcut.browse_path.length).replace(/^\//, "");
+    return inside ? `In ${shortcut.name}/${inside}` : `In ${shortcut.name}`;
   }
 
   function openContextMenu(event: MouseEvent, entry: BrowseEntry) {
@@ -143,18 +147,13 @@
       installPackage: oninstallpackage,
       openGit: ongit,
       rename: onrename,
+      editTags: (entry: BrowseEntry) => (tagTarget = { kind: entry.kind, id: entry.path, name: entry.name }),
       remove: ondelete,
     });
   }
 
-  const createOptions: CreateOption[] = [
-    { label: "Project", description: "Multi-file workspace", icon: "mdi:folder-star", color: "text-indigo-500", run: () => onnewproject() },
-    { label: "From template", description: "Start from a Typst Universe template", icon: "mdi:view-grid-plus-outline", color: "text-sky-500", run: () => onnewfromtemplate() },
-    { label: "Folder", description: "Organize your files", icon: "mdi:folder-plus", color: "text-yellow-500", run: () => onnewfolder() },
-    { label: "Convert to Typst", description: "From Word, LaTeX, Markdown or HTML", icon: "mdi:file-import", color: "text-purple-500", run: () => onconvert() },
-    { label: "From ZIP", description: "Project from a .zip archive", icon: "mdi:folder-zip-outline", color: "text-amber-500", run: () => onimportzip() },
-    { label: "From Git", description: "Import and sync a repository", icon: "mdi:git", color: "text-orange-500", run: () => onimportgit() },
-  ];
+  const createItems = localCreateItems();
+  const importItems = localImportItems();
 
   const trail = $derived(breadcrumbs());
   const headerTitle = $derived(trail.at(-1)?.name ?? "Workspace");
@@ -172,16 +171,17 @@
     const states: SearchState[] = ["device"];
     if (entry.cloud_project_id || entry.cloud_linked) states.push("cloud");
     if (entry.sync_state === "pending") states.push("pending");
-    return { name: entry.name, kind: entry.kind, modified: entry.modified, size: entry.size, states };
+    return { name: entry.name, kind: entry.kind, modified: entry.modified, size: entry.size, states, tags: deviceTagNames(entry.path) };
   }
 
-  const visibleEntries = $derived(
-    sortByFilters(
+  const visibleEntries = $derived.by(() => {
+    void $deviceTagsByPath;
+    return sortByFilters(
       searchedEntries.filter((entry) => matchesSearch(searchItem(entry), driveSearch.tokens, driveSearch.text, "local")),
       filters,
       (entry) => entry,
-    ),
-  );
+    );
+  });
   const visibleContainers = $derived(visibleEntries.filter(isContainer));
   const visibleDocuments = $derived(visibleEntries.filter((entry) => !isContainer(entry)));
 
@@ -189,15 +189,15 @@
 
   $effect(() => {
     const shown = searching ? visibleDocuments.slice(0, MAX_SEARCH_THUMBNAILS) : visibleDocuments;
-    const pending = shown.map((entry) => entry.path);
+    const pending = shown.map((entry) => ({ path: entry.path, modified: entry.modified }));
     let cancelled = false;
 
     (async () => {
-      for (const path of pending) {
+      for (const { path, modified } of pending) {
         if (cancelled) return;
         if (untrack(() => thumbs[path])) continue;
         try {
-          const result = await api.thumbnail(path);
+          const result = api.isPdfPath(path) ? await pdfThumbnail(path, modified) : await api.thumbnail(path);
           if (!cancelled) thumbs[path] = result;
         } catch {
           continue;
@@ -283,8 +283,55 @@
       browseTo(entry.path);
     } else if (entry.kind === "project" || entry.kind === "document") {
       openTarget(entry.path);
+    } else if (entry.kind === "drawing") {
+      openLocalDrawing(entry.path);
     } else if (api.isViewablePath(entry.path)) {
       viewFile(entry.path);
+    }
+  }
+
+  const selection = new LocalSelection();
+  let tagTarget = $state<TagTarget | null>(null);
+
+  loadDeviceTags();
+
+  $effect(() => {
+    void app.account;
+    untrack(() => refreshMirrorFolder());
+  });
+  let bulkBusy = $state(false);
+  let bulkDialog = $state<"move" | "delete" | null>(null);
+  const orderedPaths = () => visibleEntries.map((entry) => entry.path);
+  const selectedEntries = $derived(visibleEntries.filter((entry) => selection.has(entry.path)));
+  const selectionFor = (entry: BrowseEntry) => selection.itemSelection(entry.path, orderedPaths);
+
+  $effect(() => {
+    void app.currentDir;
+    untrack(() => selection.clear());
+  });
+
+  $effect(() => {
+    const available = new Set(visibleEntries.map((entry) => entry.path));
+    untrack(() => selection.retain(available));
+  });
+
+  async function runBulk(action: () => Promise<number>, verb: string) {
+    bulkBusy = true;
+    bulkDialog = null;
+    const failed = await action();
+    bulkBusy = false;
+    selection.clear();
+    await refreshEntries();
+    if (failed > 0) setError(`${failed} ${failed === 1 ? "item" : "items"} could not be ${verb}.`);
+  }
+
+  function handleSelectionKeys(event: KeyboardEvent) {
+    const typing = (event.target as HTMLElement).closest("input, textarea, [contenteditable]");
+    if (typing) return;
+    if (event.key === "Escape" && selection.active) selection.clear();
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a" && app.view === "files") {
+      event.preventDefault();
+      selection.selectAll(orderedPaths());
     }
   }
 </script>
@@ -316,13 +363,13 @@
     {crumbs}
     {dropTarget}
     uploadLabel="Import"
-    {createOptions}
+    {createItems}
+    {importItems}
     controls={driveSearch.documentText === null ? controls : undefined}
     onnavigate={browseTo}
     ondragovercrumb={allowDrop}
     ondragleavecrumb={leaveDrop}
     ondropcrumb={handleDrop}
-    {onnewdocument}
     {onupload}
   />
 
@@ -352,6 +399,7 @@
       ondragover={allowDrop}
       ondragleave={leaveDrop}
       ondrop={handleDrop}
+      {selectionFor}
     />
   {:else}
     {#if visibleContainers.length > 0}
@@ -371,6 +419,7 @@
               ondragover={allowDrop}
               ondragleave={leaveDrop}
               ondrop={handleDrop}
+              selection={selectionFor(entry)}
             />
           {/each}
         </div>
@@ -391,6 +440,7 @@
               oncontextmenu={openContextMenu}
               ondragstart={startDrag}
               ondragend={endDrag}
+              selection={selectionFor(entry)}
             />
           {/each}
         </div>
@@ -398,6 +448,50 @@
     {/if}
   {/if}
 </div>
+
+<svelte:window onkeydown={handleSelectionKeys} />
+
+{#if tagTarget}
+  <TagPickerModal target={tagTarget} library={deviceTagLibrary} onclose={() => (tagTarget = null)} />
+{/if}
+
+{#if selectedEntries.length > 0}
+  <SelectionBar
+    count={selectedEntries.length}
+    canStar={selectedEntries.some(isStarrable)}
+    starred={allStarred(selectedEntries)}
+    busy={bulkBusy}
+    onmove={() => (bulkDialog = "move")}
+    onstar={() => setStarred(selectedEntries, !allStarred(selectedEntries))}
+    ondelete={() => (bulkDialog = "delete")}
+    onclear={() => selection.clear()}
+  />
+{/if}
+
+{#if bulkDialog === "move"}
+  <FolderPickerModal
+    title="Move {selectedEntries.length} {selectedEntries.length === 1 ? 'item' : 'items'}"
+    icon="mdi:folder-move-outline"
+    confirmLabel="Move here"
+    start={app.currentDir}
+    excluded={selectedEntries.map((entry) => entry.path)}
+    onpick={(destination) => {
+      const chosen = selectedEntries;
+      runBulk(() => moveEntries(chosen, destination), "moved");
+    }}
+    onclose={() => (bulkDialog = null)}
+  />
+{:else if bulkDialog === "delete"}
+  <ConfirmModal
+    title="Delete items"
+    message="Delete {describeEntries(selectedEntries)} from this device? Folders are deleted with everything inside them."
+    onconfirm={() => {
+      const chosen = selectedEntries;
+      runBulk(() => deleteEntries(chosen), "deleted");
+    }}
+    onclose={() => (bulkDialog = null)}
+  />
+{/if}
 
 {#if menu}
   {@const { entry, x, y } = menu}

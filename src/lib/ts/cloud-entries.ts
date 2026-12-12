@@ -19,7 +19,7 @@ import type {
   ProjectSummary,
 } from "./api";
 
-export type CloudKind = "folder" | "project" | "document" | "file";
+export type CloudKind = "folder" | "project" | "document" | "drawing" | "file";
 export type { ViewMode } from "./view-filters";
 export type CloudFilters = ViewFilters;
 
@@ -50,6 +50,7 @@ export interface CloudHandlers {
   downloadDocument: (documentId: string, title: string) => void;
   removeDownload: (path: string) => void;
   deleteDocument: (documentId: string) => void;
+  openDrawing: (drawing: CloudDocument) => void;
   cloneProject: (projectId: string, name: string) => void;
   deleteProject: (projectId: string) => void;
   publishProject: (projectId: string, name: string) => void;
@@ -223,6 +224,37 @@ export function documentEntry(
   };
 }
 
+export function drawingEntry(drawing: CloudDocument, handlers: CloudHandlers): CloudEntry {
+  const open = () => handlers.openDrawing(drawing);
+  const actions: MenuAction[] = [
+    { label: "Open drawing", icon: "mdi:open-in-new", color: "text-green-500", run: open },
+    starAction("document", drawing.id, handlers),
+    tagsAction("document", drawing.id, drawing.title, handlers),
+  ];
+  if (canShare(drawing.role, handlers)) {
+    actions.push(shareAction({ kind: "document", id: drawing.id, name: drawing.title }, handlers));
+  }
+  if (isOwnedHere(drawing.role, handlers)) {
+    actions.push({ label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.deleteDocument(drawing.id) });
+  }
+  return {
+    key: `drawing:${drawing.id}`,
+    kind: "drawing",
+    id: drawing.id,
+    name: drawing.title,
+    detail: drawing.role === "owner" ? "Drawing" : capitalize(drawing.role),
+    role: drawing.role,
+    modified: drawing.updated_at,
+    localPath: null,
+    thumbnailSvg: drawing.thumbnail_svg ?? null,
+    syncState: null,
+    color: null,
+    setColor: null,
+    open,
+    actions,
+  };
+}
+
 export function fileEntry(file: CloudFile, handlers: CloudHandlers): CloudEntry {
   const addToAssets = () => handlers.downloadFile(file.id, file.name);
   return {
@@ -276,7 +308,7 @@ export function matchesSearch(entry: CloudEntry, tokens: SearchToken[], text: st
   if (entry.localPath) states.push("device");
   if (entry.syncState === "pending") states.push("pending");
   if (entry.role && entry.role !== "owner") states.push("shared");
-  return matchesFilters({ name: entry.name, kind: entry.kind, modified: entry.modified, role: entry.role, states, tags: itemTagNames(entry.kind, entry.id) }, tokens, text, "cloud");
+  return matchesFilters({ name: entry.name, kind: entry.kind, modified: entry.modified, role: entry.role, states, tags: itemTagNames(entry.kind === "drawing" ? "document" : entry.kind, entry.id) }, tokens, text, "cloud");
 }
 
 export function sortEntries(entries: CloudEntry[], filters: CloudFilters) {

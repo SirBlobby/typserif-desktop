@@ -17,13 +17,13 @@
     loading?: boolean;
     dropTarget: string | null;
     uploadLabel: string;
-    createOptions: CreateOption[];
+    createItems: CreateOption[];
+    importItems: CreateOption[];
     controls?: Snippet;
     onnavigate: (key: string) => void;
     ondragovercrumb: (event: DragEvent, key: string) => void;
     ondragleavecrumb: (key: string) => void;
     ondropcrumb: (event: DragEvent, key: string) => void;
-    onnewdocument: () => void;
     onupload: () => void;
   }
 
@@ -34,13 +34,13 @@
     loading = false,
     dropTarget,
     uploadLabel,
-    createOptions,
+    createItems,
+    importItems,
     controls,
     onnavigate,
     ondragovercrumb,
     ondragleavecrumb,
     ondropcrumb,
-    onnewdocument,
     onupload,
   }: Props = $props();
 </script>
@@ -87,7 +87,7 @@
           <Icon icon="mdi:tray-arrow-up" class="text-lg" />
           {uploadLabel}
         </button>
-        <CreateMenu options={createOptions} {onnewdocument} />
+        <CreateMenu {createItems} {importItems} />
       {/if}
     </div>
   </div>

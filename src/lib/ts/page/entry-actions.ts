@@ -12,6 +12,7 @@ import {
 import * as api from "#lib/ts/api";
 import type { BrowseEntry } from "#lib/ts/api";
 import { pickFiles } from "#lib/ts/import";
+import type { DocumentLanguage } from "#lib/ts/document-language";
 import { createFromTemplate, type TemplateAuthor, type UniverseTemplate } from "#lib/ts/templates";
 
 export const createProject = (name: string) =>
@@ -89,6 +90,15 @@ export async function importZip() {
     setError(error);
   }
 }
+
+export const importDocument = (source: string, language: DocumentLanguage) =>
+  guard(async () => {
+    setStatus("Converting with pandoc...");
+    const path = await api.importDocumentProject(app.currentDir, source, language);
+    await refreshEntries();
+    await openTarget(path);
+    setStatus(`Imported '${path.split("/").pop()}'`);
+  });
 
 export async function convertDocuments() {
   const sources = await pickFiles("convertible");

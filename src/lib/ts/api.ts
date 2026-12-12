@@ -127,7 +127,7 @@ export interface Resolution {
   server_hash: string;
 }
 
-export type EntryKind = "folder" | "project" | "document" | "file";
+export type EntryKind = "folder" | "project" | "document" | "drawing" | "file";
 
 export interface BrowseEntry {
   name: string;
@@ -181,6 +181,9 @@ export const createDocumentEntry = (parent: string, name: string, language: Docu
 export const createProjectEntry = (parent: string, name: string, language: DocumentLanguage) =>
   invoke<string>("create_project_entry", { parent, name, language });
 
+export const importDocumentProject = (parent: string, source: string, language: DocumentLanguage) =>
+  invoke<string>("import_document_project", { parent, source, language });
+
 export const importZipProject = (parent: string, source: string) =>
   invoke<string>("import_zip_project", { parent, source });
 
@@ -197,10 +200,10 @@ export interface TextMatch {
   match_count: number;
 }
 
-export const searchEntries = (folder: string) =>
+export const searchEntries = (folder: string | null = null) =>
   invoke<BrowseEntry[]>("search_entries", { folder });
 
-export const searchText = (folder: string, query: string) =>
+export const searchText = (folder: string | null, query: string) =>
   invoke<TextMatch[]>("search_text", { folder, query });
 
 export interface FileMatch {
@@ -360,6 +363,7 @@ export interface CloudStars {
 export interface TrashEntry {
   id: string;
   kind: string;
+  item_id: string | null;
   name: string;
   original_folder_name: string | null;
   deleted_at: string;
@@ -381,6 +385,11 @@ export interface CloudTextMatch {
 }
 
 export interface CloudStorage {
+  documents_size_bytes: number;
+  files_size_bytes: number;
+  projects_size_bytes: number;
+  fonts_size_bytes: number;
+  trash_size_bytes: number;
   total_size_bytes: number;
   quota_bytes: number;
 }
@@ -436,6 +445,7 @@ export interface CompatibilityStatus {
   min_server_version: string;
   min_desktop_version: string;
   message: string | null;
+  features: string[];
 }
 
 export interface BackgroundSyncResult {
@@ -456,6 +466,18 @@ export const cloudLogin = (serverUrl: string, code: string) =>
   invoke<Account>("cloud_login", { serverUrl, code });
 
 export const cloudLogout = () => invoke<void>("cloud_logout");
+
+export interface SavedAccount {
+  key: string;
+  server_url: string;
+  email: string;
+  username: string;
+  active: boolean;
+}
+
+export const cloudSavedAccounts = () => invoke<SavedAccount[]>("cloud_saved_accounts");
+export const cloudSwitchAccount = (key: string) => invoke<void>("cloud_switch_account", { key });
+export const cloudForgetAccount = (key: string) => invoke<void>("cloud_forget_account", { key });
 
 export const cloudAccount = () => invoke<Account | null>("cloud_account");
 

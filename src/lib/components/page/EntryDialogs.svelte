@@ -5,6 +5,9 @@
   import PromptModal from "#lib/components/PromptModal.svelte";
   import GitImportModal from "#lib/components/git/GitImportModal.svelte";
   import GitModal from "#lib/components/git/GitModal.svelte";
+  import DrawingTemplatePicker from "#lib/components/drawing/DrawingTemplatePicker.svelte";
+  import DocumentImportModal from "#lib/components/DocumentImportModal.svelte";
+  import { createDrawing } from "#lib/ts/page/drawing-actions";
   import { close, dialogs } from "#lib/ts/page/dialogs.svelte";
   import { app } from "#lib/ts/state.svelte";
   import { languageLabel, sourceExtension } from "#lib/ts/document-language";
@@ -15,11 +18,13 @@
     createProject,
     deleteEntry,
     gitChanged,
+    importDocument,
     openImportedProject,
     renameEntry,
   } from "#lib/ts/page/entry-actions";
 
   const dialog = $derived(dialogs.current);
+  let drawingTemplate = $state("blank");
 </script>
 
 {#if dialog.kind === "new-project"}
@@ -33,6 +38,21 @@
   >
     <LanguagePicker bind:language={dialogs.createLanguage} />
   </PromptModal>
+{:else if dialog.kind === "new-drawing"}
+  {@const cloud = dialog.cloud}
+  <PromptModal
+    title={cloud ? "New cloud drawing" : "New drawing"}
+    label="Drawing name"
+    icon="mdi:draw"
+    value="Untitled Drawing"
+    suffix={cloud ? "" : ".excalidraw"}
+    onsubmit={(title) => createDrawing(title, cloud, drawingTemplate)}
+    onclose={close}
+  >
+    <DrawingTemplatePicker bind:template={drawingTemplate} />
+  </PromptModal>
+{:else if dialog.kind === "import-document"}
+  <DocumentImportModal onimport={importDocument} onclose={close} />
 {:else if dialog.kind === "install-local-package"}
   {@const target = dialog}
   <LocalPackageModal path={target.entry.path} onclose={close} />
