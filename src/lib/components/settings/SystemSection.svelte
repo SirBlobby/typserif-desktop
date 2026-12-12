@@ -5,7 +5,7 @@
   import SettingsHeader from "./SettingsHeader.svelte";
   import SettingsRow from "./SettingsRow.svelte";
   import ToggleSwitch from "./ToggleSwitch.svelte";
-  import { setKeepInTray, setLaunchAtLogin, systemOptions, type SystemOptions, quickCaptureEnabled, setQuickCapture } from "#lib/ts/system-options";
+  import { setKeepInTray, setLaunchAtLogin, setMinimizeOnClose, systemOptions, type SystemOptions, quickCaptureEnabled, setQuickCapture } from "#lib/ts/system-options";
 
   let options = $state<SystemOptions | null>(null);
   let problem = $state("");
@@ -38,6 +38,9 @@
     {#if options}
       <SettingsRow label="Keep running in the tray" description="Closing the window hides it, so cloud sync keeps running. Quit from the tray icon.">
         <ToggleSwitch label="Keep running in the tray" checked={options.keep_in_tray} onchange={(value) => change(setKeepInTray(value))} />
+      </SettingsRow>
+      <SettingsRow label="Minimize instead of closing" description="Closing the window minimizes it to the taskbar. Close it again from the taskbar to quit. The tray option above wins when both are on.">
+        <ToggleSwitch label="Minimize instead of closing" checked={options.minimize_on_close} onchange={(value) => change(setMinimizeOnClose(value))} />
       </SettingsRow>
       <SettingsRow label="Quick note shortcut" description="Press Ctrl+Alt+N (Cmd+Option+N on a Mac) anywhere to write a quick note. The tray menu has Quick note too.">
         <ToggleSwitch label="Quick note shortcut" checked={quickCapture} onchange={(value) => change(setQuickCapture(value).then(() => { quickCapture = value; }))} />

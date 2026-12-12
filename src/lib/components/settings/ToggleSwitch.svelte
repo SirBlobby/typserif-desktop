@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { label, checked, onchange }: { label: string; checked: boolean; onchange: (value: boolean) => void } = $props();
+  let { label, checked, disabled = false, onchange }: { label: string; checked: boolean; disabled?: boolean; onchange: (value: boolean) => void } = $props();
 </script>
 
 <button
@@ -7,8 +7,9 @@
   role="switch"
   aria-checked={checked}
   aria-label={label}
+  {disabled}
   onclick={() => onchange(!checked)}
-  class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors {checked
+  class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 {checked
     ? 'bg-[var(--color-accent)]'
     : 'bg-[var(--color-line-strong)]'}"
 >
