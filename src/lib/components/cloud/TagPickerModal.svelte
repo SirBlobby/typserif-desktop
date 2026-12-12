@@ -1,15 +1,18 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import Modal from "#lib/components/Modal.svelte";
-  import { createTag, deleteTag, itemKey, itemTagsStore, setItemTag, tagColors, tagPickerStore, tagsStore, updateTag, type Tag, type TagTarget } from "#lib/ts/tags";
+  import { tagColors, type Tag, type TagLibrary, type TagTarget } from "#lib/ts/tag-library";
 
-  let { target }: { target: TagTarget } = $props();
+  let { target, library, onclose }: { target: TagTarget; library: TagLibrary; onclose: () => void } = $props();
+
+  const tagsStore = $derived(library.tags);
+  const itemTagsStore = $derived(library.assignments);
 
   let newName = $state('');
   let errorMessage = $state('');
   let busy = $state(false);
 
-  let selected = $derived($itemTagsStore.get(itemKey(target.kind, target.id)) ?? new Set<string>());
+  let selected = $derived($itemTagsStore.get(library.key(target)) ?? new Set<string>());
 
   async function run(task: () => Promise<unknown>) {
     busy = true;
@@ -31,24 +34,20 @@
     const name = newName.trim();
     if (!name) return;
     run(async () => {
-      const tag = await createTag(name, tagColors[$tagsStore.length % tagColors.length]);
-      await setItemTag(tag.id, target, true);
+      const tag = await library.create(name, tagColors[$tagsStore.length % tagColors.length]);
+      await library.setItemTag(tag.id, target, true);
       newName = '';
     });
   }
 
   function toggle(tag: Tag) {
-    run(() => setItemTag(tag.id, target, !selected.has(tag.id)));
-  }
-
-  function close() {
-    tagPickerStore.set(null);
+    run(() => library.setItemTag(tag.id, target, !selected.has(tag.id)));
   }
 </script>
 
-<Modal title="Tags" icon="mdi:tag-multiple-outline" onclose={close}>
+<Modal title="Tags" icon="mdi:tag-multiple-outline" {onclose}>
   <div class="flex flex-col gap-3">
-    <p class="text-xs text-[var(--color-ink-muted)]">Tags for '{target.name}'. Only you see your tags.</p>
+    <p class="text-xs text-[var(--color-ink-muted)]">Tags for '{target.name}'. {library.note}</p>
     <form onsubmit={addTag} class="flex gap-2">
       <input
         bind:value={newName}
@@ -69,14 +68,14 @@
             <input type="checkbox" checked={selected.has(tag.id)} disabled={busy} onchange={() => toggle(tag)} aria-label={`Tag with ${tag.name}`} class="rounded border-[var(--color-line)]" />
             <button
               type="button"
-              onclick={() => run(() => updateTag(tag.id, { color: nextColor(tag.color) }))}
+              onclick={() => run(() => library.update(tag.id, { color: nextColor(tag.color) }))}
               class="h-4 w-4 flex-shrink-0 rounded-full border border-black/10"
               style="background: {tag.color};"
               title="Change color"
               aria-label={`Change the color of ${tag.name}`}
             ></button>
             <span class="flex-1 truncate text-sm text-[var(--color-ink)]">{tag.name}</span>
-            <button type="button" onclick={() => run(() => deleteTag(tag.id))} class="rounded p-1 text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]" title="Delete this tag everywhere" aria-label={`Delete ${tag.name}`}>
+            <button type="button" onclick={() => run(() => library.remove(tag.id))} class="rounded p-1 text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]" title="Delete this tag everywhere" aria-label={`Delete ${tag.name}`}>
               <Icon icon="mdi:trash-can-outline" class="text-base" />
             </button>
           </li>

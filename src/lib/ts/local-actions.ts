@@ -11,12 +11,14 @@ export interface LocalHandlers {
   installPackage: (entry: BrowseEntry) => void;
   openGit: (entry: BrowseEntry) => void;
   rename: (entry: BrowseEntry) => void;
+  editTags: (entry: BrowseEntry) => void;
   remove: (entry: BrowseEntry) => void;
 }
 
 function openLabel(entry: BrowseEntry) {
   if (entry.kind === "project" || entry.kind === "document") return "Open in editor";
   if (entry.kind === "folder") return "Open";
+  if (entry.kind === "drawing") return "Open drawing";
   if (!api.isViewablePath(entry.path)) return null;
   return api.isPdfPath(entry.path) ? "Open PDF" : "Open image";
 }
@@ -29,7 +31,7 @@ export function localActions(entry: BrowseEntry, handlers: LocalHandlers): MenuA
   if (label) {
     actions.push({ label, icon: "mdi:open-in-new", color: "text-green-500", run: () => handlers.open(entry) });
   }
-  if (entry.kind !== "file") {
+  if (entry.kind !== "file" && entry.kind !== "drawing") {
     const starred = library.isStarred(entry.path);
     actions.push({
       label: starred ? "Remove star" : "Add star",
@@ -51,6 +53,7 @@ export function localActions(entry: BrowseEntry, handlers: LocalHandlers): MenuA
     );
   }
   actions.push(
+    { label: "Tags", icon: "mdi:tag-multiple-outline", color: "text-pink-500", run: () => handlers.editTags(entry) },
     { label: "Rename", icon: "mdi:pencil-outline", color: "text-yellow-500", run: () => handlers.rename(entry) },
     { label: "Delete", icon: "mdi:trash-can-outline", danger: true, run: () => handlers.remove(entry) },
   );

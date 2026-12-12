@@ -5,6 +5,7 @@ const kindIcons = {
   project: "mdi:folder-star",
   folder: "mdi:folder",
   document: "mdi:file-document",
+  drawing: "mdi:draw",
   file: "mdi:file",
 };
 
@@ -18,6 +19,7 @@ export function entryTypeLabel(entry: BrowseEntry): string {
   if (entry.kind === "project") return "Project";
   if (entry.kind === "folder") return "Folder";
   if (entry.kind === "document") return "Document";
+  if (entry.kind === "drawing") return "Drawing";
   if (api.isPdfPath(entry.path)) return "PDF";
   if (api.isImagePath(entry.path)) return "Image";
   return "File";

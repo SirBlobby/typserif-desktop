@@ -2,6 +2,10 @@
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
   import type { BrowseEntry } from "#lib/ts/api";
+  import type { ItemSelection } from "#lib/ts/local-selection.svelte";
+  import { mirrorRole } from "#lib/ts/mirror";
+  import SelectCheckbox from "../drive/SelectCheckbox.svelte";
+  import DeviceTagChips from "./DeviceTagChips.svelte";
   import { folderIconStyle } from "#lib/ts/folder-colors";
   import { entryIcon, entryTypeLabel, formatDate, isContainer, sizeLabel } from "#lib/ts/local-entries";
   import LocalStarButton from "./LocalStarButton.svelte";
@@ -18,6 +22,7 @@
     ondragover: (event: DragEvent, path: string) => void;
     ondragleave: (path: string) => void;
     ondrop: (event: DragEvent, path: string) => void;
+    selectionFor: (entry: BrowseEntry) => ItemSelection;
   }
 
   let {
@@ -31,12 +36,14 @@
     ondragover,
     ondragleave,
     ondrop,
+    selectionFor,
   }: Props = $props();
 
   const columns = "grid-cols-[minmax(0,1fr)_7rem_8rem_6rem_2.5rem]";
 
   function iconClass(entry: BrowseEntry) {
     if (entry.kind === "project" || entry.kind === "document") return "text-[var(--color-accent)]";
+    if (entry.kind === "drawing") return "text-orange-500";
     if (entry.kind === "file") return "text-[var(--color-ink-muted)]";
     return "";
   }
@@ -53,13 +60,16 @@
 
   {#each entries as entry (entry.path)}
     {@const container = isContainer(entry)}
+    {@const selection = selectionFor(entry)}
     <div
       role="row"
       tabindex="0"
       draggable="true"
       class="group grid {columns} cursor-pointer items-center gap-3 border-b border-[var(--color-line)] px-4 py-2 text-sm transition-colors last:border-b-0
-        {dropTarget === entry.path ? 'bg-[var(--color-accent-soft)]' : 'hover:bg-[var(--color-surface-muted)]'}"
-      onclick={() => onactivate(entry)}
+        {dropTarget === entry.path || selection.selected ? 'bg-[var(--color-accent-soft)]' : 'hover:bg-[var(--color-surface-muted)]'}"
+      onclick={(event) => {
+        if (!selection.click(event)) onactivate(entry);
+      }}
       onkeydown={(event) => event.key === "Enter" && onactivate(entry)}
       oncontextmenu={(event) => oncontextmenu(event, entry)}
       ondragstart={(event) => ondragstart(event, entry.path)}
@@ -69,14 +79,16 @@
       ondrop={(event) => container && ondrop(event, entry.path)}
     >
       <span role="cell" class="flex min-w-0 items-center gap-3">
+        <SelectCheckbox {selection} label={entry.name} />
         {#if entry.kind === "folder"}
-          <Icon icon="mdi:folder" class="shrink-0 text-xl" style={folderIconStyle(entry.color)} />
+          <Icon icon={mirrorRole(entry.path) ? "mdi:folder-sync" : "mdi:folder"} class="shrink-0 text-xl" style={folderIconStyle(entry.color)} />
         {:else if entry.kind === "project"}
           <Icon icon="mdi:folder-star" class="shrink-0 text-xl text-indigo-500" />
         {:else}
           <Icon icon={entryIcon(entry)} class="shrink-0 text-xl {iconClass(entry)}" />
         {/if}
         <span class="truncate font-medium text-[var(--color-ink)]" title={entry.path}>{entry.name}</span>
+        <DeviceTagChips path={entry.path} compact />
         <LocalSyncBadge {entry} />
         <LocalStarButton {entry} />
       </span>

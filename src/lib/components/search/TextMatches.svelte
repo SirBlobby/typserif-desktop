@@ -11,13 +11,12 @@
   let searching = $state(true);
 
   $effect(() => {
-    const folder = app.currentDir;
     const text = query;
     let cancelled = false;
     searching = true;
     const timer = setTimeout(async () => {
       try {
-        const found = await api.searchText(folder, text);
+        const found = await api.searchText(null, text);
         if (!cancelled) matches = found;
       } catch (error) {
         if (!cancelled) setError(error);

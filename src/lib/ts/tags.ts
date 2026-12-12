@@ -1,13 +1,10 @@
 import { derived, get, writable } from "svelte/store";
 import { reviewRequest } from "./review/client";
+import { tagColors, type Tag, type TagLibrary } from "./tag-library";
+
+export { tagColors, type Tag };
 
 export type DriveCategory = "folder" | "project" | "document" | "file";
-
-export interface Tag {
-  id: string;
-  name: string;
-  color: string;
-}
 
 interface TaggedItem {
   tag_id: string;
@@ -20,8 +17,6 @@ export interface TagTarget {
   id: string;
   name: string;
 }
-
-export const tagColors = ["#64748b", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899"];
 
 export const tagsStore = writable<Tag[]>([]);
 export const itemTagsStore = writable<Map<string, Set<string>>>(new Map());
@@ -95,3 +90,14 @@ export async function setItemTag(tagId: string, target: TagTarget, tagged: boole
 export function itemTagNames(kind: DriveCategory, id: string): string[] {
   return (get(tagsByItem).get(itemKey(kind, id)) ?? []).map((tag) => tag.name.toLowerCase());
 }
+
+export const cloudTagLibrary: TagLibrary = {
+  note: "Only you see your tags.",
+  tags: tagsStore,
+  assignments: itemTagsStore,
+  key: (target) => itemKey(target.kind as DriveCategory, target.id),
+  create: createTag,
+  update: updateTag,
+  remove: deleteTag,
+  setItemTag: (tagId, target, tagged) => setItemTag(tagId, { ...target, kind: target.kind as DriveCategory }, tagged),
+};

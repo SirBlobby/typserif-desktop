@@ -6,7 +6,7 @@ export type SearchState = "cloud" | "device" | "pending" | "shared";
 
 export interface SearchItem {
   name: string;
-  kind: "folder" | "project" | "document" | "file";
+  kind: "folder" | "project" | "document" | "drawing" | "file";
   modified: string | null;
   size?: number;
   role?: string | null;
@@ -113,6 +113,7 @@ const searchFilters: SearchFilter[] = [
       { text: "document", description: "Documents" },
       { text: "typst", description: "Typst documents" },
       { text: "latex", description: "LaTeX documents" },
+      { text: "drawing", description: "Drawings" },
       { text: "project", description: "Projects" },
       { text: "folder", description: "Folders" },
       { text: "file", description: "Other files" },
@@ -133,7 +134,7 @@ const searchFilters: SearchFilter[] = [
     key: "tag",
     icon: "mdi:tag-multiple-outline",
     description: "One of your tags, such as tag:thesis",
-    scopes: ["cloud"],
+    scopes: BOTH_SCOPES,
     allowsSpaces: true,
     matches: (item, value) => item.tags?.includes(value) ?? false,
   },

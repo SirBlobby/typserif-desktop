@@ -2,6 +2,10 @@
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
   import type { BrowseEntry } from "#lib/ts/api";
+  import type { ItemSelection } from "#lib/ts/local-selection.svelte";
+  import { mirrorRole } from "#lib/ts/mirror";
+  import SelectCheckbox from "../drive/SelectCheckbox.svelte";
+  import DeviceTagChips from "./DeviceTagChips.svelte";
   import { folderIconStyle, folderTileStyle } from "#lib/ts/folder-colors";
   import LocalStarButton from "./LocalStarButton.svelte";
   import LocalSyncBadge from "./LocalSyncBadge.svelte";
@@ -15,6 +19,7 @@
     oncontextmenu: (event: MouseEvent, entry: BrowseEntry) => void;
     ondragstart: (event: DragEvent, path: string) => void;
     ondragend: () => void;
+    selection: ItemSelection;
     ondragover: (event: DragEvent, path: string) => void;
     ondragleave: (path: string) => void;
     ondrop: (event: DragEvent, path: string) => void;
@@ -32,6 +37,7 @@
     ondragover,
     ondragleave,
     ondrop,
+    selection,
   }: Props = $props();
 
   const isProject = $derived(entry.kind === "project");
@@ -40,12 +46,14 @@
 </script>
 
 <div
-  class="drive-card group flex items-center p-3 {dropActive ? 'drive-card-target' : ''}"
+  class="drive-card group flex items-center p-3 {dropActive ? 'drive-card-target' : ''} {selection.selected ? 'ring-2 ring-[var(--color-accent)]' : ''}"
   role="button"
   tabindex="0"
   title={entry.name}
   draggable="true"
-  onclick={() => onactivate(entry)}
+  onclick={(event) => {
+    if (!selection.click(event)) onactivate(entry);
+  }}
   onkeydown={(event) => event.key === "Enter" && onactivate(entry)}
   oncontextmenu={(event) => oncontextmenu(event, entry)}
   ondragstart={(event) => ondragstart(event, entry.path)}
@@ -54,13 +62,14 @@
   ondragleave={() => ondragleave(entry.path)}
   ondrop={(event) => ondrop(event, entry.path)}
 >
+  <SelectCheckbox {selection} label={entry.name} class="mr-2" />
   <div
     class="mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-transform group-hover:scale-105
       {isProject ? 'bg-indigo-500/10' : ''}"
     style={isProject ? undefined : folderTileStyle(entry.color)}
   >
     <Icon
-      icon={isProject ? "mdi:folder-star" : "mdi:folder"}
+      icon={isProject ? "mdi:folder-star" : mirrorRole(entry.path) ? "mdi:folder-sync" : "mdi:folder"}
       class="text-2xl {isProject ? 'text-indigo-500' : ''}"
       style={isProject ? undefined : folderIconStyle(entry.color)}
     />
@@ -71,6 +80,7 @@
       <LocalSyncBadge {entry} />
     </div>
     <p class="truncate text-xs text-[var(--color-ink-muted)]">{details}</p>
+    <DeviceTagChips path={entry.path} compact />
   </div>
   <LocalStarButton {entry} />
   {@render actions(entry)}
