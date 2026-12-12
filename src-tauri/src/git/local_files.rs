@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use super::file_rules::FileRules;
-use crate::workspace::{self, content_hash, is_text_file};
+use crate::drive::workspace::{self, content_hash, is_text_file};
 
 pub struct LocalFile {
     pub content: Vec<u8>,

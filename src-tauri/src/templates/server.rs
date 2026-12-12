@@ -6,9 +6,9 @@ use tauri::{AppHandle, State};
 use typst::syntax::package::{PackageManifest, PackageSpec};
 
 use super::files::{read_template, TemplateFile};
-use crate::cloud_library::{describe, request, SERVER_TOO_OLD};
+use crate::cloud::library::{describe, request, SERVER_TOO_OLD};
 use crate::db::Store;
-use crate::server_packages;
+use crate::packages::server as server_packages;
 
 const MAX_THUMBNAIL_BYTES: u64 = 8 * 1024 * 1024;
 const REPLACED_NAMESPACES: [&str; 3] = ["preview", "local", "typstdrive"];

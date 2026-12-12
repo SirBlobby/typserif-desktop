@@ -8,7 +8,7 @@ use super::remote::Provider;
 use super::repo_url::RepoUrl;
 use super::ssh_key;
 use crate::db::Store;
-use crate::workspace::content_hash;
+use crate::drive::workspace::content_hash;
 
 const CACHE_FOLDER: &str = "git";
 const CACHE_NAME_LENGTH: usize = 32;

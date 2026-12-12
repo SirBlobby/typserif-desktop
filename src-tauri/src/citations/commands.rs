@@ -2,16 +2,18 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, State};
 
-use super::format::{render_entry, render_library, title_of, BibliographyFormat};
+use super::csl::CslItem;
+use super::format::{render_entry, render_library, title_of, BibliographyFormat, RenderedEntry};
 use super::identifiers::parse_identifier;
 use super::sources::fetch_csl;
 use super::storage::{CitationSync, ZoteroAccount};
 use super::zotero;
 use crate::db::Store;
-use crate::workspace::{collect_files, project_file_path, resolve_target};
+use crate::drive::workspace::{collect_files, project_file_path, resolve_target};
 
 const MAX_LABEL_LENGTH: usize = 200;
 
@@ -116,6 +118,34 @@ pub fn citation_files(app: AppHandle, store: State<'_, Store>, path: String) -> 
     Ok(names)
 }
 
+fn append_entries(file_path: &Path, format: BibliographyFormat, items: &[Value]) -> Result<(Vec<(RenderedEntry, String)>, bool), String> {
+    let existing = read_existing(file_path)?;
+    let current = existing.clone().unwrap_or_default();
+    let mut taken = format.existing_keys(&current);
+    let mut added = Vec::new();
+    let mut updated = current.trim_end().to_string();
+    for item in items {
+        let key = CslItem::new(item).citation_key();
+        if key.as_ref().is_some_and(|key| taken.contains(key)) {
+            continue;
+        }
+        let rendered = render_entry(format, item, &mut taken);
+        updated = if updated.is_empty() { rendered.text.clone() } else { format!("{updated}\n\n{}", rendered.text) };
+        added.push((rendered, title_of(item)));
+    }
+    if !added.is_empty() {
+        write_file(file_path, &updated)?;
+    }
+    Ok((added, existing.is_none()))
+}
+
+fn added_entries(file_name: &str, added: Vec<(RenderedEntry, String)>, created_file: bool) -> Vec<AddedEntry> {
+    added
+        .into_iter()
+        .map(|(rendered, title)| AddedEntry { key: rendered.key, title, file_name: file_name.trim().to_string(), entry: rendered.text, created_file })
+        .collect()
+}
+
 #[tauri::command(async)]
 pub fn citation_add(
     app: AppHandle,
@@ -128,22 +158,26 @@ pub fn citation_add(
     let file_path = bibliography_path(&root, standalone, &file_name)?;
     let format = BibliographyFormat::for_file(&file_name)?;
     let item = fetch_csl(&parse_identifier(&identifier)?)?;
+    let (added, created_file) = append_entries(&file_path, format, std::slice::from_ref(&item))?;
+    added_entries(&file_name, added, created_file)
+        .into_iter()
+        .next()
+        .ok_or_else(|| "This reference is already in the file".to_string())
+}
 
-    let existing = read_existing(&file_path)?;
-    let current = existing.clone().unwrap_or_default();
-    let mut taken = format.existing_keys(&current);
-    let rendered = render_entry(format, &item, &mut taken);
-    let trimmed = current.trim_end();
-    let updated = if trimmed.is_empty() { rendered.text.clone() } else { format!("{trimmed}\n\n{}", rendered.text) };
-    write_file(&file_path, &updated)?;
-
-    Ok(AddedEntry {
-        key: rendered.key,
-        title: title_of(&item),
-        file_name: file_name.trim().to_string(),
-        entry: rendered.text,
-        created_file: existing.is_none(),
-    })
+#[tauri::command(async)]
+pub fn citation_add_items(
+    app: AppHandle,
+    store: State<'_, Store>,
+    path: String,
+    file_name: String,
+    items: Vec<Value>,
+) -> Result<Vec<AddedEntry>, String> {
+    let (root, standalone) = target_root(&app, &store, &path)?;
+    let file_path = bibliography_path(&root, standalone, &file_name)?;
+    let format = BibliographyFormat::for_file(&file_name)?;
+    let (added, created_file) = append_entries(&file_path, format, &items)?;
+    Ok(added_entries(&file_name, added, created_file))
 }
 
 #[tauri::command]

@@ -18,7 +18,7 @@ use super::storage::{GitLink, LinkView};
 use super::sync_plan::{as_list, local_changes, remote_changes, Change};
 use crate::db::Store;
 use crate::join_path;
-use crate::workspace::{self, ProjectMeta};
+use crate::drive::workspace::{self, ProjectMeta};
 
 const MAX_NAME_LENGTH: usize = 200;
 

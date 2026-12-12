@@ -9,7 +9,7 @@ use super::remote::{self, ChangeKind, RemoteEntry, RemoteRepo};
 use super::storage::{GitLink, Snapshot, SnapshotEntry, SnapshotUpdate};
 use super::sync_plan::remote_changes;
 use crate::db::Store;
-use crate::workspace::{self, content_hash};
+use crate::drive::workspace::{self, content_hash};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -132,7 +132,7 @@ fn repair_entrypoint(store: &Store, project_path: &str, project_dir: &Path) -> R
         return Ok(());
     }
     let paths = workspace::collect_files(project_dir)?;
-    meta.entrypoint = crate::target_entries::entrypoint_after_removal(&meta.entrypoint, &paths);
+    meta.entrypoint = crate::drive::target_entries::entrypoint_after_removal(&meta.entrypoint, &paths);
     store.save_meta(project_path, &meta)
 }
 

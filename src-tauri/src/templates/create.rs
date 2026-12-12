@@ -6,7 +6,7 @@ use super::files::{clean_path, template_files, TemplateFile};
 use super::{index, server};
 use crate::db::Store;
 use crate::join_path;
-use crate::workspace::{self, ProjectMeta};
+use crate::drive::workspace::{self, ProjectMeta};
 
 const MAX_TITLE_LENGTH: usize = 200;
 const MAX_AUTHORS: usize = 50;

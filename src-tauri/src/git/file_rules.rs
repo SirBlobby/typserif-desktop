@@ -1,4 +1,4 @@
-use crate::workspace::is_text_file;
+use crate::drive::workspace::is_text_file;
 
 pub const MAX_FILE_BYTES: u64 = 50 * 1024 * 1024;
 pub const MAX_SYNCED_FILES: usize = 5000;
