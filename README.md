@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.png" width="96" alt="Typserif Desktop icon" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="static/logo-mark-light.svg" />
+    <img src="static/logo-mark-dark.svg" width="96" alt="Typserif Desktop icon" />
+  </picture>
 </p>
 
 # Typserif Desktop
