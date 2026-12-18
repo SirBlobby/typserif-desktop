@@ -1,6 +1,7 @@
 import { Compartment, EditorState, StateEffect, StateField, type Extension, type Transaction } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, hoverTooltip } from "@codemirror/view";
 import { ySyncAnnotation } from "y-codemirror.next";
+import { compositionTracking, filterComposition } from "./suggesting-composition";
 
 export interface SuggestionMark {
   id: string;
@@ -172,7 +173,9 @@ function captureEdit(transaction: Transaction): CapturedEdit | null {
 }
 
 export function suggestingFilter(onCapture: (edit: CapturedEdit) => void): Extension {
-  return EditorState.transactionFilter.of((transaction) => {
+  const filter = EditorState.transactionFilter.of((transaction) => {
+    const composition = filterComposition(transaction, onCapture);
+    if (composition) return composition;
     if (!transaction.docChanged || isRemoteSync(transaction)) return transaction;
     const edit = captureEdit(transaction);
     if (edit && edit.original !== edit.replacement) {
@@ -180,4 +183,5 @@ export function suggestingFilter(onCapture: (edit: CapturedEdit) => void): Exten
     }
     return [];
   });
+  return [filter, compositionTracking()];
 }

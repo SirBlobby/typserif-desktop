@@ -11,6 +11,7 @@
     suggestionsStore
   } from "#lib/ts/review/suggestions";
   import { setSuggestionMarks, suggestingCompartment, suggestingFilter, type CapturedEdit, type SuggestionMark } from "#lib/ts/review/suggestion-marks";
+  import { commitSuggestingComposition } from "#lib/ts/review/suggesting-composition";
 
   const { doc, text } = get(reviewSessionStore)!;
 
@@ -74,6 +75,7 @@
   $effect(() => {
     const view = $editorViewStore;
     if (!view) return;
+    commitSuggestingComposition(view);
     view.dispatch({ effects: suggestingCompartment.reconfigure($suggestingModeStore ? suggestingFilter(openDraft) : []) });
   });
 </script>
