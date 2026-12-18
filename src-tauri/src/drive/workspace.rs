@@ -406,6 +406,16 @@ pub fn read_target_files(
     store: &Store,
     target: &Target,
 ) -> Result<HashMap<String, Vec<u8>>, String> {
+    let mut map = read_target_sources(app, store, target)?;
+    crate::drive::drawing_inputs::add_drawing_inputs(app, store, target, &mut map);
+    Ok(map)
+}
+
+fn read_target_sources(
+    app: &AppHandle,
+    store: &Store,
+    target: &Target,
+) -> Result<HashMap<String, Vec<u8>>, String> {
     let mut map = crate::drive::assets::asset_files(app, store);
 
     if target.standalone {
@@ -427,11 +437,12 @@ pub fn target_compile_input(
     overrides: Option<HashMap<String, String>>,
 ) -> Result<(String, HashMap<String, Vec<u8>>), String> {
     let target = resolve_target(app, store, path)?;
-    let mut files = read_target_files(app, store, &target)?;
+    let mut files = read_target_sources(app, store, &target)?;
 
     for (file, content) in overrides.unwrap_or_default() {
         files.insert(file, content.into_bytes());
     }
+    crate::drive::drawing_inputs::add_drawing_inputs(app, store, &target, &mut files);
 
     let entrypoint = match entrypoint {
         Some(file) if files.contains_key(&file) => file,

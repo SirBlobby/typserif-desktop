@@ -1,5 +1,6 @@
 pub mod assets;
 pub mod drawing_images;
+pub mod drawing_inputs;
 pub mod drawings;
 pub mod entries;
 pub mod find_in_files;

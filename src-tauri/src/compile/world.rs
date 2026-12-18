@@ -13,6 +13,7 @@ use typst_kit::downloader::SystemDownloader;
 use typst_kit::packages::SystemPackages;
 
 use crate::fonts::shared::shared_fonts;
+use crate::packages::builtin;
 use crate::packages::server as server_packages;
 
 pub type SourceCache = Arc<Mutex<HashMap<FileId, Source>>>;
@@ -103,7 +104,7 @@ impl ProjectWorld {
             book.push(font.info().clone());
         }
 
-        let mut library_builder = Library::builder(export_formats());
+        let mut library_builder = Library::builder(export_formats()).with_inputs(crate::drive::drawing_inputs::sys_inputs(&files));
         if enable_html {
             library_builder =
                 library_builder.with_features([typst::Feature::Html].into_iter().collect());
@@ -125,6 +126,9 @@ impl ProjectWorld {
         let path = normalize_path(id.vpath().get_without_slash());
 
         if let VirtualRoot::Package(package) = id.root() {
+            if builtin::is_builtin(package) {
+                return builtin::file(package, &path).map(Bytes::new).ok_or_else(|| FileError::NotFound(path.into()));
+            }
             let root = match self.packages.obtain(package) {
                 Err(_) if server_packages::is_server_package(package) => server_packages::obtain(package),
                 found => found.map_err(|error| error.to_string()),

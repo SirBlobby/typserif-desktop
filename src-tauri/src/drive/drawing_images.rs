@@ -107,6 +107,10 @@ fn compile_images(path: &str, scene: &[u8]) -> Vec<(String, Vec<u8>)> {
     images
 }
 
+pub fn drawing_svg(path: &str, scene: &[u8]) -> Option<Vec<u8>> {
+    compile_images(path, scene).into_iter().find(|(name, _)| name.ends_with(".svg")).map(|(_, bytes)| bytes)
+}
+
 pub fn add_drawing_images(files: &mut HashMap<String, Vec<u8>>) {
     let drawings: Vec<(String, Vec<u8>)> = files
         .iter()
