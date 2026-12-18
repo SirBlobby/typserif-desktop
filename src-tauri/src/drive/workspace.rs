@@ -325,11 +325,6 @@ pub fn browse(app: &AppHandle, store: &Store, relative: &str) -> Result<Vec<Brow
                 "file"
             };
             let link = store.document_link(&path)?;
-
-            if link.is_some() {
-                continue;
-            }
-
             let sync_state = link
                 .as_ref()
                 .and_then(|link| {

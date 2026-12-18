@@ -285,9 +285,12 @@ impl Store {
     }
 
     pub fn move_tracked_paths(&self, from: &str, to: &str) -> Result<(), String> {
-        const MOVES: [&str; 5] = [
+        const MOVES: [&str; 8] = [
             "UPDATE projects SET path = ?2 || substr(path, length(?1) + 1) WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'",
             "UPDATE base_files SET project_path = ?2 || substr(project_path, length(?1) + 1) WHERE project_path = ?1 OR substr(project_path, 1, length(?1) + 1) = ?1 || '/'",
+            "UPDATE citation_syncs SET target_path = ?2 || substr(target_path, length(?1) + 1) WHERE target_path = ?1 OR substr(target_path, 1, length(?1) + 1) = ?1 || '/'",
+            "UPDATE git_links SET project_path = ?2 || substr(project_path, length(?1) + 1) WHERE project_path = ?1 OR substr(project_path, 1, length(?1) + 1) = ?1 || '/'",
+            "UPDATE git_link_files SET project_path = ?2 || substr(project_path, length(?1) + 1) WHERE project_path = ?1 OR substr(project_path, 1, length(?1) + 1) = ?1 || '/'",
             "UPDATE document_links SET path = ?2 || substr(path, length(?1) + 1) WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'",
             "UPDATE mirror_items SET path = ?2 || substr(path, length(?1) + 1) WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'",
             "UPDATE device_tag_items SET path = ?2 || substr(path, length(?1) + 1) WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'",

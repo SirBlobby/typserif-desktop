@@ -2,6 +2,7 @@ use tauri::AppHandle;
 
 use super::cloud::{Connection, Snapshot};
 use super::layout::{safe_name, Layout, SHARED_FOLDER, TEAMS_FOLDER};
+use super::records;
 use super::space::{Features, MirrorReport, SpaceSync};
 use crate::db::Store;
 use crate::join_path;
@@ -49,6 +50,13 @@ pub fn run(app: &AppHandle, store: &Store, server_url: &str, token: &str, root: 
         drawings: features.iter().any(|feature| feature == "drawing-scenes"),
     };
     let connection = Connection { server_url, token };
+    let root_layout = Layout { app, store, base: root.clone() };
+    if !root_layout.exists(&root) {
+        if let Err(error) = records::forget_all(store) {
+            report.problems.push(format!("{root}: {error}"));
+            return report;
+        }
+    }
 
     for plan in plans(&connection, &root, &mut report) {
         let layout = Layout { app, store, base: plan.base.clone() };

@@ -82,7 +82,8 @@ impl SpaceSync<'_> {
     fn download_items(&mut self, linked: &HashMap<String, String>) {
         let items: Vec<CloudItem> = self.snapshot.items.clone();
         for item in items {
-            if self.has_record(item.kind, &item.id) || linked.contains_key(&item.id) {
+            let linked_here = linked.get(&item.id).is_some_and(|path| self.layout.exists(path));
+            if self.has_record(item.kind, &item.id) || linked_here {
                 continue;
             }
             if item.kind == Kind::Drawing && !self.features.drawings {

@@ -9,9 +9,18 @@ fn depth(path: &str) -> usize {
 
 impl SpaceSync<'_> {
     pub fn reconcile(&mut self) {
+        self.forget_outside_root();
         self.reconcile_folder_moves();
         self.reconcile_items();
         self.reconcile_folder_deletions();
+    }
+
+    fn forget_outside_root(&mut self) {
+        let inside = format!("{}/", self.root);
+        let stale: Vec<Record> = self.records.iter().filter(|record| !record.path.starts_with(&inside)).cloned().collect();
+        for record in stale {
+            self.forget(&record);
+        }
     }
 
     fn can_change_cloud(&self) -> bool {
@@ -103,7 +112,7 @@ impl SpaceSync<'_> {
                 }
                 (Some(cloud), true) => {
                     let local_moved = record.path != record.synced_path;
-                    let cloud_moved = cloud.name != record.name || cloud.folder_id != record.folder_id;
+                    let cloud_moved = cloud.name != record.name || cloud.folder_id != record.folder_id || (!local_moved && self.misplaced(&record, cloud.folder_id.as_deref()));
                     let mut name = cloud.name.clone();
                     let mut folder_id = cloud.folder_id.clone();
                     if local_moved && self.can_change_cloud() {
@@ -130,6 +139,17 @@ impl SpaceSync<'_> {
                 }
             }
         }
+    }
+
+    fn misplaced(&self, record: &Record, folder_id: Option<&str>) -> bool {
+        if self.shared {
+            return false;
+        }
+        let folder_paths = self.layout.folder_paths(&self.records);
+        if folder_id.is_some_and(|id| !folder_paths.contains_key(id)) {
+            return false;
+        }
+        parent_of(&record.path) != self.layout.parent_for(&folder_paths, folder_id)
     }
 
     fn push_location(&mut self, record: &Record) -> Result<(String, Option<String>), String> {

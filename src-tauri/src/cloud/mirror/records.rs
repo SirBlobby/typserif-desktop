@@ -120,6 +120,13 @@ pub fn forget(store: &Store, space: &str, record: &Record) -> Result<(), String>
     })
 }
 
+pub fn forget_all(store: &Store) -> Result<(), String> {
+    store.with(|connection| {
+        connection.execute("DELETE FROM mirror_items WHERE account_key = ?1", params![account()])?;
+        Ok(())
+    })
+}
+
 pub fn shift_synced_paths(store: &Store, from: &str, to: &str) -> Result<(), String> {
     store.with(|connection| {
         connection.execute(

@@ -1,5 +1,6 @@
 pub mod cloud;
 mod discover;
+mod folder_change;
 pub mod layout;
 mod pass;
 mod reconcile;
@@ -89,13 +90,29 @@ pub fn mirror_status(app: AppHandle, store: State<'_, Store>, state: State<'_, M
     })
 }
 
+fn change_folder(app: &AppHandle, store: &Store, from: &str, to: &str) -> Result<(), String> {
+    let state = app.state::<MirrorState>();
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err("A sync is running. Try again when it finishes".to_string());
+    }
+    let moved = folder_change::move_sync_folder(app, store, from, to);
+    state.running.store(false, Ordering::SeqCst);
+    moved
+}
+
 #[tauri::command]
 pub fn set_mirror_folder(app: AppHandle, store: State<'_, Store>, folder: Option<String>) -> Result<(), String> {
     let mut settings = load_settings(&app, &store)?;
-    settings.mirror_folder = match folder {
+    let folder = match folder {
         Some(folder) => Some(checked_folder(&folder)?),
         None => None,
     };
+    if let (Some(from), Some(to)) = (settings.mirror_folder.as_deref(), folder.as_deref()) {
+        if from != to {
+            change_folder(&app, &store, from, to)?;
+        }
+    }
+    settings.mirror_folder = folder;
     if settings.mirror_folder.is_some() && !settings.background_sync {
         settings.background_sync = true;
         app.state::<BackgroundSync>().set_enabled(&app, true);

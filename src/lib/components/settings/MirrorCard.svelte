@@ -50,7 +50,10 @@
 
   function saveFolder() {
     if (!enabled || folder.trim() === status?.folder) return;
-    change(() => setMirrorFolder(folder));
+    change(async () => {
+      await setMirrorFolder(folder);
+      await refreshEntries();
+    });
   }
 
   function pickFolder(chosen: string) {
