@@ -46,7 +46,7 @@
     "category": "Productivity",
     "shortDescription": "A desktop editor for Typst",
     "longDescription": "A desktop editor for Typst documents with a built-in compiler, live preview, and optional sync to a Typserif server.",
-    "homepage": "https://github.com/SirBlobby/typserif-desktop.git",
+    "homepage": "https://github.com/sudotea/typserif-desktop.git",
     "licenseFile": "../LICENSE",
     "fileAssociations": [
       {

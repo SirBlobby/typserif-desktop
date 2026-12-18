@@ -7,7 +7,7 @@
 
 # Typserif Desktop
 
-[![Version](https://img.shields.io/badge/version-2.5.1-blue.svg)](https://github.com/SirBlobby/typserif-desktop.git)
+[![Version](https://img.shields.io/badge/version-2.5.1-blue.svg)](https://github.com/sudotea/typserif-desktop.git)
 [![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
 [![Typst Version](https://img.shields.io/badge/Typst-0.15.1-239dad?logo=typst&logoColor=white)](https://typst.app/)
 [![Rust](https://img.shields.io/badge/Rust-1.82+-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
@@ -17,7 +17,7 @@
 [![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/gRsKdTYj7A)
 
-A desktop editor for Typst. Your documents stay as plain files on your own drive, and can optionally sync to a [Typserif](https://github.com/SirBlobby/TypstDrive.git) server so the same notes open on any device.
+A desktop editor for Typst. Your documents stay as plain files on your own drive, and can optionally sync to a [Typserif](https://github.com/sudotea/Typserif.git) server so the same notes open on any device.
 
 Questions and ideas are welcome on the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
 
@@ -25,11 +25,11 @@ The Typst compiler, the `tinymist` language server and `pandoc` are built into t
 
 ## Install
 
-Packages are attached to each [release](https://github.com/SirBlobby/typserif-desktop/releases). Set the version you want first:
+Packages are attached to each [release](https://github.com/sudotea/typserif-desktop/releases). Set the version you want first:
 
 ```bash
 VERSION=2.5.1
-BASE=https://github.com/SirBlobby/typserif-desktop/releases/download/v$VERSION
+BASE=https://github.com/sudotea/typserif-desktop/releases/download/v$VERSION
 ```
 
 ### Windows

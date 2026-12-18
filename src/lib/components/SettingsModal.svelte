@@ -278,12 +278,12 @@
     },
     {
       label: "GitHub Repository",
-      url: "https://github.com/SirBlobby/typserif-desktop.git",
+      url: "https://github.com/sudotea/typserif-desktop.git",
       icon: "ph:github-logo",
     },
     {
       label: "Report an Issue",
-      url: "https://github.com/SirBlobby/typserif-desktop/issues",
+      url: "https://github.com/sudotea/typserif-desktop/issues",
       icon: "ph:bug",
     },
   ];
