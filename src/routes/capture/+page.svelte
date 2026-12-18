@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { platformKeys } from "#lib/ts/platform";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -61,7 +62,7 @@
     {#if signedIn}
       <label class="flex items-center gap-1.5"><input type="checkbox" bind:checked={addToCloud} /> Also add to my cloud drive</label>
     {/if}
-    <span class="flex-1">Saved in Quick notes in your workspace. Ctrl+Enter saves, Esc closes.</span>
+    <span class="flex-1">Saved in Quick notes in your workspace. {platformKeys("Ctrl+Enter")} saves, Esc closes.</span>
     <button class="btn btn-primary" onclick={save} disabled={!text.trim() || saving}>{saving ? "Saving..." : "Save note"}</button>
   </div>
 </main>

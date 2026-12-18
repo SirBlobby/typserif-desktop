@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { platformKeys } from "#lib/ts/platform";
   import { onDestroy } from "svelte";
   import Icon from "@iconify/svelte";
   import { focusModeStore, goalProgress, MAX_GOAL_WORDS, setWritingGoal, writingGoalsStore } from "#lib/ts/editor/writing-goals";
@@ -49,7 +50,7 @@
       <span>Word goal</span>
     {/if}
   </button>
-  <button class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-[var(--color-surface-sunken)] {$focusModeStore ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)]'}" onclick={() => focusModeStore.update((focused) => !focused)} title="Focus mode (Ctrl+Shift+Enter)">
+  <button class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-[var(--color-surface-sunken)] {$focusModeStore ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)]'}" onclick={() => focusModeStore.update((focused) => !focused)} title={platformKeys("Focus mode (Ctrl+Shift+Enter)")}>
     <Icon icon={$focusModeStore ? "ph:corners-in" : "ph:corners-out"} class="text-sm" />
     {$focusModeStore ? "Leave focus" : "Focus"}
   </button>

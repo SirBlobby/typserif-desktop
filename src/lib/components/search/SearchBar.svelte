@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { platformKeys } from "#lib/ts/platform";
   import { untrack } from "svelte";
   import Icon from "@iconify/svelte";
   import { driveSearch } from "#lib/ts/drive-search.svelte";
@@ -98,7 +99,7 @@
         <Icon icon="ph:x" class="text-xs" />
       </button>
     {:else}
-      <kbd class="mr-1 shrink-0 rounded border border-[var(--color-line)] px-1.5 text-[10px] text-[var(--color-ink-subtle)]">Ctrl F</kbd>
+      <kbd class="mr-1 shrink-0 rounded border border-[var(--color-line)] px-1.5 text-[10px] text-[var(--color-ink-subtle)]">{platformKeys("Ctrl F")}</kbd>
     {/if}
   </div>
 

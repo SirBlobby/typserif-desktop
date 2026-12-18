@@ -64,6 +64,10 @@ pub fn list_shortcuts(store: State<'_, Store>) -> Result<Vec<Shortcut>, String> 
 
 #[tauri::command]
 pub fn add_shortcut(store: State<'_, Store>, path: String) -> Result<Shortcut, String> {
+    create_shortcut(&store, path)
+}
+
+pub fn create_shortcut(store: &Store, path: String) -> Result<Shortcut, String> {
     let folder = PathBuf::from(&path);
     if !folder.is_dir() {
         return Err(format!("'{}' is not a folder", path));

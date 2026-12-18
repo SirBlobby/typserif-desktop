@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { platformKeys } from "#lib/ts/platform";
   import Icon from "@iconify/svelte";
   import { app } from "#lib/ts/state.svelte";
   import { editorViewStore, reviewSessionStore } from "#lib/ts/review/session";
@@ -59,7 +60,7 @@
     {/if}
     {#if canComment}
       <EditingModeSwitch {canEdit} />
-      {@render barButton("ph:chat-circle-text", "Comment on selection (Ctrl+Alt+M)", () =>
+      {@render barButton("ph:chat-circle-text", platformKeys("Comment on selection (Ctrl+Alt+M)"), () =>
         startCommentOnSelection($editorViewStore, $reviewSessionStore?.text ?? null),
       )}
     {/if}

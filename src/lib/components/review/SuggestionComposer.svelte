@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { platformKeys } from "#lib/ts/platform";
   import Icon from "@iconify/svelte";
   import { editorViewStore, type ReviewScope } from "#lib/ts/review/session";
   import { focusOnMount } from "#lib/ts/focus-on-mount";
@@ -106,7 +107,7 @@
     {/if}
 
     <div class="flex items-center justify-between">
-      <p class="text-[10px] text-[var(--color-ink-muted)]">Ctrl+Enter to suggest</p>
+      <p class="text-[10px] text-[var(--color-ink-muted)]">{platformKeys("Ctrl+Enter")} to suggest</p>
       <div class="flex gap-2">
         <button type="button" onclick={close} class="rounded-md px-2.5 py-1 text-xs font-medium text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]">Cancel</button>
         <button type="button" onclick={submit} disabled={saving} class="btn btn-primary">

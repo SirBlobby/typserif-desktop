@@ -362,7 +362,7 @@ On Linux, use `bun run build:linux` instead. It is the same command with `NO_STR
 
 The Windows installers embed the WebView2 bootstrapper and run it when the runtime is missing. Windows 10 (April 2018 or later) and Windows 11 already ship it, so this only affects older systems. The NSIS installer asks whether to install for the current user or the whole machine.
 
-macOS builds are unsigned. Gatekeeper blocks unsigned apps on first launch, so open the app once with right-click then **Open**, or run `xattr -dr com.apple.quarantine /Applications/typserif-desktop.app` after installing.
+macOS builds are unsigned. Gatekeeper blocks unsigned apps on first launch, so run `xattr -dr com.apple.quarantine "/Applications/Typserif Desktop.app"` after installing, or choose **Open Anyway** in System Settings, Privacy & Security.
 
 On Linux with the NVIDIA driver, the app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` and `__NV_DISABLE_EXPLICIT_SYNC=1` at startup unless they are already set. This avoids blank windows and `Error 71` crashes. If you see either with another GPU, start the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`. If rendering still fails on an AMD GPU with a newer WebKitGTK, try starting the app with `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1`. Prefer the `.deb`, `.rpm` or Arch package over the AppImage, because those use your system's WebKitGTK, which matches your graphics drivers.
 

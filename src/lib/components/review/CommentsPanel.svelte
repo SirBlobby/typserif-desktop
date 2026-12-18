@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { platformKeys } from "#lib/ts/platform";
   import { onMount, untrack } from "svelte";
   import Icon from "@iconify/svelte";
   import ConfirmModal from "#lib/components/ConfirmModal.svelte";
@@ -171,7 +172,7 @@
         <Icon icon={filter === 'open' ? 'ph:chat-circle' : 'ph:checks'} class="text-3xl" />
         <p class="text-[13px] text-[var(--color-ink-muted)]">{filter === 'open' ? 'No open comments' : filter === 'mine' ? 'Nothing is assigned to you' : 'No resolved comments'}</p>
         {#if filter === 'open' && canComment}
-          <p class="max-w-[16rem] text-xs">Select text in the editor and press Ctrl+Alt+M to comment on it.</p>
+          <p class="max-w-[16rem] text-xs">Select text in the editor and press {platformKeys("Ctrl+Alt+M")} to comment on it.</p>
         {/if}
       </div>
     {:else}

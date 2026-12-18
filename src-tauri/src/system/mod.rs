@@ -1,4 +1,7 @@
+#[cfg(target_os = "macos")]
+pub mod app_menu;
 pub mod backup;
+pub mod opened_files;
 pub mod quick_capture;
 pub mod settings;
 pub mod sidecar;

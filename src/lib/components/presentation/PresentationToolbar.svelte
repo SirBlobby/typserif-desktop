@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { platformKeys } from '#lib/ts/platform';
   import Icon from '@iconify/svelte';
   import { drawingColors, type DrawingTool } from './drawing';
 
@@ -107,10 +108,10 @@
 
     {@render divider()}
 
-    <button class={iconButton} onclick={onundo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+    <button class={iconButton} onclick={onundo} disabled={!canUndo} title={platformKeys("Undo (Ctrl+Z)")} aria-label="Undo">
       <Icon icon="mdi:undo" class="text-xl" />
     </button>
-    <button class={iconButton} onclick={onredo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+    <button class={iconButton} onclick={onredo} disabled={!canRedo} title={platformKeys("Redo (Ctrl+Shift+Z)")} aria-label="Redo">
       <Icon icon="mdi:redo" class="text-xl" />
     </button>
     <button class="{iconButton} hover:bg-red-500/20 hover:text-red-300" onclick={onclear} disabled={!canClear} title="Clear drawings (C)" aria-label="Clear drawings">

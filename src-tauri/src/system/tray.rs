@@ -39,7 +39,8 @@ pub fn show_main_window(app: &AppHandle) {
 }
 
 pub fn hides_on_close(app: &AppHandle) -> bool {
-    app.tray_by_id(TRAY_ID).is_some() && !app.state::<TrayState>().quitting.load(Ordering::SeqCst)
+    let keeps_running = cfg!(target_os = "macos") || app.tray_by_id(TRAY_ID).is_some();
+    keeps_running && !app.state::<TrayState>().quitting.load(Ordering::SeqCst)
 }
 
 pub fn minimizes_on_close(window: &tauri::Window) -> bool {

@@ -67,6 +67,7 @@
   import {
     app,
     closeTab,
+    openTarget,
     downloadCloudFile,
     downloadDocument,
     openFile,
@@ -93,6 +94,7 @@
   import { requestCloudDelete } from "#lib/ts/page/cloud-delete";
   import { createTemplateEntry, openGit } from "#lib/ts/page/entry-actions";
   import { exportAs } from "#lib/ts/page/export-actions";
+  import { onAppMenu, onOpenedFiles } from "#lib/ts/app-events";
   import { importFiles } from "#lib/ts/page/target-actions";
   import type { PresentationLayout } from "#lib/ts/presentation-sync";
   import { hiddenSourceClass, sourcePopupClass } from "#lib/ts/preview/hidden-source";
@@ -212,10 +214,46 @@
     app.target?.files.find((file) => file.path === app.activePath) ?? null,
   );
 
+  function goToFile() {
+    if (app.view === "editor" && dialogs.current.kind === "none") dialogs.current = { kind: "go-to-file" };
+  }
+
+  function findInFiles() {
+    if (app.view === "editor" && dialogs.current.kind === "none") openFindInFiles();
+  }
+
+  function showShortcuts() {
+    if (dialogs.current.kind === "none") dialogs.current = { kind: "shortcuts" };
+  }
+
+  async function saveWithFormatting() {
+    if (app.view !== "editor") return;
+    await formatBeforeSave(editorView, app.activePath);
+    saveAndCompile();
+  }
+
+  function toggleEditorSidebar() {
+    if (app.view === "editor" && !app.target?.standalone) toggleSidebar();
+  }
+
   onMount(() => {
     const downloads = listen<DownloadProgress>("download://progress", (event) =>
       trackDownload(event.payload),
     );
+    const appMenu = onAppMenu({
+      settings: () => {
+        if (dialogs.current.kind === "none") dialogs.current = { kind: "settings" };
+      },
+      save: saveWithFormatting,
+      "export-pdf": () => {
+        if (app.view === "editor") exportAs("pdf");
+      },
+      "go-to-file": goToFile,
+      "find-in-files": findInFiles,
+      "toggle-sidebar": toggleEditorSidebar,
+      "show-shortcuts": showShortcuts,
+    });
+    const openedFiles = onOpenedFiles(openTarget);
 
     registerHotkey("search", (event) => {
       if (app.view !== "files" || !searchBar) return;
@@ -224,21 +262,19 @@
     });
     registerHotkey("goToFile", (event) => {
       event.preventDefault();
-      if (app.view === "editor" && dialogs.current.kind === "none") dialogs.current = { kind: "go-to-file" };
+      goToFile();
     });
     registerHotkey("findInFiles", (event) => {
       event.preventDefault();
-      if (app.view === "editor" && dialogs.current.kind === "none") openFindInFiles();
+      findInFiles();
     });
     registerHotkey("showShortcuts", (event) => {
       event.preventDefault();
-      if (dialogs.current.kind === "none") dialogs.current = { kind: "shortcuts" };
+      showShortcuts();
     });
-    registerHotkey("save", async (event) => {
+    registerHotkey("save", (event) => {
       event.preventDefault();
-      if (app.view !== "editor") return;
-      await formatBeforeSave(editorView, app.activePath);
-      saveAndCompile();
+      saveWithFormatting();
     });
     registerHotkey("undo", (event) => {
       event.preventDefault();
@@ -250,7 +286,7 @@
     });
     registerHotkey("toggleSidebar", (event) => {
       event.preventDefault();
-      if (app.view === "editor" && !app.target?.standalone) toggleSidebar();
+      toggleEditorSidebar();
     });
     for (const commandId of formattingCommandIds) {
       registerHotkey(commandId, (event) => {
@@ -277,6 +313,8 @@
     return () => {
       unregisterPageActions();
       downloads.then((unlisten) => unlisten());
+      appMenu.then((unlisten) => unlisten());
+      openedFiles.then((unlisten) => unlisten());
       unregisterAll();
     };
   });

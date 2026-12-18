@@ -5,6 +5,7 @@
   import ExportMenu from "#lib/components/ExportMenu.svelte";
   import PreviewModeMenu from "#lib/components/PreviewModeMenu.svelte";
   import WindowControls from "#lib/components/WindowControls.svelte";
+  import { isMac } from "#lib/ts/platform";
   import AppLogo from "#lib/components/AppLogo.svelte";
   import PresentMenu from "#lib/components/presentation/PresentMenu.svelte";
   import SearchBar from "#lib/components/search/SearchBar.svelte";
@@ -22,6 +23,8 @@
   }
 
   let { view, searchBar = $bindable(), onpresent }: Props = $props();
+
+  const nativeTitleBar = isMac();
 
   const wsLabel: Record<string, string> = {
     connected: "Live sync",
@@ -57,7 +60,7 @@
 
 <header
   data-tauri-drag-region
-  class="flex h-14 shrink-0 select-none items-center gap-1.5 border-b border-[var(--color-line)] bg-[var(--color-surface)] pl-4"
+  class="flex h-14 shrink-0 select-none items-center gap-1.5 border-b border-[var(--color-line)] bg-[var(--color-surface)] {nativeTitleBar ? 'pl-20 pr-3' : 'pl-4'}"
 >
   {#if app.view === "editor"}
     <button
@@ -227,7 +230,9 @@
     <Icon icon="ph:gear-six" />
   </button>
 
-  <div class="divider-v ml-1 mr-0"></div>
+  {#if !nativeTitleBar}
+    <div class="divider-v ml-1 mr-0"></div>
 
-  <WindowControls />
+    <WindowControls />
+  {/if}
 </header>

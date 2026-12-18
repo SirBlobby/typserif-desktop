@@ -33,7 +33,10 @@ pub(crate) fn join_path(parent: &str, name: &str) -> String {
 pub fn run() {
     let mut builder = tauri::Builder::default();
     if !cfg!(debug_assertions) {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _arguments, _folder| system::tray::show_main_window(app)));
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, arguments, folder| {
+            system::tray::show_main_window(app);
+            system::opened_files::request(app, system::opened_files::from_arguments(&arguments, std::path::Path::new(&folder)));
+        }));
     }
     builder
         .plugin(tauri_plugin_autostart::init(
@@ -59,6 +62,11 @@ pub fn run() {
             compile::cache::spawn_eviction()?;
             let handle = app.handle().clone();
             std::thread::spawn(move || git::context::remove_unused_caches(&handle));
+            #[cfg(target_os = "macos")]
+            system::app_menu::install(app.handle())?;
+            let arguments: Vec<String> = std::env::args().collect();
+            let current_folder = std::env::current_dir().unwrap_or_default();
+            system::opened_files::request(app.handle(), system::opened_files::from_arguments(&arguments, &current_folder));
             Ok(())
         })
         .manage(LspState::default())
@@ -68,6 +76,7 @@ pub fn run() {
         .manage(BackgroundSync::default())
         .manage(system::tray::TrayState::default())
         .manage(cloud::mirror::MirrorState::default())
+        .manage(system::opened_files::OpenedFiles::default())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" && system::tray::hides_on_close(window.app_handle()) {
@@ -133,6 +142,7 @@ pub fn run() {
             compile::tectonic::commands::install_latex_engine,
             compile::tectonic::commands::remove_latex_engine,
             system::tray::system_options,
+            system::opened_files::take_opened_files,
             system::tray::set_keep_in_tray,
             system::tray::set_minimize_on_close,
             system::tray::set_launch_at_login,
@@ -304,6 +314,22 @@ pub fn run() {
             cloud::linked_sync::commands::cloud_sync,
             cloud::linked_sync::commands::cloud_resolve_conflicts,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(handle_run_event);
 }
+
+#[cfg(target_os = "macos")]
+fn handle_run_event(app: &tauri::AppHandle, event: tauri::RunEvent) {
+    match event {
+        tauri::RunEvent::Reopen { .. } => system::tray::show_main_window(app),
+        tauri::RunEvent::Opened { urls } => {
+            let files = urls.into_iter().filter_map(|url| url.to_file_path().ok()).collect();
+            system::opened_files::request(app, files);
+        }
+        _ => {}
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn handle_run_event(_app: &tauri::AppHandle, _event: tauri::RunEvent) {}
