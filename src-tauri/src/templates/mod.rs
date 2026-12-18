@@ -2,6 +2,7 @@ mod authors;
 pub mod create;
 mod files;
 pub mod index;
+pub mod layout;
 pub mod server;
 
 use std::time::Duration;

@@ -13,7 +13,7 @@ import * as api from "#lib/ts/api";
 import type { BrowseEntry } from "#lib/ts/api";
 import { pickFiles } from "#lib/ts/import";
 import type { DocumentLanguage } from "#lib/ts/document-language";
-import { createFromTemplate, type TemplateAuthor, type UniverseTemplate } from "#lib/ts/templates";
+import { createFromTemplate, type CreatedKind, type TemplateAuthor, type UniverseTemplate } from "#lib/ts/templates";
 
 export const createProject = (name: string) =>
   guard(async () => {
@@ -22,8 +22,8 @@ export const createProject = (name: string) =>
     await openTarget(path);
   });
 
-export async function createTemplateEntry(template: UniverseTemplate, title: string, authors: TemplateAuthor[]) {
-  const created = await createFromTemplate(template, title, app.currentDir, authors);
+export async function createTemplateEntry(template: UniverseTemplate, title: string, authors: TemplateAuthor[], kind?: CreatedKind) {
+  const created = await createFromTemplate(template, title, app.currentDir, authors, kind);
   app.scope = "local";
   await refreshEntries();
   await openTarget(created.path);

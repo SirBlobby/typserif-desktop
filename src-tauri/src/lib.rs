@@ -175,6 +175,7 @@ pub fn run() {
             drive::target_entries::delete_target_entries,
             templates::index::list_templates,
             templates::create::create_from_template,
+            templates::layout::template_layout,
             templates::server::list_server_templates,
             templates::server::server_template_thumbnail,
             packages::server::list_server_packages,

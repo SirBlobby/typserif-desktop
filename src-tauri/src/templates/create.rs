@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
 use super::authors::{fill_authors, TemplateAuthor};
-use super::files::{clean_path, template_files, TemplateFile};
-use super::{index, server};
+use super::files::{clean_path, TemplateFile};
+use super::layout::{default_kind, document_file, load_template, CreatedKind, TemplateSpec};
 use crate::db::Store;
 use crate::join_path;
 use crate::drive::workspace::{self, ProjectMeta};
@@ -20,6 +20,8 @@ pub struct TemplateRequest {
     pub parent: String,
     #[serde(default)]
     pub authors: Vec<TemplateAuthor>,
+    #[serde(default)]
+    pub kind: Option<CreatedKind>,
 }
 
 #[derive(Serialize)]
@@ -103,24 +105,21 @@ fn write_project(
     Ok(path)
 }
 
-fn load_template(request: &TemplateRequest) -> Result<(Vec<TemplateFile>, String), String> {
-    if let Some(namespace) = &request.namespace {
-        return server::template_files(&server::package_spec(namespace, &request.name, &request.version)?);
-    }
-    let template = index::find(&request.name, &request.version)?;
-    Ok((template_files(&template)?, template.entrypoint))
-}
-
 #[tauri::command(async)]
 pub fn create_from_template(app: AppHandle, store: State<'_, Store>, request: TemplateRequest) -> Result<CreatedEntry, String> {
     let title = clean_title(&request.title)?;
-    let (mut files, entrypoint) = load_template(&request)?;
+    let spec = TemplateSpec { namespace: request.namespace.clone(), name: request.name.clone(), version: request.version.clone() };
+    let (mut files, entrypoint) = load_template(&spec)?;
+    let kind = request.kind.unwrap_or_else(|| default_kind(&files, &entrypoint));
+    if kind == CreatedKind::Document {
+        let index = document_file(&files, &entrypoint).ok_or("This template has more than one Typst file, so it can only become a project")?;
+        files = vec![files.swap_remove(index)];
+    }
 
     let authors: Vec<TemplateAuthor> = request.authors.into_iter().take(MAX_AUTHORS).collect();
     let authors_filled = (!authors.is_empty()).then(|| fill_entrypoint_authors(&mut files, &entrypoint, &authors));
 
-    let is_single_file = files.len() == 1 && files[0].path == clean_path(&entrypoint);
-    if is_single_file {
+    if kind == CreatedKind::Document {
         let path = write_document(&app, &store, &request.parent, &title, &files[0])?;
         return Ok(CreatedEntry { kind: "document", path, authors_filled });
     }

@@ -25,6 +25,8 @@ pub struct ServerTemplate {
     pub keywords: Vec<String>,
     pub has_thumbnail: bool,
     pub updated_at: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
 }
 
 pub fn package_spec(namespace: &str, name: &str, version: &str) -> Result<PackageSpec, String> {

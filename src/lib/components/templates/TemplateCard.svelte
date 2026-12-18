@@ -1,6 +1,6 @@
 <script lang="ts">
   import TemplateThumbnail from "./TemplateThumbnail.svelte";
-  import { categoryLabel, readableName, type UniverseTemplate } from "#lib/ts/templates";
+  import { categoryLabel, templateTitle, type UniverseTemplate } from "#lib/ts/templates";
 
   let { template, onselect }: { template: UniverseTemplate; onselect: () => void } = $props();
 </script>
@@ -11,7 +11,7 @@
 >
   <TemplateThumbnail {template} class="aspect-[3/4] w-full border-b border-[var(--color-line)]" />
   <div class="flex flex-1 flex-col gap-1 p-2.5">
-    <p class="truncate text-xs font-semibold group-hover:text-[var(--color-accent)]">{readableName(template.name)}</p>
+    <p class="truncate text-xs font-semibold group-hover:text-[var(--color-accent)]">{templateTitle(template)}</p>
     <p class="line-clamp-2 text-[11px] text-[var(--color-ink-muted)]">{template.description}</p>
     {#if template.namespace}
       <p class="truncate text-[10px] font-semibold text-[var(--color-accent)]">@{template.namespace}</p>

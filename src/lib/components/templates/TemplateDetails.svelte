@@ -8,27 +8,40 @@
   import {
     categoryLabel,
     loadSavedAuthors,
-    readableName,
     saveAuthors,
+    templateTitle,
     universeUrl,
+    type CreatedKind,
     type TemplateAuthor,
+    type TemplateLayout,
     type UniverseTemplate,
   } from "#lib/ts/templates";
 
   let {
     template,
+    layout = null,
     title = $bindable(),
     authors = $bindable(),
+    kind = $bindable(),
     oncreate,
   }: {
     template: UniverseTemplate;
+    layout?: TemplateLayout | null;
     title: string;
     authors: TemplateAuthor[];
+    kind?: CreatedKind;
     oncreate: () => void;
   } = $props();
 
+  const kindOptions: { value: CreatedKind; label: string }[] = [
+    { value: "document", label: "Document" },
+    { value: "project", label: "Project" },
+  ];
+
+  const leftOutFiles = $derived(layout && kind === "document" ? layout.files - 1 : 0);
+
   untrack(() => {
-    if (!title) title = readableName(template.name);
+    if (!title) title = templateTitle(template);
     if (authors.length === 0) authors = loadSavedAuthors();
   });
 
@@ -72,6 +85,28 @@
     <form id="template-create-form" onsubmit={submit} class="mt-auto flex flex-col gap-1.5 pt-2 text-xs">
       <label for="template-title" class="font-medium text-[var(--color-ink-muted)]">Name</label>
       <input id="template-title" use:focusOnMount bind:value={title} maxlength="200" class="field text-sm" />
+      {#if layout?.can_be_document}
+        <span class="mt-2 font-medium text-[var(--color-ink-muted)]">Create as</span>
+        <div class="flex self-start rounded-lg bg-[var(--color-surface-sunken)] p-0.5 font-medium" role="group" aria-label="Create as">
+          {#each kindOptions as option (option.value)}
+            <button
+              type="button"
+              onclick={() => (kind = option.value)}
+              aria-pressed={kind === option.value}
+              class="rounded-md px-3 py-1.5 transition {kind === option.value
+                ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm'
+                : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}"
+            >
+              {option.label}
+            </button>
+          {/each}
+        </div>
+        {#if leftOutFiles > 0}
+          <p class="text-[var(--color-ink-muted)]">
+            A document holds only the main file, so the template's {leftOutFiles === 1 ? "other file is" : `${leftOutFiles} other files are`} left out.
+          </p>
+        {/if}
+      {/if}
       <div class="mt-2">
         <TemplateAuthorsEditor bind:authors />
       </div>

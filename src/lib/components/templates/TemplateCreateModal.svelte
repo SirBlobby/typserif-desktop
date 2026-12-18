@@ -1,9 +1,9 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import Modal from "../Modal.svelte";
   import TemplateDetails from "./TemplateDetails.svelte";
-  import { readableName, type TemplateAuthor, type UniverseTemplate } from "#lib/ts/templates";
+  import { fetchTemplateLayout, templateTitle, type CreatedKind, type TemplateAuthor, type TemplateLayout, type UniverseTemplate } from "#lib/ts/templates";
 
   let {
     template,
@@ -11,12 +11,19 @@
     onclose,
   }: {
     template: UniverseTemplate;
-    oncreate: (template: UniverseTemplate, title: string, authors: TemplateAuthor[]) => Promise<void>;
+    oncreate: (template: UniverseTemplate, title: string, authors: TemplateAuthor[], kind?: CreatedKind) => Promise<void>;
     onclose: () => void;
   } = $props();
 
-  let title = $state(untrack(() => readableName(template.name)));
+  let title = $state(untrack(() => templateTitle(template)));
   let authors = $state<TemplateAuthor[]>([]);
+  let layout = $state<TemplateLayout | null>(null);
+  let kind = $state<CreatedKind | undefined>(undefined);
+
+  onMount(async () => {
+    layout = await fetchTemplateLayout(template).catch(() => null);
+    kind = layout?.default_kind;
+  });
   let creating = $state(false);
   let problem = $state("");
 
@@ -25,7 +32,7 @@
     creating = true;
     problem = "";
     try {
-      await oncreate(template, title.trim(), authors.filter((author) => author.name.trim()));
+      await oncreate(template, title.trim(), authors.filter((author) => author.name.trim()), kind);
     } catch (error) {
       problem = String(error);
       creating = false;
@@ -33,8 +40,8 @@
   }
 </script>
 
-<Modal title={readableName(template.name)} icon="ph:squares-four" width="max-w-2xl" {onclose}>
-  <TemplateDetails {template} bind:title bind:authors oncreate={create} />
+<Modal title={templateTitle(template)} icon="ph:squares-four" width="max-w-2xl" {onclose}>
+  <TemplateDetails {template} {layout} bind:title bind:authors bind:kind oncreate={create} />
 
   {#snippet footer()}
     {#if problem}

@@ -11,6 +11,7 @@ export interface UniverseTemplate {
   keywords: string[];
   thumbnail_url: string | null;
   updated_at: number | null;
+  display_name?: string;
 }
 
 export interface TemplateAuthor {
@@ -18,10 +19,18 @@ export interface TemplateAuthor {
   affiliation?: string;
 }
 
+export type CreatedKind = "document" | "project";
+
 export interface CreatedEntry {
-  kind: "document" | "project";
+  kind: CreatedKind;
   path: string;
   authors_filled: boolean | null;
+}
+
+export interface TemplateLayout {
+  files: number;
+  can_be_document: boolean;
+  default_kind: CreatedKind;
 }
 
 export type TemplateSort = "name" | "recent";
@@ -57,14 +66,20 @@ export function templateKey(template: UniverseTemplate) {
   return `${template.namespace ?? "preview"}/${template.name}`;
 }
 
+export const fetchTemplateLayout = (template: UniverseTemplate) =>
+  invoke<TemplateLayout>("template_layout", {
+    spec: { namespace: template.namespace ?? null, name: template.name, version: template.version },
+  });
+
 export const createFromTemplate = (
   template: UniverseTemplate,
   title: string,
   parent: string,
   authors: TemplateAuthor[],
+  kind?: CreatedKind,
 ) =>
   invoke<CreatedEntry>("create_from_template", {
-    request: { namespace: template.namespace ?? null, name: template.name, version: template.version, title, parent, authors },
+    request: { namespace: template.namespace ?? null, name: template.name, version: template.version, title, parent, authors, kind: kind ?? null },
   });
 
 export function universeUrl(template: UniverseTemplate) {
@@ -82,11 +97,16 @@ export function readableName(name: string) {
     .join(" ");
 }
 
+export function templateTitle(template: UniverseTemplate) {
+  return template.display_name ?? readableName(template.name);
+}
+
 export function matchesQuery(template: UniverseTemplate, query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
   const haystack = [
     template.name,
+    template.display_name ?? "",
     template.description,
     ...template.keywords,
     ...template.authors,
@@ -101,7 +121,7 @@ export function matchesQuery(template: UniverseTemplate, query: string) {
 export function sortTemplates(templates: UniverseTemplate[], sort: TemplateSort) {
   const sorted = [...templates];
   if (sort === "recent") sorted.sort((left, right) => (right.updated_at ?? 0) - (left.updated_at ?? 0));
-  else sorted.sort((left, right) => left.name.localeCompare(right.name));
+  else sorted.sort((left, right) => templateTitle(left).localeCompare(templateTitle(right)));
   return sorted;
 }
 

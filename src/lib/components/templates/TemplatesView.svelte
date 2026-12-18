@@ -3,12 +3,12 @@
   import TemplateBrowser from "./TemplateBrowser.svelte";
   import TemplateCreateModal from "./TemplateCreateModal.svelte";
   import { app } from "#lib/ts/state.svelte";
-  import type { TemplateAuthor, UniverseTemplate } from "#lib/ts/templates";
+  import type { CreatedKind, TemplateAuthor, UniverseTemplate } from "#lib/ts/templates";
 
   let {
     oncreate,
   }: {
-    oncreate: (template: UniverseTemplate, title: string, authors: TemplateAuthor[]) => Promise<void>;
+    oncreate: (template: UniverseTemplate, title: string, authors: TemplateAuthor[], kind?: CreatedKind) => Promise<void>;
   } = $props();
 
   let selected = $state<UniverseTemplate | null>(null);
